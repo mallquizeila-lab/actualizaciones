@@ -119,7 +119,7 @@
       card.insertAdjacentHTML('beforeend',
         `<h3>Activa el micrófono 🎤</h3>
 <p>Tu navegador tiene el micrófono bloqueado, profe. Actívalo en 4 pasitos:</p>
-<div class="lp-steps">1️⃣ Toca el candado 🔒 (arriba, al lado de la dirección web)<br>2️⃣ Busca <b>Micrófono</b><br>3️⃣ Elige <b>Permitir</b><br>4️⃣ Vuelve aquí y toca <b>Reintentar</b></div>`);
+<div class="lp-steps">1️⃣ Arriba, a la <b>izquierda de la dirección web</b>, toca el iconito: en la PC es ⚙️ (unos controles) y en el celular es 🔒 (un candado)<br>2️⃣ Busca <b>Micrófono</b><br>3️⃣ Cámbialo a <b>Permitir</b><br>4️⃣ Vuelve aquí y toca <b>Reintentar</b></div>`);
       const rb = document.createElement('button'); rb.className = 'lp-si'; rb.textContent = '🔄 Reintentar';
       rb.onclick = () => { cerrar(); pedirPermisoMic(onOk, onNo); };
       card.appendChild(rb);
