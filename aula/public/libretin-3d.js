@@ -181,11 +181,7 @@
       md.getUserMedia({ audio: true }).then(str => {
         try { str.getTracks().forEach(t => t.stop()); } catch (e) {}
         onOk && onOk();
-      }).catch(err => {
-        const tipo = tipoError(err);
-        if (tipo === 'sinmic' || tipo === 'ocupado' || tipo === 'denegado') tarjetaMic(tipo, onOk, onNo);
-        else onNo && onNo(tipo);
-      });
+      }).catch(err => { onNo && onNo(tipoError(err)); });
     } else { onOk && onOk(); }
   }
 
@@ -346,10 +342,10 @@
       rec.onend = () => {
         escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
         const t = input.value.trim(); if (t) { enviar(t); return; }
-        if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') tarjetaMic('denegado', arrancarRec, () => input.focus());
-        else if (errMsg === 'audio-capture') tarjetaMic('sinmic', arrancarRec, () => input.focus());
-        else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más fuerte y cerca.');
-        else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió (' + errMsg + '). Puedes escribirme aquí abajo mientras tanto. 🙂');
+        if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') burbuja('bot', 'No pude usar el micrófono esta vez, profe. Escríbeme aquí abajo y te ayudo igual. 🙂');
+        else if (errMsg === 'audio-capture') burbuja('bot', 'No encuentro micrófono en este equipo, profe. En tu celular sí funciona; o escríbeme aquí. 🙂');
+        else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más cerca.');
+        else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió. Puedes escribirme aquí abajo mientras tanto. 🙂');
       };
       try { rec.start(); escuchando = true; micBtn.classList.add('on'); input.placeholder = '🎙️ Te escucho, habla…'; mini.saludar(); }
       catch (e) { escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0; burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); }
@@ -357,7 +353,7 @@
     micBtn.onclick = () => {
       if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
       if (escuchando) { try { rec.stop(); } catch (e) {} return; }
-      pedirPermisoMic(arrancarRec, r => { if (r === 'cancel') input.focus(); });
+      pedirPermisoMic(arrancarRec, r => { if (r === 'sinmic') burbuja('bot', 'No encuentro micrófono en este equipo, profe. En tu celular sí funciona. 🙂'); else if (r !== 'cancel') burbuja('bot', 'No pude usar el micrófono esta vez, profe. Escríbeme aquí abajo y te ayudo igual. 🙂'); });
     };
     try { speechSynthesis.getVoices(); } catch (e) {}
     input.focus();
@@ -483,7 +479,7 @@
     estado('Conectando…', false);
     pedirPermisoMic(
       () => { if (!ended) hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); }); },
-      () => { estado('🎤 Necesito el micrófono', false); resp.textContent = 'Cuando quieras hablar, toca 📞 otra vez y activa el micrófono. También puedes escribirme en el chat. 🙂'; }
+      r => { estado('🎤 No pude usar el micrófono', false); resp.textContent = (r === 'sinmic') ? 'Este equipo no tiene micrófono, profe. En tu celular sí funciona. 🙂' : 'Escríbele a Libretín en el chat y te ayuda igual. 🙂'; }
     );
     return { fin };
   }
@@ -500,7 +496,7 @@
       let fin = '', err = '';
       rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else it += r[0].transcript; } inputEl.value = base + fin + it; try { inputEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {} };
       rec.onerror = ev => { err = ev.error || 'error'; };
-      rec.onend = () => { on = false; opts.onEstado && opts.onEstado(false); if (err === 'not-allowed' || err === 'service-not-allowed') tarjetaMic('denegado', arranca, null); else if ((err === 'no-speech' || err === '') && opts.onVacio) opts.onVacio(); else if (opts.onTexto && inputEl.value.trim()) opts.onTexto(inputEl.value.trim()); };
+      rec.onend = () => { on = false; opts.onEstado && opts.onEstado(false); if ((err === 'no-speech' || err === '') && opts.onVacio) opts.onVacio(); else if (opts.onTexto && inputEl.value.trim()) opts.onTexto(inputEl.value.trim()); };
       try { rec.start(); on = true; opts.onEstado && opts.onEstado(true); } catch (e) { on = false; opts.onEstado && opts.onEstado(false); }
     }
     return function () {

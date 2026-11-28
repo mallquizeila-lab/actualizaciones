@@ -1,3 +1,7 @@
+9.65.7 · 🎤 Cero recuadros nuestros: solo el «Permitir» del navegador (un clic, una vez)
+- Quité TODAS las tarjetas que mandaban a configuración (candado, pasitos, etc.). Ahora al tocar el micrófono solo aparece el cuadro propio del navegador: un clic en «Permitir» y queda para siempre, igual que ChatGPT o Gemini.
+- Si el micrófono falla, Libretín solo dice una línea corta y amable (sin pasos técnicos) y puedes seguir escribiendo.
+
 9.65.6 · 📞 ¡Arreglado el modo llamada! Ahora Libretín te escucha y responde
 - Antes Libretín saludaba pero no respondía: en algunos Android el navegador no avisaba cuando terminaba de hablar, así que nunca se ponía a escuchar. Ahora hay un respaldo por tiempo que garantiza que, después de hablar, SIEMPRE active el micrófono para escucharte.
 - Capta tu voz aunque el navegador no mande el resultado «final» (usa lo que escuchó).
