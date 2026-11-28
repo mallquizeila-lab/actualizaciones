@@ -82,6 +82,12 @@
 
   /* ───────── PERMISO DEL MICRÓFONO (tarjeta amable, sin tecnicismos) ───────── */
   function micSoportado() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+  function tipoError(err) {
+    const n = (err && err.name) || '';
+    if (n === 'NotFoundError' || n === 'DevicesNotFoundError' || n === 'OverconstrainedError') return 'sinmic';
+    if (n === 'NotReadableError' || n === 'TrackStartError' || n === 'AbortError') return 'ocupado';
+    return 'denegado';
+  }
   function estadoMic() {
     return new Promise(res => {
       try {
@@ -115,14 +121,23 @@
     const m = mascota({ size: 92, flota: true }); card.appendChild(m);
     const cerrar = () => { if (ov.isConnected) ov.remove(); };
     const no = r => { cerrar(); onNo && onNo(r || 'no'); };
-    if (modo === 'denegado') {
+    const botonReintentar = () => { const rb = document.createElement('button'); rb.className = 'lp-si'; rb.textContent = '🔄 Reintentar'; rb.onclick = () => { cerrar(); pedirPermisoMic(onOk, onNo); }; return rb; };
+    if (modo === 'sinmic') {
+      card.insertAdjacentHTML('beforeend',
+        `<h3>No encuentro micrófono 🎤</h3>
+<p>Parece que esta <b>computadora no tiene micrófono</b> conectado, profe. 👉 En tu <b>celular</b> funciona al toque, o conéctale unos audífonos con micro a la PC. Mientras tanto, puedes escribirme. 🙂</p>`);
+      card.appendChild(botonReintentar());
+    } else if (modo === 'ocupado') {
+      card.insertAdjacentHTML('beforeend',
+        `<h3>El micrófono está ocupado 🎤</h3>
+<p>Otra app lo está usando (Zoom, Meet, WhatsApp…), profe. Ciérrala y toca <b>Reintentar</b>.</p>`);
+      card.appendChild(botonReintentar());
+    } else if (modo === 'denegado') {
       card.insertAdjacentHTML('beforeend',
         `<h3>Activa el micrófono 🎤</h3>
 <p>Tu navegador tiene el micrófono bloqueado, profe. Actívalo en 4 pasitos:</p>
 <div class="lp-steps">1️⃣ Arriba, a la <b>izquierda de la dirección web</b>, toca el iconito: en la PC es ⚙️ (unos controles) y en el celular es 🔒 (un candado)<br>2️⃣ Busca <b>Micrófono</b><br>3️⃣ Cámbialo a <b>Permitir</b><br>4️⃣ Vuelve aquí y toca <b>Reintentar</b></div>`);
-      const rb = document.createElement('button'); rb.className = 'lp-si'; rb.textContent = '🔄 Reintentar';
-      rb.onclick = () => { cerrar(); pedirPermisoMic(onOk, onNo); };
-      card.appendChild(rb);
+      card.appendChild(botonReintentar());
     } else {
       card.insertAdjacentHTML('beforeend',
         `<h3>¿Hablamos? 🎤</h3>
@@ -136,7 +151,7 @@
             try { str.getTracks().forEach(t => t.stop()); } catch (e) {}
             try { localStorage.setItem('lib_mic', '1'); } catch (e) {}
             cerrar(); onOk && onOk();
-          }).catch(() => { cerrar(); tarjetaMic('denegado', onOk, onNo); });
+          }).catch(err => { cerrar(); tarjetaMic(tipoError(err), onOk, onNo); });
         } else { cerrar(); onOk && onOk(); }
       };
       card.appendChild(si);
@@ -317,6 +332,7 @@
         escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
         const t = input.value.trim(); if (t) { enviar(t); return; }
         if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') tarjetaMic('denegado', arrancarRec, () => input.focus());
+        else if (errMsg === 'audio-capture') tarjetaMic('sinmic', arrancarRec, () => input.focus());
         else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más fuerte y cerca.');
         else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió (' + errMsg + '). Puedes escribirme aquí abajo mientras tanto. 🙂');
       };
@@ -437,7 +453,7 @@
       if (ended) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
       rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let f = '';
       rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else it += r[0].transcript; } tu.textContent = (f + it) ? ('Tú: ' + f + it) : ''; };
-      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Dale permiso al micrófono, profe', false); ended = true; } };
+      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Dale permiso al micrófono, profe', false); ended = true; } else if (ev.error === 'audio-capture') { estado('🎤 No encuentro micrófono', false); resp.textContent = 'Esta PC no tiene micrófono, profe. Prueba desde tu celular 🙂.'; ended = true; } };
       rec.onend = () => { if (ended) return; const t = f.trim(); if (t) procesar(t); else setTimeout(() => { if (!ended) escuchar(); }, 400); };
       try { rec.start(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 600); }
     }

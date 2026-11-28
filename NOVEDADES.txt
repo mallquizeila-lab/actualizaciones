@@ -1,3 +1,9 @@
+9.65.2 · 🎤 El micrófono ahora dice el motivo REAL cuando no prende
+- Si la PC no tiene micrófono, Libretín lo dice claro («esta compu no tiene micrófono, usa tu celular») en vez de mandarte al permiso sin necesidad.
+- Si el micro está ocupado por otra app (Zoom/Meet), también avisa.
+- Solo muestra los pasos del permiso cuando de verdad está bloqueado.
+- Nota honesta: ninguna web puede activar el micrófono sola (regla de seguridad del navegador); por eso es un botón de un toque. En celular/tablet funciona al instante.
+
 9.65.1 · 🔒 Tarjeta del micrófono: ahora explica mejor dónde tocar
 - En la tarjeta de «micrófono bloqueado», el paso 1 ahora dice claro: en la computadora es el ícono de controles ⚙️ a la izquierda de la dirección web, y en el celular es el candado 🔒. (Chrome de PC ya no muestra candado.)
 
