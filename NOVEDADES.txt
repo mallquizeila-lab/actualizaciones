@@ -1,3 +1,6 @@
+9.65.5 · 🎙️ Botón grande de voz en «Mi asistente» (hablar desde el principio)
+- Apenas el docente entra a «Mi asistente» ve un botón azul grande «🎙️ Hablar con Libretín por voz». Un toque y empieza la conversación por voz (habla y Libretín responde con voz, como una llamada). Hablar está a la mano desde el inicio.
+
 9.65.4 · 🎤 ¡Arreglado! Ahora SÍ sale el permiso del navegador (como Gemini)
 - Quité el detector de Chrome que en algunos Android respondía «bloqueado» por error y nunca dejaba salir el cuadro de permiso. Ahora al tocar 🎤 aparece directo «¿Permitir que profetok use el micrófono?»: tocas Permitir una vez y ProfeTok entra a tu lista «Con permiso», igual que Gemini. Fluido desde ahí.
 
