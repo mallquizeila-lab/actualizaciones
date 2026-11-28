@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.66.1'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.66.2'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -452,6 +452,11 @@
 .ll-btns{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 .ll-mute{border:2px solid rgba(255,255,255,.7);border-radius:40px;padding:14px 24px;font-size:18px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
 .ll-mute.on{background:#fff;color:#1e3a8a;border-color:#fff}
+.ll-bienv{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:440px}
+.ll-bt{font-size:24px;font-weight:800}
+.ll-bs{font-size:16px;opacity:.95;line-height:1.5}
+.ll-ok{background:#22c55e!important;box-shadow:0 10px 24px -8px rgba(22,163,74,.7)}
+.ll-esc{border:none;background:none;color:#fff;opacity:.9;font-size:15px;cursor:pointer;text-decoration:underline}
 .ll-hint{opacity:.8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.ll-av.esc::after{animation:none}}
 `;
@@ -471,11 +476,18 @@
     const muteBtn = document.createElement('button'); muteBtn.className = 'll-mute'; muteBtn.textContent = '🔇 Silenciar';
     const colgar = document.createElement('button'); colgar.className = 'll-col'; colgar.textContent = '📵 Colgar';
     const btns = document.createElement('div'); btns.className = 'll-btns'; btns.appendChild(muteBtn); btns.appendChild(colgar);
-    ov.appendChild(avWrap); ov.appendChild(estadoEl); ov.appendChild(tu); ov.appendChild(resp); ov.appendChild(hint); ov.appendChild(btns);
+    // Pantalla de bienvenida estilo Telegram: botón grande que lleva al "Permitir" del navegador.
+    const bienv = document.createElement('div'); bienv.className = 'll-bienv';
+    bienv.innerHTML = `<div class="ll-bt">Hablemos por voz 🎤</div><div class="ll-bs">Toca el botón y, cuando el navegador pregunte, elige <b>Permitir</b>. Luego hablas y Libretín te responde con voz.</div>`;
+    const activar = document.createElement('button'); activar.className = 'll-col ll-ok'; activar.textContent = '🎤 Activar micrófono';
+    const escribir = document.createElement('button'); escribir.className = 'll-esc'; escribir.textContent = 'Mejor escribo';
+    bienv.appendChild(activar); bienv.appendChild(escribir);
+    [estadoEl, tu, resp, hint, btns].forEach(el => el.style.display = 'none');
+    ov.appendChild(avWrap); ov.appendChild(bienv); ov.appendChild(estadoEl); ov.appendChild(tu); ov.appendChild(resp); ov.appendChild(hint); ov.appendChild(btns);
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const fin = () => { ended = true; try { rec && rec.stop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); document.body.style.overflow = ''; };
-    colgar.onclick = fin;
-    if (!SR) { estadoEl.textContent = '🎤 Tu navegador no deja usar el micrófono'; resp.textContent = 'Usa Chrome en tu celular o PC, o escríbele a Libretín en el chat.'; return; }
+    colgar.onclick = fin; escribir.onclick = fin;
+    if (!SR) { bienv.querySelector('.ll-bs').textContent = 'Tu navegador no deja usar el micrófono. Usa Chrome, o escríbele a Libretín en el chat.'; activar.style.display = 'none'; return; }
 
     let ended = false, rec = null, pensando = false, muteado = false; const hist = [];
     const estado = (t, esc) => { estadoEl.textContent = t; avWrap.classList.toggle('esc', !!esc); };
@@ -501,16 +513,23 @@
       try { const r = await ctx.api('tic/chat', { mensaje: texto, historial: prev }); if (ended) return; hist.push({ rol: 'bot', texto: r.texto }); estado('🗣️ Libretín', false); resp.textContent = r.texto; try { mini.celebrar(); } catch (e) {} hablarCb(r.texto, () => { pensando = false; if (!ended && !muteado) escuchar(); }); }
       catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended && !muteado) escuchar(); }, 1600); }
     }
-    estado('Conectando…', false);
-    desbloquearVoz();
-    // Saludamos YA (dentro del toque) para que la voz suene en Android; el saludo no necesita micrófono.
-    hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => {
-      if (ended) return;
+    activar.onclick = () => {
+      desbloquearVoz(); // desbloquea la voz dentro del toque (Android lo exige)
       pedirPermisoMic(
-        () => { if (!ended) escuchar(); },
-        (r, nombre) => { estado('🎤 No pude usar el micrófono', false); resp.textContent = (r === 'sinmic') ? 'Este equipo no tiene micrófono, profe.' : ('Activa el micrófono de Chrome en Ajustes de Android (una sola vez) y vuelve a llamar. 🙂' + (nombre ? ' (' + nombre + ')' : '')); }
+        () => {
+          if (ended) return;
+          bienv.remove(); [estadoEl, tu, resp, hint, btns].forEach(el => el.style.display = '');
+          estado('Conectando…', false);
+          hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); });
+        },
+        (r, nombre) => {
+          if (ended) return;
+          bienv.remove(); [estadoEl, resp, btns].forEach(el => el.style.display = '');
+          estado('🎤 No pude usar el micrófono', false);
+          resp.textContent = (r === 'sinmic') ? 'Este equipo no tiene micrófono, profe. Prueba desde tu celular 🙂.' : ('Cuando el navegador pregunte, elige «Permitir» y vuelve a entrar. 🙂' + (nombre ? ' (' + nombre + ')' : ''));
+        }
       );
-    });
+    };
     return { fin };
   }
 

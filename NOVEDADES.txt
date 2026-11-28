@@ -1,3 +1,6 @@
+9.66.2 · 🎤 Pantalla de bienvenida al micrófono (estilo Telegram)
+- El modo llamada ahora abre con una pantalla amable: «Hablemos por voz 🎤» y un botón verde grande «Activar micrófono». Al tocarlo sale directo el «Permitir» del navegador (sin pasos de configuración), y luego Libretín saluda y conversa. También hay «Mejor escribo» por si prefiere el chat.
+
 9.66.1 · 🔇 Botón «Silenciar» en el modo llamada (como Gemini)
 - En la llamada con Libretín ahora hay un botón 🔇 Silenciar / 🎤 Hablar. El docente controla cuándo hablar: silencia para que no escuche ruido ni su propia voz, y toca «Hablar» cuando quiere decir algo.
 
