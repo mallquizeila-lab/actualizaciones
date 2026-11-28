@@ -164,13 +164,12 @@
   }
   // Asegura el permiso antes de escuchar. Si ya está dado, arranca directo (nunca más molesta).
   function pedirPermisoMic(onOk, onNo) {
+    // Arrancamos SIEMPRE directo: el propio micrófono (SpeechRecognition/getUserMedia) muestra el
+    // permiso nativo del navegador la 1.ª vez, igual que Gemini. NO usamos permissions.query para
+    // decidir, porque en algunos Android devuelve "bloqueado" por error. Si de verdad está bloqueado,
+    // el onerror ('not-allowed') se encarga de mostrar la ayuda para desbloquear.
     if (!micSoportado()) { onNo && onNo('nosupport'); return; }
-    estadoMic().then(st => {
-      // Solo si YA está bloqueado hay que guiarlo una vez a desbloquear. En cualquier otro caso
-      // arrancamos directo: el micrófono pide el permiso nativo solo la 1.ª vez (como Gemini) y luego va fluido.
-      if (st === 'denied') { tarjetaMic('denegado', onOk, onNo); return; }
-      onOk && onOk();
-    });
+    onOk && onOk();
   }
 
   // El personaje en SVG (identidad: cuaderno azul, espiral, lentes, mejillas, lápiz, estrella)

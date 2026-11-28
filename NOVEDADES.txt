@@ -1,3 +1,6 @@
+9.65.4 · 🎤 ¡Arreglado! Ahora SÍ sale el permiso del navegador (como Gemini)
+- Quité el detector de Chrome que en algunos Android respondía «bloqueado» por error y nunca dejaba salir el cuadro de permiso. Ahora al tocar 🎤 aparece directo «¿Permitir que profetok use el micrófono?»: tocas Permitir una vez y ProfeTok entra a tu lista «Con permiso», igual que Gemini. Fluido desde ahí.
+
 9.65.3 · 🎤 Micrófono fluido como Gemini (sin pasos extra)
 - Al tocar el 🎤, ahora sale DIRECTO el permiso del navegador (quité la tarjeta intermedia). Tocas «Permitir» una sola vez y queda fluido para siempre, igual que Gemini.
 - La tarjeta de ayuda solo aparece si el micrófono ya estaba BLOQUEADO (para desbloquearlo esa única vez) o si no hay micrófono.
