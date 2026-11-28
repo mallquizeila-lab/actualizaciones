@@ -181,8 +181,8 @@
       md.getUserMedia({ audio: true }).then(str => {
         try { str.getTracks().forEach(t => t.stop()); } catch (e) {}
         onOk && onOk();
-      }).catch(err => { onNo && onNo(tipoError(err)); });
-    } else { onOk && onOk(); }
+      }).catch(err => { onNo && onNo(tipoError(err), (err && err.name) || 'error'); });
+    } else { onNo && onNo('nogum', 'sin-getUserMedia'); }
   }
 
   // El personaje en SVG (identidad: cuaderno azul, espiral, lentes, mejillas, lápiz, estrella)
@@ -353,7 +353,11 @@
     micBtn.onclick = () => {
       if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
       if (escuchando) { try { rec.stop(); } catch (e) {} return; }
-      pedirPermisoMic(arrancarRec, r => { if (r === 'sinmic') burbuja('bot', 'No encuentro micrófono en este equipo, profe. En tu celular sí funciona. 🙂'); else if (r !== 'cancel') burbuja('bot', 'No pude usar el micrófono esta vez, profe. Escríbeme aquí abajo y te ayudo igual. 🙂'); });
+      pedirPermisoMic(arrancarRec, (r, nombre) => {
+        if (r === 'sinmic') burbuja('bot', 'No encuentro un micrófono en este equipo, profe. En tu celular sí hay; o escríbeme aquí. 🙂');
+        else if (nombre === 'NotAllowedError' || r === 'denegado') burbuja('bot', '🎤 El micrófono está apagado para Chrome en tu celular. Actívalo UNA vez así: Ajustes de Android → Aplicaciones → Chrome → Permisos → Micrófono → Permitir. Luego vuelve y toca el 🎤. (Es una sola vez.)');
+        else if (r !== 'cancel') burbuja('bot', 'El micrófono no respondió (' + (nombre || r) + '). Escríbeme aquí abajo y te ayudo igual. 🙂');
+      });
     };
     try { speechSynthesis.getVoices(); } catch (e) {}
     input.focus();

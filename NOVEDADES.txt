@@ -1,3 +1,7 @@
+9.65.8 · 🎤 Diagnóstico claro del micrófono
+- Si el micrófono falla al instante sin mostrar «Permitir», casi siempre es porque Chrome no tiene permiso de micrófono en Android. Ahora Libretín lo dice claro y da el único paso real (una vez): Ajustes de Android → Aplicaciones → Chrome → Permisos → Micrófono → Permitir.
+- Muestra el motivo técnico entre paréntesis para diagnosticar casos raros.
+
 9.65.7 · 🎤 Cero recuadros nuestros: solo el «Permitir» del navegador (un clic, una vez)
 - Quité TODAS las tarjetas que mandaban a configuración (candado, pasitos, etc.). Ahora al tocar el micrófono solo aparece el cuadro propio del navegador: un clic en «Permitir» y queda para siempre, igual que ChatGPT o Gemini.
 - Si el micrófono falla, Libretín solo dice una línea corta y amable (sin pasos técnicos) y puedes seguir escribiendo.
