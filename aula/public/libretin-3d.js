@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.65.10'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.66.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
