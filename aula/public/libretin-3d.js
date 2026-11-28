@@ -166,11 +166,10 @@
   function pedirPermisoMic(onOk, onNo) {
     if (!micSoportado()) { onNo && onNo('nosupport'); return; }
     estadoMic().then(st => {
-      if (st === 'granted') { onOk && onOk(); return; }
+      // Solo si YA está bloqueado hay que guiarlo una vez a desbloquear. En cualquier otro caso
+      // arrancamos directo: el micrófono pide el permiso nativo solo la 1.ª vez (como Gemini) y luego va fluido.
       if (st === 'denied') { tarjetaMic('denegado', onOk, onNo); return; }
-      let ya = false; try { ya = localStorage.getItem('lib_mic') === '1'; } catch (e) {}
-      if (st === 'unknown' && ya) { onOk && onOk(); return; }
-      tarjetaMic('pedir', onOk, onNo);
+      onOk && onOk();
     });
   }
 

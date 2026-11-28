@@ -1,3 +1,7 @@
+9.65.3 · 🎤 Micrófono fluido como Gemini (sin pasos extra)
+- Al tocar el 🎤, ahora sale DIRECTO el permiso del navegador (quité la tarjeta intermedia). Tocas «Permitir» una sola vez y queda fluido para siempre, igual que Gemini.
+- La tarjeta de ayuda solo aparece si el micrófono ya estaba BLOQUEADO (para desbloquearlo esa única vez) o si no hay micrófono.
+
 9.65.2 · 🎤 El micrófono ahora dice el motivo REAL cuando no prende
 - Si la PC no tiene micrófono, Libretín lo dice claro («esta compu no tiene micrófono, usa tu celular») en vez de mandarte al permiso sin necesidad.
 - Si el micro está ocupado por otra app (Zoom/Meet), también avisa.
