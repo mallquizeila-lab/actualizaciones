@@ -1,3 +1,8 @@
+9.65.6 · 📞 ¡Arreglado el modo llamada! Ahora Libretín te escucha y responde
+- Antes Libretín saludaba pero no respondía: en algunos Android el navegador no avisaba cuando terminaba de hablar, así que nunca se ponía a escuchar. Ahora hay un respaldo por tiempo que garantiza que, después de hablar, SIEMPRE active el micrófono para escucharte.
+- Capta tu voz aunque el navegador no mande el resultado «final» (usa lo que escuchó).
+- El permiso del micrófono se pide de forma más confiable (sale el cuadro del navegador).
+
 9.65.5 · 🎙️ Botón grande de voz en «Mi asistente» (hablar desde el principio)
 - Apenas el docente entra a «Mi asistente» ve un botón azul grande «🎙️ Hablar con Libretín por voz». Un toque y empieza la conversación por voz (habla y Libretín responde con voz, como una llamada). Hablar está a la mano desde el inicio.
 

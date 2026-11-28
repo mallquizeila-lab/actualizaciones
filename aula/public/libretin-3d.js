@@ -67,17 +67,25 @@
       .replace(/\s{2,}/g, ' ').trim();
   }
   function decir(t, cb) {
+    let done = false; const fin = () => { if (done) return; done = true; cb && cb(); };
+    let txt = ''; try { txt = limpiarVoz(t); } catch (e) {}
+    if (!txt) { fin(); return; }
+    // Respaldo por tiempo: algunos Android NO disparan onend, así que estimamos cuánto dura
+    // (~13 caracteres/seg + 1.5s de margen) y seguimos igual, para que el micrófono se active después.
+    const ms = Math.min(22000, Math.max(1800, (txt.length / 13) * 1000 + 1500));
+    let tmr = null;
     try {
       speechSynthesis.cancel();
-      const txt = limpiarVoz(t); if (!txt) { cb && cb(); return; }
       const u = new SpeechSynthesisUtterance(txt);
       const v = elegirVoz();
       u.lang = (v && v.lang) || 'es-PE';
       u.rate = 0.97; u.pitch = 1.0; u.volume = 1;   // cálida y natural, ni rápida ni aguda
       if (v) u.voice = v;
-      if (cb) { u.onend = cb; u.onerror = cb; }
+      u.onend = () => { if (tmr) clearTimeout(tmr); fin(); };
+      u.onerror = () => { if (tmr) clearTimeout(tmr); fin(); };
+      if (cb) tmr = setTimeout(fin, ms);
       speechSynthesis.speak(u);
-    } catch (e) { cb && cb(); }
+    } catch (e) { if (tmr) clearTimeout(tmr); fin(); }
   }
 
   /* ───────── PERMISO DEL MICRÓFONO (tarjeta amable, sin tecnicismos) ───────── */
@@ -164,12 +172,21 @@
   }
   // Asegura el permiso antes de escuchar. Si ya está dado, arranca directo (nunca más molesta).
   function pedirPermisoMic(onOk, onNo) {
-    // Arrancamos SIEMPRE directo: el propio micrófono (SpeechRecognition/getUserMedia) muestra el
-    // permiso nativo del navegador la 1.ª vez, igual que Gemini. NO usamos permissions.query para
-    // decidir, porque en algunos Android devuelve "bloqueado" por error. Si de verdad está bloqueado,
-    // el onerror ('not-allowed') se encarga de mostrar la ayuda para desbloquear.
     if (!micSoportado()) { onNo && onNo('nosupport'); return; }
-    onOk && onOk();
+    // Pedimos el micrófono con getUserMedia: en Android/Chrome es la forma más confiable de que
+    // aparezca el cuadro nativo "¿Permitir?". NO usamos permissions.query (en algunos Android miente).
+    // Si lo concede, soltamos el micro y seguimos. Si falla, mostramos la ayuda correcta según el error.
+    const md = navigator.mediaDevices;
+    if (md && md.getUserMedia) {
+      md.getUserMedia({ audio: true }).then(str => {
+        try { str.getTracks().forEach(t => t.stop()); } catch (e) {}
+        onOk && onOk();
+      }).catch(err => {
+        const tipo = tipoError(err);
+        if (tipo === 'sinmic' || tipo === 'ocupado' || tipo === 'denegado') tarjetaMic(tipo, onOk, onNo);
+        else onNo && onNo(tipo);
+      });
+    } else { onOk && onOk(); }
   }
 
   // El personaje en SVG (identidad: cuaderno azul, espiral, lentes, mejillas, lápiz, estrella)
@@ -449,10 +466,12 @@
     const hablarCb = (texto, cb) => decir(texto, cb);
     function escuchar() {
       if (ended) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
-      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let f = '';
-      rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else it += r[0].transcript; } tu.textContent = (f + it) ? ('Tú: ' + f + it) : ''; };
-      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Dale permiso al micrófono, profe', false); ended = true; } else if (ev.error === 'audio-capture') { estado('🎤 No encuentro micrófono', false); resp.textContent = 'Esta PC no tiene micrófono, profe. Prueba desde tu celular 🙂.'; ended = true; } };
-      rec.onend = () => { if (ended) return; const t = f.trim(); if (t) procesar(t); else setTimeout(() => { if (!ended) escuchar(); }, 400); };
+      try { rec = new SR(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 500); return; }
+      rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; try { rec.maxAlternatives = 1; } catch (e) {}
+      let f = '', interim = '';
+      rec.onresult = e => { interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else interim += r[0].transcript; } tu.textContent = (f + interim) ? ('Tú: ' + f + interim) : ''; };
+      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Toca "Permitir" el micrófono', false); resp.textContent = 'Cuando salga el cuadro del navegador, toca Permitir y vuelve a entrar a la llamada. 🙂'; ended = true; } else if (ev.error === 'audio-capture') { estado('🎤 No encuentro micrófono', false); resp.textContent = 'Este equipo no tiene micrófono, profe. Prueba desde tu celular 🙂.'; ended = true; } };
+      rec.onend = () => { if (ended) return; const t = (f || interim).trim(); if (t) procesar(t); else setTimeout(() => { if (!ended) escuchar(); }, 350); };
       try { rec.start(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 600); }
     }
     async function procesar(texto) {
