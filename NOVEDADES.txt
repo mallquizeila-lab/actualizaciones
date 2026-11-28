@@ -1,3 +1,6 @@
+9.66.1 · 🔇 Botón «Silenciar» en el modo llamada (como Gemini)
+- En la llamada con Libretín ahora hay un botón 🔇 Silenciar / 🎤 Hablar. El docente controla cuándo hablar: silencia para que no escuche ruido ni su propia voz, y toca «Hablar» cuando quiere decir algo.
+
 9.66.0 · 🎤🔓 ¡LA CAUSA REAL! El servidor bloqueaba el micrófono para todos
 - El servidor enviaba una regla de seguridad (permissions-policy: microphone=()) que PROHIBÍA el micrófono en toda la página, para cualquier docente, sin importar los permisos del navegador o del celular. Por eso siempre salía «NotAllowedError». Se cambió a microphone=(self): ahora ProfeTok SÍ puede pedir y usar el micrófono.
 - IMPORTANTE: este arreglo es del servidor, así que el ProfeTok del VPS debe REINICIARSE para que tome efecto (la actualización automática de madrugada lo reinicia; o reiniciar el servicio).

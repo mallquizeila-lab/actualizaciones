@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.66.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.66.1'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -448,7 +448,10 @@
 .ll-estado{font-size:22px;font-weight:700}
 .ll-tx{max-width:560px;font-size:17px;opacity:.95;min-height:48px;line-height:1.4}
 .ll-tu{opacity:.8;font-size:15px;max-width:560px}
-.ll-col{margin-top:10px;border:none;border-radius:40px;padding:14px 28px;font-size:18px;font-weight:800;cursor:pointer;background:#ef4444;color:#fff}
+.ll-col{border:none;border-radius:40px;padding:14px 26px;font-size:18px;font-weight:800;cursor:pointer;background:#ef4444;color:#fff}
+.ll-btns{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.ll-mute{border:2px solid rgba(255,255,255,.7);border-radius:40px;padding:14px 24px;font-size:18px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.ll-mute.on{background:#fff;color:#1e3a8a;border-color:#fff}
 .ll-hint{opacity:.8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.ll-av.esc::after{animation:none}}
 `;
@@ -464,32 +467,39 @@
     const estadoEl = document.createElement('div'); estadoEl.className = 'll-estado'; estadoEl.textContent = 'Conectando…';
     const tu = document.createElement('div'); tu.className = 'll-tu';
     const resp = document.createElement('div'); resp.className = 'll-tx';
-    const hint = document.createElement('div'); hint.className = 'll-hint'; hint.textContent = 'Habla normal; cuando termines, Libretín te responde.';
+    const hint = document.createElement('div'); hint.className = 'll-hint'; hint.textContent = 'Habla normal; cuando termines, Libretín te responde. Usa 🔇 para silenciar y hablar solo cuando quieras.';
+    const muteBtn = document.createElement('button'); muteBtn.className = 'll-mute'; muteBtn.textContent = '🔇 Silenciar';
     const colgar = document.createElement('button'); colgar.className = 'll-col'; colgar.textContent = '📵 Colgar';
-    ov.appendChild(avWrap); ov.appendChild(estadoEl); ov.appendChild(tu); ov.appendChild(resp); ov.appendChild(hint); ov.appendChild(colgar);
+    const btns = document.createElement('div'); btns.className = 'll-btns'; btns.appendChild(muteBtn); btns.appendChild(colgar);
+    ov.appendChild(avWrap); ov.appendChild(estadoEl); ov.appendChild(tu); ov.appendChild(resp); ov.appendChild(hint); ov.appendChild(btns);
     document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const fin = () => { ended = true; try { rec && rec.stop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); document.body.style.overflow = ''; };
     colgar.onclick = fin;
     if (!SR) { estadoEl.textContent = '🎤 Tu navegador no deja usar el micrófono'; resp.textContent = 'Usa Chrome en tu celular o PC, o escríbele a Libretín en el chat.'; return; }
 
-    let ended = false, rec = null, pensando = false; const hist = [];
+    let ended = false, rec = null, pensando = false, muteado = false; const hist = [];
     const estado = (t, esc) => { estadoEl.textContent = t; avWrap.classList.toggle('esc', !!esc); };
     const hablarCb = (texto, cb) => decir(texto, cb);
+    muteBtn.onclick = () => {
+      muteado = !muteado; muteBtn.classList.toggle('on', muteado); muteBtn.textContent = muteado ? '🎤 Hablar' : '🔇 Silenciar';
+      if (muteado) { try { rec && rec.stop(); } catch (e) {} estado('🔇 En silencio · toca «Hablar» cuando quieras', false); }
+      else { desbloquearVoz(); if (!pensando) escuchar(); }
+    };
     function escuchar() {
-      if (ended) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
+      if (ended || muteado) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
       try { rec = new SR(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 500); return; }
       rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; try { rec.maxAlternatives = 1; } catch (e) {}
       let f = '', interim = '';
       rec.onresult = e => { interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else interim += r[0].transcript; } tu.textContent = (f + interim) ? ('Tú: ' + f + interim) : ''; };
       rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Toca "Permitir" el micrófono', false); resp.textContent = 'Cuando salga el cuadro del navegador, toca Permitir y vuelve a entrar a la llamada. 🙂'; ended = true; } else if (ev.error === 'audio-capture') { estado('🎤 No encuentro micrófono', false); resp.textContent = 'Este equipo no tiene micrófono, profe. Prueba desde tu celular 🙂.'; ended = true; } };
-      rec.onend = () => { if (ended) return; const t = (f || interim).trim(); if (t) procesar(t); else setTimeout(() => { if (!ended) escuchar(); }, 350); };
+      rec.onend = () => { if (ended) return; const t = (f || interim).trim(); if (t) procesar(t); else setTimeout(() => { if (!ended && !muteado) escuchar(); }, 350); };
       try { rec.start(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 600); }
     }
     async function procesar(texto) {
       if (ended || pensando) return; pensando = true; estado('🤔 Pensando…', false); tu.textContent = 'Tú: ' + texto;
       const prev = hist.slice(); hist.push({ rol: 'user', texto });
-      try { const r = await ctx.api('tic/chat', { mensaje: texto, historial: prev }); if (ended) return; hist.push({ rol: 'bot', texto: r.texto }); estado('🗣️ Libretín', false); resp.textContent = r.texto; try { mini.celebrar(); } catch (e) {} hablarCb(r.texto, () => { pensando = false; if (!ended) escuchar(); }); }
-      catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended) escuchar(); }, 1600); }
+      try { const r = await ctx.api('tic/chat', { mensaje: texto, historial: prev }); if (ended) return; hist.push({ rol: 'bot', texto: r.texto }); estado('🗣️ Libretín', false); resp.textContent = r.texto; try { mini.celebrar(); } catch (e) {} hablarCb(r.texto, () => { pensando = false; if (!ended && !muteado) escuchar(); }); }
+      catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended && !muteado) escuchar(); }, 1600); }
     }
     estado('Conectando…', false);
     desbloquearVoz();
