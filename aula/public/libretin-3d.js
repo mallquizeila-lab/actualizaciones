@@ -195,6 +195,69 @@
     return ov;
   }
 
-  window.LIBRETIN = { svg, mascota, asistente, chat };
+  function hablar(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+
+  function tourCss() {
+    if (document.getElementById('lt-css')) return;
+    document.head.appendChild(document.createElement('style')).id = 'lt-css';
+    document.getElementById('lt-css').textContent = `
+.lt-spot{position:fixed;z-index:4650;border-radius:14px;box-shadow:0 0 0 9999px rgba(15,23,42,.62);pointer-events:none;transition:.28s ease;border:3px solid #38bdf8}
+.lt-pop{position:fixed;z-index:4660;background:#fff;border-radius:18px;box-shadow:0 18px 44px -12px rgba(0,0,0,.45);padding:14px;max-width:310px;display:flex;gap:10px;align-items:flex-start;font-family:ui-sans-serif,system-ui,Arial;animation:ltPop .3s ease}
+@keyframes ltPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lt-pop h4{margin:0 0 4px;font-size:15px;color:#0284c7}
+.lt-pop .tx{font-size:14px;color:#0f172a;line-height:1.45}
+.lt-row{display:flex;gap:6px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.lt-b{border:none;border-radius:11px;padding:8px 13px;font-weight:800;font-size:13px;cursor:pointer;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff}
+.lt-b.sec{background:#eef2f6;color:#334155}
+.lt-skip{margin-left:auto;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px}
+.lt-cnt{font-size:11px;color:#94a3b8}
+@media(prefers-reduced-motion:reduce){.lt-spot,.lt-pop{transition:none;animation:none}}
+`;
+  }
+
+  // 🎓 Tour guiado por Libretín (con voz). pasos: [{sel?, titulo?, texto}]. opts:{onEnd, voz}
+  function tour(pasos, opts) {
+    estilos(); tourCss(); opts = opts || {};
+    let i = 0;
+    const spot = document.createElement('div'); spot.className = 'lt-spot';
+    const pop = document.createElement('div'); pop.className = 'lt-pop';
+    document.body.appendChild(spot); document.body.appendChild(pop);
+    const fin = () => { try { speechSynthesis.cancel(); } catch (e) {} spot.remove(); pop.remove(); window.removeEventListener('resize', reub); if (opts.onEnd) opts.onEnd(); };
+    let reub = () => { };
+    function mostrar() {
+      const paso = pasos[i]; if (!paso) return fin();
+      const target = paso.sel ? document.querySelector(paso.sel) : null;
+      if (paso.sel && !target) { i++; return mostrar(); } // si no está, lo salta
+      if (target) try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+      setTimeout(() => pintar(target, paso), target ? 320 : 0);
+    }
+    function pintar(target, paso) {
+      pop.innerHTML = '';
+      const m = mascota({ size: 50, flota: false }); pop.appendChild(m);
+      const txt = document.createElement('div');
+      txt.innerHTML = `${paso.titulo ? `<h4>${paso.titulo}</h4>` : ''}<div class="tx"></div><div class="lt-row"></div>`;
+      txt.querySelector('.tx').textContent = paso.texto;
+      pop.appendChild(txt);
+      const row = txt.querySelector('.lt-row');
+      if (i > 0) { const a = document.createElement('button'); a.className = 'lt-b sec'; a.textContent = '‹ Atrás'; a.onclick = () => { i--; mostrar(); }; row.appendChild(a); }
+      const n = document.createElement('button'); n.className = 'lt-b'; n.textContent = (i === pasos.length - 1) ? '¡Listo! 🎉' : 'Siguiente ›'; n.onclick = () => { i++; mostrar(); }; row.appendChild(n);
+      row.appendChild(Object.assign(document.createElement('span'), { className: 'lt-cnt', textContent: (i + 1) + '/' + pasos.length }));
+      const sk = document.createElement('button'); sk.className = 'lt-skip'; sk.textContent = 'Saltar'; sk.onclick = fin; row.appendChild(sk);
+      // posición
+      reub = () => {
+        if (target) { const r = target.getBoundingClientRect(); spot.style.display = 'block'; spot.style.left = (r.left - 6) + 'px'; spot.style.top = (r.top - 6) + 'px'; spot.style.width = (r.width + 12) + 'px'; spot.style.height = (r.height + 12) + 'px';
+          const pw = pop.offsetWidth || 300, ph = pop.offsetHeight || 160; let top = r.bottom + 12; if (top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - 12); let left = r.left + r.width / 2 - pw / 2; left = Math.max(10, Math.min(left, innerWidth - pw - 10)); pop.style.left = left + 'px'; pop.style.top = Math.max(10, top) + 'px'; }
+        else { spot.style.display = 'none'; pop.style.left = (innerWidth / 2 - (pop.offsetWidth || 300) / 2) + 'px'; pop.style.top = (innerHeight / 2 - (pop.offsetHeight || 160) / 2) + 'px'; }
+      };
+      reub(); window.addEventListener('resize', reub);
+      setTimeout(() => m.saludar(), 150);
+      if (opts.voz !== false) hablar(paso.texto);
+    }
+    mostrar();
+    return { fin };
+  }
+
+  window.LIBRETIN = { svg, mascota, asistente, chat, tour, hablar };
 })();
+
 

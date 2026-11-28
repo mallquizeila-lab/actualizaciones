@@ -119,7 +119,7 @@
   async function montar(M, ctx) {
     CTX = ctx; estilos();
     M.innerHTML = `<div class="tic-hub">
-      <div class="fila entre"><h2>🧰 Herramientas TIC para docente</h2></div>
+      <div class="fila entre"><h2>🧰 Herramientas TIC para docente</h2><button class="btn sm" data-tour-tic>🎓 Aprende a usarlo</button></div>
       <p class="muted" style="margin-top:-6px">Crea, dibuja y diseña para tus clases. <b>Gratis</b>, funciona en celular, tablet y PC, y se guarda solo.</p>
       <div class="tic-cards">
         <div class="tic-card" data-abrir="pizarra"><div class="ic">🪄</div><b>Pizarra Mágica</b><small>Dibuja, escribe y explica. Fondos, figuras, imágenes y exporta a PNG/PDF.</small></div>
@@ -143,6 +143,15 @@
     M.querySelector('[data-asis]').onclick = () => { if (window.LIBRETIN && window.LIBRETIN.chat) window.LIBRETIN.chat({ api: CTX.api, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else abrirEditor('pizarra', null, true); };
     M.querySelectorAll('[data-aula]').forEach(c => c.onclick = () => { const f = window.HAULA && window.HAULA[c.dataset.aula]; if (f) f({ api: CTX.api }); else toast('Cargando…'); });
     M.querySelector('[data-muro]').onclick = () => { if (window.MURO) window.MURO.abrir({ api: CTX.api, toast: CTX.toast, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else toast('Cargando…'); };
+    const bt = M.querySelector('[data-tour-tic]'); if (bt) bt.onclick = () => { if (!window.LIBRETIN) return; window.LIBRETIN.tour([
+      { texto: '¡Hola, profe! Soy Libretín. Te enseño tus Herramientas TIC en un minuto. Son gratis y las usas en clase.' },
+      { sel: '[data-abrir="pizarra"]', titulo: 'Pizarra Mágica', texto: 'Aquí dibujas y explicas, como en una pizarra: lápiz, figuras, fondos y plantillas. Puedes exportar a PDF.' },
+      { sel: '[data-abrir="diseno"]', titulo: 'ProfeCrea', texto: 'Tu estudio de diseño gratis: diplomas, carteles y horarios con cientos de plantillas, y yo te armo diseños con un tema.' },
+      { sel: '[data-muro]', titulo: 'Muro Digital', texto: 'Un tablero de tarjetas, como Padlet, que compartes con un enlace por WhatsApp.' },
+      { sel: '[data-aula="ruleta"]', titulo: 'Ruleta de nombres', texto: 'Elige un alumno al azar, directo de tu lista de clase.' },
+      { sel: '[data-asis]', titulo: '¡Ese soy yo!', texto: 'Tócame y háblame por el micrófono: te ayudo con sesiones, exámenes, ideas y tus dudas.' },
+      { texto: '¡Eso es todo, profe! Toca cualquier tarjeta y empieza. Yo te acompaño. 🎉' }
+    ]); };
     cargarLista(M.querySelector('#ticList'));
   }
 

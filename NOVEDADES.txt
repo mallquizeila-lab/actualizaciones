@@ -1,3 +1,9 @@
+9.64.0 · 🎓 Libretín te enseña a usar ProfeTok (tour guiado con voz)
+- Nuevo tour guiado: Libretín resalta cada botón, lo explica con su burbuja y lo DICE EN VOZ ALTA, paso a paso. Con «Atrás», «Siguiente» y «Saltar».
+- Botón del birrete 🎓 en la barra de arriba (docentes): enseña ProfeTok en general (menú, crear aula, asistente, Herramientas TIC, que es gratis).
+- Botón «🎓 Aprende a usarlo» dentro de Herramientas TIC: tour de la Pizarra, ProfeCrea, el Muro, la ruleta y el asistente.
+- Liviano (SVG + voz del navegador) y respeta «movimiento reducido».
+
 9.63.1 · 🎤 Libretín: subir fotos, descargar e imprimir sus trabajos
 - Subir archivo: el botón 📎 deja al docente mandarle una FOTO a Libretín (un examen, una ficha, la pizarra, un texto). Libretín la observa y ayuda con ella (usa la IA de visión de ProfeTok). La foto se achica sola para que pese poco.
 - Descargar e imprimir: cada respuesta de Libretín trae «⬇ Descargar» (guarda un documento listo con el encabezado de ProfeTok) y «🖨 Imprimir» (lo manda directo a la impresora).
