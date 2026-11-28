@@ -145,7 +145,8 @@
     const top = box.querySelector('.lc-top');
     const mini = mascota({ size: 46, flota: false }); top.appendChild(mini);
     top.insertAdjacentHTML('beforeend', `<div><b>Libretín</b><small>Tu asistente · habla o escribe</small></div>`);
-    const xb = document.createElement('button'); xb.className = 'x'; xb.textContent = '✕'; top.appendChild(xb);
+    const callb = document.createElement('button'); callb.className = 'x'; callb.textContent = '📞'; callb.title = 'Modo llamada: hablar y escuchar'; callb.style.marginLeft = 'auto'; callb.onclick = () => llamada(ctx); top.appendChild(callb);
+    const xb = document.createElement('button'); xb.className = 'x'; xb.textContent = '✕'; xb.style.marginLeft = '0'; top.appendChild(xb);
     ov.appendChild(box); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
     const M = box.querySelector('#lcM'), input = box.querySelector('#lcT'), micBtn = box.querySelector('#lcMic'), sendBtn = box.querySelector('#lcS'), chips = box.querySelector('#lcC'), prevBox = box.querySelector('#lcPrev'), clipBtn = box.querySelector('#lcClip');
     let pendingImg = null;
@@ -257,7 +258,65 @@
     return { fin };
   }
 
-  window.LIBRETIN = { svg, mascota, asistente, chat, tour, hablar };
+  function llamadaCss() {
+    if (document.getElementById('ll-css')) return;
+    document.head.appendChild(document.createElement('style')).id = 'll-css';
+    document.getElementById('ll-css').textContent = `
+.ll-ov{position:fixed;inset:0;z-index:4700;background:linear-gradient(160deg,#0ea5e9,#1e3a8a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;color:#fff;font-family:ui-sans-serif,system-ui,Arial;padding:20px}
+.ll-av{position:relative}
+.ll-av.esc::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:4px solid rgba(255,255,255,.6);animation:llPulse 1.2s infinite}
+@keyframes llPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.ll-estado{font-size:22px;font-weight:700}
+.ll-tx{max-width:560px;font-size:17px;opacity:.95;min-height:48px;line-height:1.4}
+.ll-tu{opacity:.8;font-size:15px;max-width:560px}
+.ll-col{margin-top:10px;border:none;border-radius:40px;padding:14px 28px;font-size:18px;font-weight:800;cursor:pointer;background:#ef4444;color:#fff}
+.ll-hint{opacity:.8;font-size:13px}
+@media(prefers-reduced-motion:reduce){.ll-av.esc::after{animation:none}}
+`;
+  }
+
+  // 📞 Modo llamada: conversación por voz continua (el docente habla, Libretín responde hablando y vuelve a escuchar)
+  function llamada(ctx) {
+    estilos(); llamadaCss();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const ov = document.createElement('div'); ov.className = 'll-ov';
+    const avWrap = document.createElement('div'); avWrap.className = 'll-av';
+    const mini = mascota({ size: 170, flota: true }); avWrap.appendChild(mini);
+    const estadoEl = document.createElement('div'); estadoEl.className = 'll-estado'; estadoEl.textContent = 'Conectando…';
+    const tu = document.createElement('div'); tu.className = 'll-tu';
+    const resp = document.createElement('div'); resp.className = 'll-tx';
+    const hint = document.createElement('div'); hint.className = 'll-hint'; hint.textContent = 'Habla normal; cuando termines, Libretín te responde.';
+    const colgar = document.createElement('button'); colgar.className = 'll-col'; colgar.textContent = '📵 Colgar';
+    ov.appendChild(avWrap); ov.appendChild(estadoEl); ov.appendChild(tu); ov.appendChild(resp); ov.appendChild(hint); ov.appendChild(colgar);
+    document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+    const fin = () => { ended = true; try { rec && rec.stop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} ov.remove(); document.body.style.overflow = ''; };
+    colgar.onclick = fin;
+    if (!SR) { estadoEl.textContent = '🎤 Tu navegador no deja usar el micrófono'; resp.textContent = 'Usa Chrome en tu celular o PC, o escríbele a Libretín en el chat.'; return; }
+
+    let ended = false, rec = null, pensando = false; const hist = [];
+    const estado = (t, esc) => { estadoEl.textContent = t; avWrap.classList.toggle('esc', !!esc); };
+    function hablarCb(texto, cb) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(texto).replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; u.onend = cb; u.onerror = cb; speechSynthesis.speak(u); } catch (e) { cb && cb(); } }
+    function escuchar() {
+      if (ended) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
+      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let f = '';
+      rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) f += r[0].transcript; else it += r[0].transcript; } tu.textContent = (f + it) ? ('Tú: ' + f + it) : ''; };
+      rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { estado('🎤 Dale permiso al micrófono, profe', false); ended = true; } };
+      rec.onend = () => { if (ended) return; const t = f.trim(); if (t) procesar(t); else setTimeout(() => { if (!ended) escuchar(); }, 400); };
+      try { rec.start(); } catch (e) { setTimeout(() => { if (!ended) escuchar(); }, 600); }
+    }
+    async function procesar(texto) {
+      if (ended || pensando) return; pensando = true; estado('🤔 Pensando…', false); tu.textContent = 'Tú: ' + texto;
+      const prev = hist.slice(); hist.push({ rol: 'user', texto });
+      try { const r = await ctx.api('tic/chat', { mensaje: texto, historial: prev }); if (ended) return; hist.push({ rol: 'bot', texto: r.texto }); estado('🗣️ Libretín', false); resp.textContent = r.texto; try { mini.celebrar(); } catch (e) {} hablarCb(r.texto, () => { pensando = false; if (!ended) escuchar(); }); }
+      catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended) escuchar(); }, 1600); }
+    }
+    estado('Conectando…', false);
+    hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); });
+    return { fin };
+  }
+
+  window.LIBRETIN = { svg, mascota, asistente, chat, tour, hablar, llamada };
 })();
+
 
 
