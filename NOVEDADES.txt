@@ -1,3 +1,8 @@
+9.64.2 · 🎤 Micrófono del chat de Libretín: ahora avisa qué pasa
+- Cuando el docente toca el 🎤 del chat y «no puede hablar», Libretín ahora le dice el motivo: si falta permiso del micrófono (con el paso para darlo), si no lo escuchó o si el navegador no lo soporta. Mientras escucha, el cuadro dice «🎙️ Te escucho, habla…».
+- El modo llamada 📞 se mantiene igual.
+- Recuerda refrescar fuerte (Ctrl+Shift+R) tras actualizar para que cargue la versión nueva.
+
 9.64.1 · 📞 Libretín: Modo llamada (conversación por voz ida y vuelta)
 - Nuevo «Modo llamada» (botón 📞 en el chat de Libretín): el docente HABLA, Libretín RESPONDE HABLANDO y vuelve a escucharlo solo, sin tocar nada — como una llamada con un asistente. Muestra «Te escucho…», «Pensando…» y lo que responde, con un botón para Colgar.
 - Usa el micrófono y la voz del propio navegador (gratis). Funciona en Chrome/Edge y Android; dale permiso al micrófono.

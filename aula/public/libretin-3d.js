@@ -180,16 +180,23 @@
     input.onkeydown = e => { if (e.key === 'Enter') enviar(input.value); };
 
     // micrófono (Web Speech API)
-    let rec = null, escuchando = false;
+    let rec = null, escuchando = false; const ph0 = input.placeholder;
     micBtn.onclick = () => {
-      if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Usa Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
+      if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
       if (escuchando) { try { rec.stop(); } catch (e) {} return; }
       try { speechSynthesis.cancel(); } catch (e) {}
-      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let fin = '';
+      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let fin = '', errMsg = '';
       rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript; } input.value = fin + interim; };
-      rec.onerror = () => { escuchando = false; micBtn.classList.remove('on'); };
-      rec.onend = () => { escuchando = false; micBtn.classList.remove('on'); const t = input.value.trim(); if (t) enviar(t); };
-      try { rec.start(); escuchando = true; micBtn.classList.add('on'); mini.saludar(); } catch (e) {}
+      rec.onerror = ev => { errMsg = ev.error || 'error'; };
+      rec.onend = () => {
+        escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
+        const t = input.value.trim(); if (t) { enviar(t); return; }
+        if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') burbuja('bot', '🎤 Necesito tu permiso para el micrófono, profe. Toca el candado 🔒 que está a la izquierda de la dirección web y permite el Micrófono; luego vuelve a tocar el 🎤. (O escríbeme aquí abajo.)');
+        else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más fuerte y cerca.');
+        else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió (' + errMsg + '). Puedes escribirme aquí abajo mientras tanto. 🙂');
+      };
+      try { rec.start(); escuchando = true; micBtn.classList.add('on'); input.placeholder = '🎙️ Te escucho, habla…'; mini.saludar(); }
+      catch (e) { escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0; burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); }
     };
     try { speechSynthesis.getVoices(); } catch (e) {}
     input.focus();
