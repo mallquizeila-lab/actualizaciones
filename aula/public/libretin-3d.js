@@ -32,6 +32,133 @@
 `;
   }
 
+  /* ───────── VOZ (lo más natural posible con el navegador) ───────── */
+  let _voces = [], _vozSel = null;
+  function cargarVoces() { try { _voces = speechSynthesis.getVoices() || []; _vozSel = null; } catch (e) {} }
+  try { cargarVoces(); if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', cargarVoces); } catch (e) {}
+  function elegirVoz() {
+    if (_vozSel) return _vozSel;
+    let vs = _voces.length ? _voces : [];
+    if (!vs.length) { try { vs = speechSynthesis.getVoices() || []; } catch (e) { vs = []; } }
+    let best = null, bs = -1;
+    vs.forEach(v => {
+      const l = (v.lang || '').toLowerCase().replace('_', '-'), n = (v.name || '').toLowerCase();
+      if (!/^es(-|$)/.test(l)) return;               // solo español
+      let s = 0;
+      if (/natural|neural/.test(n)) s += 120;         // voces nuevas, casi humanas
+      if (v.localService === false) s += 45;          // voces online suelen ser mejores
+      if (/google/.test(n)) s += 35;
+      if (/m[oó]nica|paulina|helena|sabina|dalia|camila|elvira|laura|luciana|mariana/.test(n)) s += 15;
+      if (/es-pe/.test(l)) s += 25; else if (/es-(419|mx|us|co|cl|ar)/.test(l)) s += 15; else if (/es-es/.test(l)) s += 6; else s += 4;
+      if (/espeak|compact|pico|robot/.test(n)) s -= 70; // voces viejas y robóticas: evitar
+      if (s > bs) { bs = s; best = v; }
+    });
+    _vozSel = best; return best;
+  }
+  // limpia el texto para que NO lea emojis, asteriscos ni símbolos (eso delata a la IA)
+  function limpiarVoz(t) {
+    return String(t)
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .replace(/[*#_`>~|]/g, ' ')
+      .replace(/[\u{1F000}-\u{1FAFF}]/gu, '')
+      .replace(/[\u{2600}-\u{27BF}]/gu, '')
+      .replace(/[\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}]/gu, '')
+      .replace(/[️‍⃣]/gu, '')
+      .replace(/\s{2,}/g, ' ').trim();
+  }
+  function decir(t, cb) {
+    try {
+      speechSynthesis.cancel();
+      const txt = limpiarVoz(t); if (!txt) { cb && cb(); return; }
+      const u = new SpeechSynthesisUtterance(txt);
+      const v = elegirVoz();
+      u.lang = (v && v.lang) || 'es-PE';
+      u.rate = 0.97; u.pitch = 1.0; u.volume = 1;   // cálida y natural, ni rápida ni aguda
+      if (v) u.voice = v;
+      if (cb) { u.onend = cb; u.onerror = cb; }
+      speechSynthesis.speak(u);
+    } catch (e) { cb && cb(); }
+  }
+
+  /* ───────── PERMISO DEL MICRÓFONO (tarjeta amable, sin tecnicismos) ───────── */
+  function micSoportado() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+  function estadoMic() {
+    return new Promise(res => {
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          navigator.permissions.query({ name: 'microphone' }).then(p => res(p.state || 'unknown')).catch(() => res('unknown'));
+        } else res('unknown');
+      } catch (e) { res('unknown'); }
+    });
+  }
+  function micCardCss() {
+    if (document.getElementById('lp-css')) return;
+    document.head.appendChild(document.createElement('style')).id = 'lp-css';
+    document.getElementById('lp-css').textContent = `
+.lp-ov{position:fixed;inset:0;z-index:4850;background:rgba(15,23,42,.6);display:grid;place-items:center;padding:16px;font-family:ui-sans-serif,system-ui,Arial}
+.lp-card{background:#fff;width:min(94vw,382px);border-radius:24px;padding:22px 22px 18px;text-align:center;box-shadow:0 24px 70px -20px rgba(0,0,0,.55);animation:lpPop .3s ease}
+@keyframes lpPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.lp-card h3{margin:6px 0 6px;color:#0284c7;font-size:20px}
+.lp-card p{margin:0 0 16px;color:#334155;font-size:15px;line-height:1.5}
+.lp-steps{text-align:left;background:#f0f9ff;border:1px solid #e0f2fe;border-radius:14px;padding:12px 14px;margin:0 0 16px;font-size:14px;color:#0369a1;line-height:1.7}
+.lp-si{display:block;width:100%;border:none;border-radius:15px;padding:15px;font-size:16px;font-weight:800;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;cursor:pointer;box-shadow:0 10px 22px -8px rgba(22,163,74,.6)}
+.lp-si:disabled{opacity:.7;cursor:default}
+.lp-no{display:block;width:100%;margin-top:10px;border:none;background:none;color:#64748b;font-size:14px;cursor:pointer;padding:6px}
+@media(prefers-reduced-motion:reduce){.lp-card{animation:none}}
+`;
+  }
+  // modo: 'pedir' (primera vez) | 'denegado' (está bloqueado). onOk()=seguir y escuchar; onNo(r)=no ahora
+  function tarjetaMic(modo, onOk, onNo) {
+    estilos(); micCardCss();
+    const ov = document.createElement('div'); ov.className = 'lp-ov';
+    const card = document.createElement('div'); card.className = 'lp-card';
+    const m = mascota({ size: 92, flota: true }); card.appendChild(m);
+    const cerrar = () => { if (ov.isConnected) ov.remove(); };
+    const no = r => { cerrar(); onNo && onNo(r || 'no'); };
+    if (modo === 'denegado') {
+      card.insertAdjacentHTML('beforeend',
+        `<h3>Activa el micrófono 🎤</h3>
+<p>Tu navegador tiene el micrófono bloqueado, profe. Actívalo en 4 pasitos:</p>
+<div class="lp-steps">1️⃣ Toca el candado 🔒 (arriba, al lado de la dirección web)<br>2️⃣ Busca <b>Micrófono</b><br>3️⃣ Elige <b>Permitir</b><br>4️⃣ Vuelve aquí y toca <b>Reintentar</b></div>`);
+      const rb = document.createElement('button'); rb.className = 'lp-si'; rb.textContent = '🔄 Reintentar';
+      rb.onclick = () => { cerrar(); pedirPermisoMic(onOk, onNo); };
+      card.appendChild(rb);
+    } else {
+      card.insertAdjacentHTML('beforeend',
+        `<h3>¿Hablamos? 🎤</h3>
+<p>Para escucharte y responderte con voz, Libretín necesita tu permiso para usar el micrófono. Toca el botón verde y, si tu navegador pregunta, elige <b>Permitir</b>.</p>`);
+      const si = document.createElement('button'); si.className = 'lp-si'; si.textContent = '✅ Sí, activar micrófono';
+      si.onclick = () => {
+        const md = navigator.mediaDevices;
+        if (md && md.getUserMedia) {
+          si.disabled = true; si.textContent = 'Activando…';
+          md.getUserMedia({ audio: true }).then(str => {
+            try { str.getTracks().forEach(t => t.stop()); } catch (e) {}
+            try { localStorage.setItem('lib_mic', '1'); } catch (e) {}
+            cerrar(); onOk && onOk();
+          }).catch(() => { cerrar(); tarjetaMic('denegado', onOk, onNo); });
+        } else { cerrar(); onOk && onOk(); }
+      };
+      card.appendChild(si);
+    }
+    const nb = document.createElement('button'); nb.className = 'lp-no'; nb.textContent = 'Mejor escribo ✍️'; nb.onclick = () => no('cancel');
+    card.appendChild(nb);
+    ov.appendChild(card); document.body.appendChild(ov);
+    setTimeout(() => { try { m.saludar(); } catch (e) {} }, 200);
+    return ov;
+  }
+  // Asegura el permiso antes de escuchar. Si ya está dado, arranca directo (nunca más molesta).
+  function pedirPermisoMic(onOk, onNo) {
+    if (!micSoportado()) { onNo && onNo('nosupport'); return; }
+    estadoMic().then(st => {
+      if (st === 'granted') { onOk && onOk(); return; }
+      if (st === 'denied') { tarjetaMic('denegado', onOk, onNo); return; }
+      let ya = false; try { ya = localStorage.getItem('lib_mic') === '1'; } catch (e) {}
+      if (st === 'unknown' && ya) { onOk && onOk(); return; }
+      tarjetaMic('pedir', onOk, onNo);
+    });
+  }
+
   // El personaje en SVG (identidad: cuaderno azul, espiral, lentes, mejillas, lápiz, estrella)
   function svg(opts) {
     opts = opts || {}; const s = opts.size || 150;
@@ -163,7 +290,7 @@
     burbuja('bot', `¡Hola, ${nombre}! 👋 Soy Libretín. Pregúntame lo que necesites: una sesión de clase, un examen, ideas o cómo usar ProfeTok. ${soportaVoz ? 'Toca el 🎤 y háblame.' : 'Escríbeme aquí abajo.'}`);
     ['Hazme una sesión de Comunicación', 'Dame 5 ideas para motivar', '¿Cómo tomo asistencia?'].forEach(t => { const c = document.createElement('div'); c.className = 'lc-chip'; c.textContent = t; c.onclick = () => enviar(t); chips.appendChild(c); });
 
-    function hablar(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+    const hablar = t => decir(t);
     let pensando = false;
     async function enviar(texto) {
       texto = (texto || '').trim(); if ((!texto && !pendingImg) || pensando) return;
@@ -179,11 +306,9 @@
     sendBtn.onclick = () => enviar(input.value);
     input.onkeydown = e => { if (e.key === 'Enter') enviar(input.value); };
 
-    // micrófono (Web Speech API)
+    // micrófono (Web Speech API) con tarjeta de permiso amable
     let rec = null, escuchando = false; const ph0 = input.placeholder;
-    micBtn.onclick = () => {
-      if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
-      if (escuchando) { try { rec.stop(); } catch (e) {} return; }
+    function arrancarRec() {
       try { speechSynthesis.cancel(); } catch (e) {}
       rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let fin = '', errMsg = '';
       rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript; } input.value = fin + interim; };
@@ -191,19 +316,24 @@
       rec.onend = () => {
         escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
         const t = input.value.trim(); if (t) { enviar(t); return; }
-        if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') burbuja('bot', '🎤 Necesito tu permiso para el micrófono, profe. Toca el candado 🔒 que está a la izquierda de la dirección web y permite el Micrófono; luego vuelve a tocar el 🎤. (O escríbeme aquí abajo.)');
+        if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') tarjetaMic('denegado', arrancarRec, () => input.focus());
         else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más fuerte y cerca.');
         else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió (' + errMsg + '). Puedes escribirme aquí abajo mientras tanto. 🙂');
       };
       try { rec.start(); escuchando = true; micBtn.classList.add('on'); input.placeholder = '🎙️ Te escucho, habla…'; mini.saludar(); }
       catch (e) { escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0; burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); }
+    }
+    micBtn.onclick = () => {
+      if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
+      if (escuchando) { try { rec.stop(); } catch (e) {} return; }
+      pedirPermisoMic(arrancarRec, r => { if (r === 'cancel') input.focus(); });
     };
     try { speechSynthesis.getVoices(); } catch (e) {}
     input.focus();
     return ov;
   }
 
-  function hablar(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(t).replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
+  function hablar(t) { decir(t); }
 
   function tourCss() {
     if (document.getElementById('lt-css')) return;
@@ -302,7 +432,7 @@
 
     let ended = false, rec = null, pensando = false; const hist = [];
     const estado = (t, esc) => { estadoEl.textContent = t; avWrap.classList.toggle('esc', !!esc); };
-    function hablarCb(texto, cb) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(texto).replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; u.onend = cb; u.onerror = cb; speechSynthesis.speak(u); } catch (e) { cb && cb(); } }
+    const hablarCb = (texto, cb) => decir(texto, cb);
     function escuchar() {
       if (ended) return; estado('🎙️ Te escucho…', true); tu.textContent = '';
       rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let f = '';
@@ -318,11 +448,36 @@
       catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended) escuchar(); }, 1600); }
     }
     estado('Conectando…', false);
-    hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); });
+    pedirPermisoMic(
+      () => { if (!ended) hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); }); },
+      () => { estado('🎤 Necesito el micrófono', false); resp.textContent = 'Cuando quieras hablar, toca 📞 otra vez y activa el micrófono. También puedes escribirme en el chat. 🙂'; }
+    );
     return { fin };
   }
 
-  window.LIBRETIN = { svg, mascota, asistente, chat, tour, hablar, llamada };
+  // Dictado reutilizable para cualquier <input>/<textarea>. Devuelve una función para encender/apagar.
+  function dictado(inputEl, opts) {
+    opts = opts || {};
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null, on = false;
+    function arranca() {
+      try { speechSynthesis.cancel(); } catch (e) {}
+      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false;
+      const base = inputEl.value ? inputEl.value.replace(/\s+$/, '') + ' ' : '';
+      let fin = '', err = '';
+      rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else it += r[0].transcript; } inputEl.value = base + fin + it; try { inputEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {} };
+      rec.onerror = ev => { err = ev.error || 'error'; };
+      rec.onend = () => { on = false; opts.onEstado && opts.onEstado(false); if (err === 'not-allowed' || err === 'service-not-allowed') tarjetaMic('denegado', arranca, null); else if ((err === 'no-speech' || err === '') && opts.onVacio) opts.onVacio(); else if (opts.onTexto && inputEl.value.trim()) opts.onTexto(inputEl.value.trim()); };
+      try { rec.start(); on = true; opts.onEstado && opts.onEstado(true); } catch (e) { on = false; opts.onEstado && opts.onEstado(false); }
+    }
+    return function () {
+      if (!SR) { opts.onNoSoporta ? opts.onNoSoporta() : alert('Tu navegador no deja usar el micrófono, profe. Prueba con Chrome.'); return; }
+      if (on) { try { rec && rec.stop(); } catch (e) {} return; }
+      pedirPermisoMic(arranca, () => {});
+    };
+  }
+
+  window.LIBRETIN = { svg, mascota, asistente, chat, tour, hablar, decir, llamada, dictado, pedirPermisoMic };
 })();
 
 

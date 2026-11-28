@@ -1,3 +1,9 @@
+9.65.0 · 🎤 Voz más natural + permiso del micrófono fácil + voz en «Mi asistente»
+- Voz de Libretín más natural: elige la mejor voz del navegador (las «Natural» de Google/Microsoft suenan casi humanas), tono más cálido y ya NO lee emojis ni símbolos en voz alta (eso delataba a la IA).
+- Permiso del micrófono sencillo: cuando el profe toca 🎤 por primera vez, aparece una tarjeta de Libretín que dice «¿Hablamos? Sí, activar micrófono». Un solo toque. Si ya lo dio, nunca más molesta. Si está bloqueado, le muestra 4 pasitos con el candado 🔒.
+- «Mi asistente» ahora tiene micrófono 🎤 (dictar lo que necesita) y botón 📞 «Hablar con Libretín» para conversar por voz. Todo a la mano.
+- El modo llamada 📞 también pide el permiso con la misma tarjeta amable.
+
 9.64.2 · 🎤 Micrófono del chat de Libretín: ahora avisa qué pasa
 - Cuando el docente toca el 🎤 del chat y «no puede hablar», Libretín ahora le dice el motivo: si falta permiso del micrófono (con el paso para darlo), si no lo escuchó o si el navegador no lo soporta. Mientras escucha, el cuadro dice «🎙️ Te escucho, habla…».
 - El modo llamada 📞 se mantiene igual.
