@@ -120,6 +120,15 @@
 .lc-send{width:46px;height:46px;border:none;border-radius:50%;background:#2563eb;color:#fff;font-size:18px;cursor:pointer;flex:0 0 auto}
 .lc-chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px;background:#fff}
 .lc-chip{border:1px solid #e0f2fe;background:#f0f9ff;border-radius:16px;padding:7px 12px;font-size:13px;cursor:pointer;color:#0369a1}
+.lc-clip{width:46px;height:46px;border:none;border-radius:50%;background:#e0f2fe;color:#0369a1;font-size:20px;cursor:pointer;flex:0 0 auto}
+.lc-img{max-width:200px;max-height:200px;border-radius:10px;display:block;margin-bottom:6px}
+.lc-prev{padding:0 12px;background:#fff}
+.lc-pchip{display:inline-flex;align-items:center;gap:6px;background:#f0f9ff;border:1px solid #e0f2fe;border-radius:12px;padding:6px 10px;font-size:13px;color:#0369a1;margin-bottom:6px}
+.lc-pchip img{width:34px;height:34px;object-fit:cover;border-radius:7px}
+.lc-pchip button{border:none;background:#0284c7;color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:11px}
+.lc-acts{align-self:flex-start;display:flex;gap:8px;margin:-4px 0 2px 2px}
+.lc-act{border:1px solid #e0f2fe;background:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;cursor:pointer;color:#0369a1;font-weight:700}
+.lc-act:hover{background:#f0f9ff}
 @media(prefers-reduced-motion:reduce){.lc-mic.on{animation:none}}
 `;
   }
@@ -132,31 +141,40 @@
     const ov = document.createElement('div'); ov.className = 'lc-ov';
     const box = document.createElement('div'); box.className = 'lc-box';
     const nombre = (ctx && ctx.nombre ? ctx.nombre.split(' ')[0] : '') || 'profe';
-    box.innerHTML = `<div class="lc-top"></div><div class="lc-msgs" id="lcM"></div><div class="lc-chips" id="lcC"></div><div class="lc-in"><button class="lc-mic" id="lcMic" title="Hablar">🎤</button><input id="lcT" placeholder="Escribe o toca el micro…" autocomplete="off"><button class="lc-send" id="lcS" title="Enviar">➤</button></div>`;
+    box.innerHTML = `<div class="lc-top"></div><div class="lc-msgs" id="lcM"></div><div class="lc-chips" id="lcC"></div><div class="lc-prev" id="lcPrev"></div><div class="lc-in"><button class="lc-clip" id="lcClip" title="Subir foto">📎</button><button class="lc-mic" id="lcMic" title="Hablar">🎤</button><input id="lcT" placeholder="Escribe, habla o sube una foto…" autocomplete="off"><button class="lc-send" id="lcS" title="Enviar">➤</button></div>`;
     const top = box.querySelector('.lc-top');
     const mini = mascota({ size: 46, flota: false }); top.appendChild(mini);
     top.insertAdjacentHTML('beforeend', `<div><b>Libretín</b><small>Tu asistente · habla o escribe</small></div>`);
     const xb = document.createElement('button'); xb.className = 'x'; xb.textContent = '✕'; top.appendChild(xb);
     ov.appendChild(box); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
-    const M = box.querySelector('#lcM'), input = box.querySelector('#lcT'), micBtn = box.querySelector('#lcMic'), sendBtn = box.querySelector('#lcS'), chips = box.querySelector('#lcC');
+    const M = box.querySelector('#lcM'), input = box.querySelector('#lcT'), micBtn = box.querySelector('#lcMic'), sendBtn = box.querySelector('#lcS'), chips = box.querySelector('#lcC'), prevBox = box.querySelector('#lcPrev'), clipBtn = box.querySelector('#lcClip');
+    let pendingImg = null;
     const cerrar = () => { try { speechSynthesis.cancel(); } catch (e) {} if (rec) try { rec.stop(); } catch (e) {} ov.remove(); document.body.style.overflow = ''; };
     xb.onclick = cerrar; ov.onclick = e => { if (e.target === ov) cerrar(); };
 
     const hist = [];
-    const burbuja = (rol, texto) => { const d = document.createElement('div'); d.className = 'lc-b ' + rol; d.textContent = texto; M.appendChild(d); M.scrollTop = M.scrollHeight; return d; };
+    const burbuja = (rol, texto, img) => { const d = document.createElement('div'); d.className = 'lc-b ' + rol; if (img) { const im = document.createElement('img'); im.src = img; im.className = 'lc-img'; d.appendChild(im); } if (texto) { const sp = document.createElement('div'); sp.textContent = texto; d.appendChild(sp); } M.appendChild(d); M.scrollTop = M.scrollHeight; return d; };
+    const escD = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const docHTML = texto => `<!doctype html><html lang="es"><meta charset="utf-8"><title>Libretín · ProfeTok</title><style>body{font-family:Georgia,'Times New Roman',serif;max-width:720px;margin:34px auto;padding:0 22px;color:#1f2937;line-height:1.6}h1{color:#0284c7;font-family:Arial,sans-serif;font-size:24px}.t{white-space:pre-wrap;font-size:16px}.f{margin-top:30px;color:#94a3b8;font-size:12px;border-top:1px solid #e5e7eb;padding-top:10px}@media print{body{margin:0}}</style><h1>🤖 Libretín · ProfeTok</h1><div class="t">${escD(texto)}</div><div class="f">Generado con Libretín, el asistente de ProfeTok.</div></html>`;
+    const descargar = texto => { const b = new Blob([docHTML(texto)], { type: 'text/html' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'Libretin_ProfeTok.html'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000); };
+    const imprimir = texto => { const w = window.open('', '_blank'); if (!w) { descargar(texto); return; } w.document.write(docHTML(texto)); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 350); };
+    const accionesBot = texto => { const row = document.createElement('div'); row.className = 'lc-acts'; const dl = document.createElement('button'); dl.className = 'lc-act'; dl.textContent = '⬇ Descargar'; dl.onclick = () => descargar(texto); const pr = document.createElement('button'); pr.className = 'lc-act'; pr.textContent = '🖨 Imprimir'; pr.onclick = () => imprimir(texto); row.appendChild(dl); row.appendChild(pr); M.appendChild(row); M.scrollTop = M.scrollHeight; };
     burbuja('bot', `¡Hola, ${nombre}! 👋 Soy Libretín. Pregúntame lo que necesites: una sesión de clase, un examen, ideas o cómo usar ProfeTok. ${soportaVoz ? 'Toca el 🎤 y háblame.' : 'Escríbeme aquí abajo.'}`);
     ['Hazme una sesión de Comunicación', 'Dame 5 ideas para motivar', '¿Cómo tomo asistencia?'].forEach(t => { const c = document.createElement('div'); c.className = 'lc-chip'; c.textContent = t; c.onclick = () => enviar(t); chips.appendChild(c); });
 
     function hablar(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[*#_`>]/g, '')); u.lang = 'es-PE'; u.rate = 1.03; u.pitch = 1.05; const vs = speechSynthesis.getVoices(); const v = vs.find(x => /es-PE|es-419|es-MX|es-US/i.test(x.lang)) || vs.find(x => /^es/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch (e) {} }
     let pensando = false;
     async function enviar(texto) {
-      texto = (texto || '').trim(); if (!texto || pensando) return;
-      const prev = hist.slice(); burbuja('user', texto); hist.push({ rol: 'user', texto }); input.value = '';
+      texto = (texto || '').trim(); if ((!texto && !pendingImg) || pensando) return;
+      const prev = hist.slice(), img = pendingImg;
+      burbuja('user', texto || '📷 Foto', img); hist.push({ rol: 'user', texto: texto || '(envié una foto)' });
+      pendingImg = null; prevBox.innerHTML = ''; input.value = '';
       pensando = true; const t = burbuja('bot', '…'); mini.saludar();
-      try { const r = await ctx.api('tic/chat', { mensaje: texto, historial: prev }); t.textContent = r.texto || '…'; hist.push({ rol: 'bot', texto: r.texto }); hablar(r.texto); mini.celebrar(); }
+      try { const r = await ctx.api('tic/chat', { mensaje: texto || 'Ayúdame con esta foto, profe.', historial: prev, imagen: img || undefined }); t.textContent = r.texto || '…'; hist.push({ rol: 'bot', texto: r.texto }); accionesBot(r.texto); hablar(r.texto); mini.celebrar(); }
       catch (e) { t.textContent = '⚠️ ' + e.message; }
       finally { pensando = false; }
     }
+    clipBtn.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const max = 1000, sc = Math.min(1, max / Math.max(im.width, im.height)), cw = Math.round(im.width * sc), ch = Math.round(im.height * sc); const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.getContext('2d').drawImage(im, 0, 0, cw, ch); pendingImg = cv.toDataURL('image/jpeg', 0.72); prevBox.innerHTML = ''; const chip = document.createElement('div'); chip.className = 'lc-pchip'; const pi = document.createElement('img'); pi.src = pendingImg; const qx = document.createElement('button'); qx.textContent = '✕'; qx.title = 'Quitar'; qx.onclick = () => { pendingImg = null; prevBox.innerHTML = ''; }; chip.appendChild(pi); chip.appendChild(document.createTextNode(' Foto lista para enviar ')); chip.appendChild(qx); prevBox.appendChild(chip); input.focus(); }; im.src = rd.result; }; rd.readAsDataURL(f); }; inp.click(); };
     sendBtn.onclick = () => enviar(input.value);
     input.onkeydown = e => { if (e.key === 'Enter') enviar(input.value); };
 
