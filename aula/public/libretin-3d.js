@@ -4,6 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
+  var LIB_BUILD = '9.65.10'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -305,7 +306,7 @@
     box.innerHTML = `<div class="lc-top"></div><div class="lc-msgs" id="lcM"></div><div class="lc-chips" id="lcC"></div><div class="lc-prev" id="lcPrev"></div><div class="lc-in"><button class="lc-clip" id="lcClip" title="Subir foto">📎</button><button class="lc-mic" id="lcMic" title="Hablar">🎤</button><input id="lcT" placeholder="Escribe, habla o sube una foto…" autocomplete="off"><button class="lc-send" id="lcS" title="Enviar">➤</button></div>`;
     const top = box.querySelector('.lc-top');
     const mini = mascota({ size: 46, flota: false }); top.appendChild(mini);
-    top.insertAdjacentHTML('beforeend', `<div><b>Libretín</b><small>Tu asistente · habla o escribe</small></div>`);
+    top.insertAdjacentHTML('beforeend', `<div><b>Libretín</b><small>Tu asistente · v${LIB_BUILD}</small></div>`);
     const callb = document.createElement('button'); callb.className = 'x'; callb.textContent = '📞'; callb.title = 'Modo llamada: hablar y escuchar'; callb.style.marginLeft = 'auto'; callb.onclick = () => llamada(ctx); top.appendChild(callb);
     const xb = document.createElement('button'); xb.className = 'x'; xb.textContent = '✕'; xb.style.marginLeft = '0'; top.appendChild(xb);
     ov.appendChild(box); document.body.appendChild(ov); document.body.style.overflow = 'hidden';
