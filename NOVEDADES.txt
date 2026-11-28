@@ -1,3 +1,7 @@
+9.65.9 · 🔊 ¡Arreglada la voz! (yo la había roto, perdón)
+- La voz de Libretín volvió: Android solo deja sonar la voz si arranca en el toque del usuario, y sin querer la había movido después del permiso. Ahora se "desbloquea" al tocar y vuelve a hablar, tanto en el chat como en la llamada.
+- En la llamada, Libretín saluda con voz apenas entras y luego pide el micrófono para escucharte.
+
 9.65.8 · 🎤 Diagnóstico claro del micrófono
 - Si el micrófono falla al instante sin mostrar «Permitir», casi siempre es porque Chrome no tiene permiso de micrófono en Android. Ahora Libretín lo dice claro y da el único paso real (una vez): Ajustes de Android → Aplicaciones → Chrome → Permisos → Micrófono → Permitir.
 - Muestra el motivo técnico entre paréntesis para diagnosticar casos raros.

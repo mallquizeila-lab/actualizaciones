@@ -87,6 +87,14 @@
       speechSynthesis.speak(u);
     } catch (e) { if (tmr) clearTimeout(tmr); fin(); }
   }
+  // Android solo deja sonar la voz si se "desbloquea" dentro del toque del usuario.
+  // Llamar a esto en el onclick (síncrono) hace que luego la voz funcione aunque hable tras una espera.
+  let _vozLista = false;
+  function desbloquearVoz() {
+    try { speechSynthesis.resume(); } catch (e) {}
+    if (_vozLista) return;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.rate = 2; speechSynthesis.speak(u); _vozLista = true; } catch (e) {}
+  }
 
   /* ───────── PERMISO DEL MICRÓFONO (tarjeta amable, sin tecnicismos) ───────── */
   function micSoportado() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
@@ -319,6 +327,7 @@
     const hablar = t => decir(t);
     let pensando = false;
     async function enviar(texto) {
+      desbloquearVoz();
       texto = (texto || '').trim(); if ((!texto && !pendingImg) || pensando) return;
       const prev = hist.slice(), img = pendingImg;
       burbuja('user', texto || '📷 Foto', img); hist.push({ rol: 'user', texto: texto || '(envié una foto)' });
@@ -351,6 +360,7 @@
       catch (e) { escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0; burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); }
     }
     micBtn.onclick = () => {
+      desbloquearVoz();
       if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
       if (escuchando) { try { rec.stop(); } catch (e) {} return; }
       pedirPermisoMic(arrancarRec, (r, nombre) => {
@@ -481,10 +491,15 @@
       catch (e) { estado('⚠️ ' + e.message, false); pensando = false; setTimeout(() => { if (!ended) escuchar(); }, 1600); }
     }
     estado('Conectando…', false);
-    pedirPermisoMic(
-      () => { if (!ended) hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => { if (!ended) escuchar(); }); },
-      r => { estado('🎤 No pude usar el micrófono', false); resp.textContent = (r === 'sinmic') ? 'Este equipo no tiene micrófono, profe. En tu celular sí funciona. 🙂' : 'Escríbele a Libretín en el chat y te ayuda igual. 🙂'; }
-    );
+    desbloquearVoz();
+    // Saludamos YA (dentro del toque) para que la voz suene en Android; el saludo no necesita micrófono.
+    hablarCb('¡Hola, profe! Ya te escucho. Dime en qué te ayudo.', () => {
+      if (ended) return;
+      pedirPermisoMic(
+        () => { if (!ended) escuchar(); },
+        (r, nombre) => { estado('🎤 No pude usar el micrófono', false); resp.textContent = (r === 'sinmic') ? 'Este equipo no tiene micrófono, profe.' : ('Activa el micrófono de Chrome en Ajustes de Android (una sola vez) y vuelve a llamar. 🙂' + (nombre ? ' (' + nombre + ')' : '')); }
+      );
+    });
     return { fin };
   }
 
