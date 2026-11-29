@@ -133,6 +133,17 @@ async function cloneVoice(q, U) {
   finally { fs.rmSync(tmp, { force: true }); }
 }
 
+// 🔲 Valida las coberturas (tapar logos/marcas) que manda el panel: %x/y/w/h, tiempo, tipo e imagen.
+function cobsOk(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 8).map(c => ({
+    x: Math.max(0, Math.min(100, +c.x || 0)), y: Math.max(0, Math.min(100, +c.y || 0)),
+    w: Math.max(1, Math.min(100, +c.w || 20)), h: Math.max(1, Math.min(100, +c.h || 10)),
+    desde: Math.max(0, +c.desde || 0), hasta: +c.hasta > 0 ? +c.hasta : 0,
+    tipo: ['blur', 'box', 'img'].includes(c.tipo) ? c.tipo : 'blur',
+    color: /^#?[0-9a-fA-F]{6}$/.test(String(c.color || '')) ? String(c.color) : undefined,
+    img: (typeof c.img === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(c.img) && c.img.length < 4e6) ? c.img : undefined
+  }));
+}
 async function jobAction(o) {
   const j = job(o.id);
   if (!j) throw new Error('Video no encontrado');
@@ -162,7 +173,7 @@ async function jobAction(o) {
     if (modo === 'cambiar') { archivo = Buffer.from(String(o.fondo || ''), 'base64url').toString(); if (!efectos.esFondo(archivo)) throw new Error('Elige un fondo de la lista'); }
     if (!j.result?.dir || j.status === 'produciendo') throw new Error('Este video todavía no está listo');
     if (j.kind === 'reedit' && modo !== 'original' && j.result.fondo === 'original' && !tts.local().demucs) throw new Error('Para quitar el fondo de tu audio original falta Demucs: ejecuta instalar_ia_local.bat otra vez');
-    Object.assign(j, { fondo: { modo, archivo, vol: modo === 'ajustar' ? Math.max(0, Math.min(2, +o.vol || 1)) : Math.max(0.05, Math.min(0.7, +o.vol || 0.32)) }, revoice: { map: {}, prevDir: j.result.dir }, status: 'cola', log: [], error: null });
+    Object.assign(j, { fondo: { modo, archivo, vol: modo === 'ajustar' ? Math.max(0, Math.min(2, +o.vol || 1)) : Math.max(0.05, Math.min(0.7, +o.vol || 0.32)) }, coberturas: cobsOk(o.coberturas), revoice: { map: {}, prevDir: j.result.dir }, status: 'cola', log: [], error: null });
     worker.loop();
   }
   else if (o.action === 'elegido') { // elegiste las voces (y el fondo) antes de reeditar

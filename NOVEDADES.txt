@@ -1,3 +1,6 @@
+9.70.0 · 🔲 «Tapar logos y marcas» en Reeditar (ya con botones)
+- En cada video reeditado aparece la sección «🔲 Tapar logos y marcas». Agregas una o varias «tapaditas» eligiendo zona (esquinas o centro), tamaño y efecto: difuminar, tapar con negro/blanco o con TU imagen. Tocas «Tapar y rehacer» y el video sale sin esas marcas con derechos (ej. la marca de agua de la esquina que avisa ProfeTok). Técnica verificada con ffmpeg.
+
 9.69.1 · 🔲 Motor interno para «Tapar logos y marcas» (Reeditar)
 - Se agregó el motor que tapa logos/marcas de agua en los videos reeditados (difuminar, tapar con color o con una imagen, en el lugar y tiempo que se elija). Funciona como paso aparte después del render, sin tocar el render principal. Los botones en el panel llegan en la próxima.
 

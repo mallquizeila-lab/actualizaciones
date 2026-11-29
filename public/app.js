@@ -1651,8 +1651,23 @@ function fondoBox(j) {
   return `<details class="voces" style="margin-top:8px" ${j.kind === 'reedit' && j.status === 'revisar' && cur === 'original' && r.teniaVoces ? 'open' : ''}><summary><b>🎵 Sonido de fondo</b> <span class="hint">(ahora: ${esc(FONDO_TXT[cur] || cur)}) — ¿lo quitas o lo cambias?</span></summary>
     ${fondoOpciones(j.id, f, j.kind === 'reedit' && /original/.test(cur))}
     ${j.kind === 'reedit' && cur === 'original' && !FD.demucs ? '<p class="hint" style="color:var(--bad)">Para quitar el fondo de tu audio original falta <b>Demucs</b>: ejecuta instalar_ia_local.bat otra vez.</p>' : ''}
-    <div class="btns"><button class="b sm" data-act="fApply" data-id="${j.id}">🎵 Aplicar fondo</button><span class="hint" style="align-self:center">Mismo video y mismas voces; solo cambia el fondo.</span></div></details>`;
+    <div class="btns"><button class="b sm" data-act="fApply" data-id="${j.id}">🎵 Aplicar fondo</button><span class="hint" style="align-self:center">Mismo video y mismas voces; solo cambia el fondo.</span></div></details>${coberturasBox(j.id)}`;
 }
+// 🔲 Tapar logos y marcas (difuminar, tapar con color o con una imagen). Coordenadas en % → el render las convierte.
+const COB_SZ = { chico: { w: 14, h: 7 }, medio: { w: 22, h: 11 }, grande: { w: 32, h: 16 } };
+function cobPos(z, w, h) { const m = 3; if (z === 'si') return { x: m, y: m }; if (z === 'sd') return { x: 100 - m - w, y: m }; if (z === 'ii') return { x: m, y: 100 - m - h }; if (z === 'id') return { x: 100 - m - w, y: 100 - m - h }; return { x: 50 - w / 2, y: 50 - h / 2 }; }
+const cobImg = f => new Promise(res => { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const mx = 600, sc = Math.min(1, mx / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/png')); }; im.onerror = () => res(null); im.src = rd.result; }; rd.onerror = () => res(null); rd.readAsDataURL(f); });
+function filaCobHTML() { return `<div class="cobfila row" style="gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap">
+<select class="cob-zona"><option value="sd">↗ Arriba derecha</option><option value="si">↖ Arriba izquierda</option><option value="id">↘ Abajo derecha</option><option value="ii">↙ Abajo izquierda</option><option value="c">⊙ Centro</option></select>
+<select class="cob-sz"><option value="chico">Chico</option><option value="medio" selected>Mediano</option><option value="grande">Grande</option></select>
+<select class="cob-tipo" onchange="this.parentNode.querySelector('.cob-img').hidden=this.value!=='img'"><option value="blur">Difuminar</option><option value="box-000000">Tapar negro</option><option value="box-ffffff">Tapar blanco</option><option value="img">Subir imagen</option></select>
+<input type="file" class="cob-img" accept="image/png,image/jpeg,image/webp" hidden>
+<button class="b ghost sm" data-act="cobDel">✕</button></div>`; }
+function coberturasBox(id) { return `<details class="voces" style="margin-top:8px"><summary><b>🔲 Tapar logos y marcas</b> <span class="hint">(cubre marcas de agua o logos con derechos: difumina, tapa con color o pon tu imagen)</span></summary>
+<div id="cob-${id}">${filaCobHTML()}</div>
+<button class="b ghost sm" data-act="cobAdd" data-id="${id}">➕ Agregar otra</button>
+<div class="btns" style="margin-top:8px"><button class="b sm" data-act="cobApply" data-id="${id}">🔲 Tapar y rehacer el video</button><span class="hint" style="align-self:center">Rehace el video cubriendo lo que marcaste.</span></div></details>`; }
+async function coberturasLeer(id) { const box = document.getElementById('cob-' + id); if (!box) return []; const out = []; for (const r of [...box.querySelectorAll('.cobfila')]) { const z = r.querySelector('.cob-zona').value, sz = COB_SZ[r.querySelector('.cob-sz').value] || COB_SZ.medio, t = r.querySelector('.cob-tipo').value, p = cobPos(z, sz.w, sz.h); const cov = { x: p.x, y: p.y, w: sz.w, h: sz.h, desde: 0, hasta: 0 }; if (t.indexOf('box-') === 0) { cov.tipo = 'box'; cov.color = t.slice(4); } else if (t === 'img') { const f = r.querySelector('.cob-img').files[0]; if (f) { cov.tipo = 'img'; cov.img = await cobImg(f); } else cov.tipo = 'blur'; } else cov.tipo = 'blur'; out.push(cov); } return out; }
 let fAudio = null;
 Object.assign(ACT, {
   fPlay: el => { const sel = $('#fs-' + el.dataset.id), url = sel?.selectedOptions[0]?.dataset.url; if (!url) return; if (fAudio) fAudio.pause(); fAudio = new Audio(url); fAudio.volume = Math.min(1, (+$('#fv-' + el.dataset.id)?.value || 30) / 60); fAudio.play(); setTimeout(() => fAudio && fAudio.pause(), 15000); },
@@ -1661,9 +1676,12 @@ Object.assign(ACT, {
     if (fAudio) fAudio.pause();
     el.disabled = true;
     const fl = fondoLeer(id);
-    await api('/api/job/action', { id, action: 'refondo', modo: fl.modo, fondo: fl.id, vol: fl.vol });
+    await api('/api/job/action', { id, action: 'refondo', modo: fl.modo, fondo: fl.id, vol: fl.vol, coberturas: await coberturasLeer(id) });
     toast(modo === 'quitar' ? 'Quitando el fondo… (separa la voz de la música)' : modo === 'cambiar' ? 'Cambiando el fondo…' : 'Rehaciendo con el fondo original…'); await refresh(true);
   }),
+  cobAdd: el => { const box = document.getElementById('cob-' + el.dataset.id); if (box) box.insertAdjacentHTML('beforeend', filaCobHTML()); },
+  cobDel: el => { const f = el.closest('.cobfila'); if (f) f.remove(); },
+  cobApply: guard(async el => { const id = el.dataset.id, cobs = await coberturasLeer(id); if (!cobs.length) return toast('Agrega al menos una tapadita'); el.disabled = true; const fl = fondoLeer(id); await api('/api/job/action', { id, action: 'refondo', modo: fl.modo, fondo: fl.id, vol: fl.vol, coberturas: cobs }); toast('🔲 Tapando y rehaciendo el video…'); await refresh(true); }),
 });
 
 // ---------- Clonar voz desde un video reeditado ----------
