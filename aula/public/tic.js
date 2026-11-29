@@ -147,15 +147,22 @@
     M.querySelector('[data-muro]').onclick = () => { if (window.MURO) window.MURO.abrir({ api: CTX.api, toast: CTX.toast, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else toast('Cargando…'); };
     M.querySelector('[data-presenta]').onclick = () => { if (window.TICMAS && window.TICMAS.presenta) window.TICMAS.presenta({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };
     M.querySelector('[data-cancion]').onclick = () => { if (window.TICMAS && window.TICMAS.cancion) window.TICMAS.cancion({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };
-    const bt = M.querySelector('[data-tour-tic]'); if (bt) bt.onclick = () => { if (!window.LIBRETIN) return; window.LIBRETIN.tour([
-      { texto: '¡Hola, profe! Soy Libretín. Te enseño tus Herramientas TIC en un minuto. Son gratis y las usas en clase.' },
-      { sel: '[data-abrir="pizarra"]', titulo: 'Pizarra Mágica', texto: 'Aquí dibujas y explicas, como en una pizarra: lápiz, figuras, fondos y plantillas. Puedes exportar a PDF.' },
-      { sel: '[data-abrir="diseno"]', titulo: 'ProfeCrea', texto: 'Tu estudio de diseño gratis: diplomas, carteles y horarios con cientos de plantillas, y yo te armo diseños con un tema.' },
-      { sel: '[data-muro]', titulo: 'Muro Digital', texto: 'Un tablero de tarjetas, como Padlet, que compartes con un enlace por WhatsApp.' },
-      { sel: '[data-aula="ruleta"]', titulo: 'Ruleta de nombres', texto: 'Elige un alumno al azar, directo de tu lista de clase.' },
-      { sel: '[data-asis]', titulo: '¡Ese soy yo!', texto: 'Tócame y háblame por el micrófono: te ayudo con sesiones, exámenes, ideas y tus dudas.' },
-      { texto: '¡Eso es todo, profe! Toca cualquier tarjeta y empieza. Yo te acompaño. 🎉' }
-    ]); };
+    const bt = M.querySelector('[data-tour-tic]'); if (bt) bt.onclick = () => {
+      if (!window.LIBRETIN) return;
+      const nombre = (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '';
+      const cerrarOv = s => { document.querySelectorAll(s).forEach(e => e.remove()); document.body.style.overflow = ''; };
+      window.LIBRETIN.tour([
+        { titulo: '¡Hola, profe! 👋', texto: 'Soy Libretín, tu asistente. Te voy a mostrar una por una tus Herramientas TIC: para qué sirve cada una y cómo la usas en clase. Todas son gratis y funcionan en tu celular, tu tablet y tu computadora. Relájate, que yo te explico; el recorrido avanza solito.' },
+        { sel: '[data-abrir="pizarra"]', titulo: '🪄 Pizarra Mágica', texto: 'Esta es tu pizarra para explicar en clase. Dibujas a mano, escribes, pones figuras, flechas, imágenes y fondos de colores. Trae plantillas listas para empezar rápido, y cuando terminas la guardas o la exportas a imagen o PDF para imprimirla o compartirla con tus alumnos.' },
+        { sel: '[data-abrir="diseno"]', titulo: '🎨 ProfeCrea', texto: 'ProfeCrea es tu estudio de diseño gratis, como Canva pero dentro de ProfeTok. Crea diplomas, carteles, horarios y portadas con cientos de plantillas listas. Y si no sabes por dónde empezar, me escribes un tema y yo te armo el diseño completo, con sus textos y colores.' },
+        { titulo: '📊 Presentaciones', texto: 'Mira: aquí solo escribes un tema, por ejemplo el ciclo del agua para tercer grado, y yo te armo las diapositivas completas, ordenadas y con íconos. Las proyectas a pantalla completa en clase, las descargas o las imprimes. Te ahorro toda la tarde preparando la clase.', al: () => { try { window.TICMAS && window.TICMAS.presenta({ api: CTX.api, toast: CTX.toast }); } catch (e) {} }, fin: () => cerrarOv('.tx-ov,.tx-deck') },
+        { titulo: '🎵 Música educativa', texto: 'Con esta herramienta hago canciones para enseñar. Me das el tema, como las vocales o las tablas de multiplicar, y yo escribo la letra y el estilo; luego la creas en Suno con tu cuenta. Una canción pegajosa hace que tus alumnos aprendan jugando y no se olviden.', al: () => { try { window.TICMAS && window.TICMAS.cancion({ api: CTX.api, toast: CTX.toast }); } catch (e) {} }, fin: () => cerrarOv('.tx-ov,.tx-deck') },
+        { sel: '[data-muro]', titulo: '📌 Muro Digital', texto: 'El Muro es un tablero de tarjetas, como Padlet. Pegas notas con texto, color e imágenes, y lo compartes con un enlace por WhatsApp para que tus alumnos o las familias también pongan sus tarjetas. Es perfecto para una lluvia de ideas o para trabajos en grupo.' },
+        { sel: '[data-aula="ruleta"]', titulo: '🎡 Herramientas de aula', texto: 'Aquí tienes ayudas para el día a día: un temporizador gigante, una ruleta que elige un alumno al azar de tu lista, armar grupos, dado y moneda, y el semáforo del ruido. Son esos detalles que hacen tu clase más dinámica, divertida y ordenada.' },
+        { titulo: '🤖 ¡Y este soy yo!', texto: 'Soy tu asistente Libretín. Tócame el micrófono y háblame como a un colega: pídeme una sesión de aprendizaje, un examen con respuestas, una rúbrica, ideas para motivar o cualquier duda, y te respondo al instante y con mi voz. Estoy para ahorrarte tiempo todos los días.', al: () => { try { window.LIBRETIN.chat({ api: CTX.api, nombre }); } catch (e) {} }, fin: () => cerrarOv('.lc-ov') },
+        { titulo: '¡Eso es todo, profe! 🎉', texto: 'Ya conoces tus Herramientas TIC. Toca cualquier tarjeta y empieza a usarla; todo se guarda solo. Y recuerda: cuando necesites algo, solo tócame y háblame. ¡Vamos a hacer clases increíbles juntos!' }
+      ]);
+    };
     cargarLista(M.querySelector('#ticList'));
   }
 

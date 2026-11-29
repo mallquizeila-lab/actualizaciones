@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.70.1'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.72.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -392,39 +392,49 @@
 .lt-b.sec{background:#eef2f6;color:#334155}
 .lt-skip{margin-left:auto;background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px}
 .lt-cnt{font-size:11px;color:#94a3b8}
-@media(prefers-reduced-motion:reduce){.lt-spot,.lt-pop{transition:none;animation:none}}
+.lt-bar{height:5px;background:#e5edf5;border-radius:99px;overflow:hidden;margin-top:10px}
+.lt-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#2563eb)}
+@media(prefers-reduced-motion:reduce){.lt-spot,.lt-pop{transition:none;animation:none}.lt-bar i{transition:none!important}}
 `;
   }
 
-  // 🎓 Tour guiado por Libretín (con voz). pasos: [{sel?, titulo?, texto}]. opts:{onEnd, voz}
+  // 🎓 Tour guiado por Libretín (con voz, avanza solo). pasos: [{sel?, titulo?, texto, al?, fin?}]
+  //   al(): abre la herramienta al mostrar el paso. fin(): la cierra al pasar al siguiente.
+  //   opts: { onEnd, voz, auto (def. true), min (ms mínimos por paso, def. 15000) }
   function tour(pasos, opts) {
     estilos(); tourCss(); opts = opts || {};
-    let i = 0;
+    const auto = opts.auto !== false, minMs = Math.max(4000, opts.min || 15000);
+    let i = 0, tok = 0, cerrarActual = null;
     const spot = document.createElement('div'); spot.className = 'lt-spot';
     const pop = document.createElement('div'); pop.className = 'lt-pop';
     document.body.appendChild(spot); document.body.appendChild(pop);
-    const fin = () => { try { speechSynthesis.cancel(); } catch (e) {} spot.remove(); pop.remove(); window.removeEventListener('resize', reub); if (opts.onEnd) opts.onEnd(); };
     let reub = () => { };
+    const limpiar = () => { if (cerrarActual) { try { cerrarActual(); } catch (e) {} cerrarActual = null; } };
+    const fin = () => { tok++; limpiar(); try { speechSynthesis.cancel(); } catch (e) {} spot.remove(); pop.remove(); window.removeEventListener('resize', reub); if (opts.onEnd) opts.onEnd(); };
     function mostrar() {
+      limpiar();
       const paso = pasos[i]; if (!paso) return fin();
+      cerrarActual = paso.fin || null;
+      try { paso.al && paso.al(); } catch (e) {}
       const target = paso.sel ? document.querySelector(paso.sel) : null;
-      if (paso.sel && !target) { i++; return mostrar(); } // si no está, lo salta
+      if (paso.sel && !target) { i++; return mostrar(); }
       if (target) try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
-      setTimeout(() => pintar(target, paso), target ? 320 : 0);
+      setTimeout(() => pintar(target, paso), paso.al ? 480 : (target ? 340 : 220));
     }
     function pintar(target, paso) {
+      const myTok = ++tok;
       pop.innerHTML = '';
       const m = mascota({ size: 50, flota: false }); pop.appendChild(m);
       const txt = document.createElement('div');
-      txt.innerHTML = `${paso.titulo ? `<h4>${paso.titulo}</h4>` : ''}<div class="tx"></div><div class="lt-row"></div>`;
+      txt.innerHTML = `${paso.titulo ? `<h4>${paso.titulo}</h4>` : ''}<div class="tx"></div><div class="lt-bar"><i></i></div><div class="lt-row"></div>`;
       txt.querySelector('.tx').textContent = paso.texto;
       pop.appendChild(txt);
       const row = txt.querySelector('.lt-row');
       if (i > 0) { const a = document.createElement('button'); a.className = 'lt-b sec'; a.textContent = '‹ Atrás'; a.onclick = () => { i--; mostrar(); }; row.appendChild(a); }
-      const n = document.createElement('button'); n.className = 'lt-b'; n.textContent = (i === pasos.length - 1) ? '¡Listo! 🎉' : 'Siguiente ›'; n.onclick = () => { i++; mostrar(); }; row.appendChild(n);
+      const ultimo = i === pasos.length - 1;
+      const n = document.createElement('button'); n.className = 'lt-b'; n.textContent = ultimo ? '¡Listo! 🎉' : 'Siguiente ›'; n.onclick = () => { if (ultimo) fin(); else { i++; mostrar(); } }; row.appendChild(n);
       row.appendChild(Object.assign(document.createElement('span'), { className: 'lt-cnt', textContent: (i + 1) + '/' + pasos.length }));
       const sk = document.createElement('button'); sk.className = 'lt-skip'; sk.textContent = 'Saltar'; sk.onclick = fin; row.appendChild(sk);
-      // posición
       reub = () => {
         if (target) { const r = target.getBoundingClientRect(); spot.style.display = 'block'; spot.style.left = (r.left - 6) + 'px'; spot.style.top = (r.top - 6) + 'px'; spot.style.width = (r.width + 12) + 'px'; spot.style.height = (r.height + 12) + 'px';
           const pw = pop.offsetWidth || 300, ph = pop.offsetHeight || 160; let top = r.bottom + 12; if (top + ph > innerHeight - 10) top = Math.max(10, r.top - ph - 12); let left = r.left + r.width / 2 - pw / 2; left = Math.max(10, Math.min(left, innerWidth - pw - 10)); pop.style.left = left + 'px'; pop.style.top = Math.max(10, top) + 'px'; }
@@ -432,7 +442,14 @@
       };
       reub(); window.addEventListener('resize', reub);
       setTimeout(() => m.saludar(), 150);
-      if (opts.voz !== false) hablar(paso.texto);
+      // barra de progreso (mínimo por paso) + voz; avanza solo cuando terminó de hablar Y pasó el mínimo
+      const barra = txt.querySelector('.lt-bar i');
+      if (barra) { barra.style.transition = `width ${minMs}ms linear`; requestAnimationFrame(() => { if (myTok === tok) barra.style.width = '100%'; }); }
+      let vozFin = opts.voz === false, minFin = false;
+      const avanzar = () => { if (myTok !== tok || !auto) return; if (ultimo) fin(); else { i++; mostrar(); } };
+      const chk = () => { if (vozFin && minFin) avanzar(); };
+      setTimeout(() => { minFin = true; chk(); }, minMs);
+      if (opts.voz !== false) decir(paso.texto, () => { if (myTok === tok) { vozFin = true; chk(); } });
     }
     mostrar();
     return { fin };

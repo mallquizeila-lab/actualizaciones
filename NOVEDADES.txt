@@ -1,3 +1,6 @@
+9.72.0 · 🎓 Recorrido «Aprende a usarlo» mucho mejor
+- El recorrido de Herramientas TIC ahora explica a fondo cada herramienta (unos 15 segundos por paso, con la voz de Libretín) y AVANZA SOLO. Además ENTRA en vivo a Presentaciones, Música educativa y al Asistente para que veas cómo se usan, y las cierra al pasar a la siguiente. Barra de progreso en cada paso; puedes ir Atrás, Siguiente o Saltar.
+
 9.71.0 · ✨ Dashboard nuevo — Etapa 1: Libretín protagonista
 - El inicio del docente ahora abre con una franja grande de Libretín (tu personaje original, animado) con accesos directos: Hablar, Mi asistente, Pizarra, ProfeCrea, Presentaciones y Música, más el botón «Hablar con Libretín». Mismo celeste, tarjetas con profundidad. No cambia datos, rutas ni permisos. (Siguen las etapas: widgets con datos reales y modo oscuro.)
 
