@@ -1,3 +1,8 @@
+9.67.1 · 📊 Presentaciones a nivel profesional
+- Diapositivas estilo Gamma/Canva: 5 temas visuales a elegir, portada con subtítulo, un ícono por lámina, numeración, barra de acento de color y tipografía cuidada.
+- Botón 🗒️ Notas: muestra lo que el docente puede decir al explicar cada lámina.
+- Libretín ahora estructura mejor (objetivos al inicio, repaso al final) y la descarga/impresión salen con el mismo diseño profesional.
+
 9.67.0 · 📊🎵 Dos herramientas nuevas en Herramientas TIC
 - 📊 Presentaciones: escribe un tema (y el grado) y Libretín arma las diapositivas listas. Las puedes proyectar a pantalla completa (con flechas o deslizando), descargar o imprimir.
 - 🎵 Música educativa: Libretín escribe la LETRA y el ESTILO de una canción del tema que quieras; con el botón «Abrir Suno» el docente entra a Suno con su propia cuenta y la crea. ProfeTok nunca pide la contraseña de Suno.

@@ -254,20 +254,22 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
     if (!tema) throw 'Escribe el tema de la presentación, profe.';
     const n = Math.max(4, Math.min(12, parseInt(b.laminas, 10) || 7));
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { aviso: 'El generador con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
-    const sistema = `Eres «Libretín», que arma presentaciones escolares para docentes del Perú (CNEB). A partir de un tema creas una presentación clara y pedagógica.
+    const sistema = `Eres «Libretín», que arma presentaciones escolares PROFESIONALES para docentes del Perú (CNEB). A partir de un tema creas una presentación clara, pedagógica y bien estructurada.
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
-{"titulo":"Título de la presentación","laminas":[{"titulo":"Título de la lámina","puntos":["punto breve","otro punto"],"nota":"una frase que el docente puede decir en voz alta (opcional)"}]}
-Reglas: exactamente ${n} láminas; la primera es la PORTADA (sin puntos o con un solo subtítulo); cada lámina de contenido tiene de 2 a 4 puntos cortos (máx 90 caracteres cada uno), con lenguaje claro para estudiantes; la última lámina es un cierre o preguntas de repaso. Español del Perú. No inventes datos de personas ni menciones alumnos. No agregues nada fuera del JSON.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') }], 1900);
+{"titulo":"Título corto y atractivo","subtitulo":"frase que resume la presentación (máx 80 caracteres)","laminas":[{"titulo":"Título de la lámina","emoji":"un emoji que represente la lámina","puntos":["idea breve","otra idea"],"nota":"1 o 2 frases que el docente dice al explicar esta lámina"}]}
+Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola con titulo/subtitulo); cada lámina tiene un emoji adecuado y de 2 a 4 puntos cortos (máx 95 caracteres cada uno), con lenguaje claro para estudiantes; incluye siempre una lámina de "objetivos/competencias" al inicio del contenido y una de "repaso o preguntas" al final; la "nota" ayuda al docente a explicar. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') }], 2200);
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || !Array.isArray(d.laminas) || !d.laminas.length) throw 'No pude armar la presentación esta vez, profe. Intenta de nuevo o cambia un poco el tema.';
-    const laminas = d.laminas.slice(0, 14).map(l => ({
+    const unEmoji = s => (String(s || '').match(/\p{Extended_Pictographic}/u) || [''])[0];
+    const laminas = d.laminas.slice(0, 16).map(l => ({
       titulo: limpio(l && l.titulo, 120) || tema.slice(0, 60),
-      puntos: Array.isArray(l && l.puntos) ? l.puntos.slice(0, 6).map(p => limpio(p, 150)).filter(Boolean) : [],
-      nota: limpio(l && l.nota, 220)
+      emoji: unEmoji(l && l.emoji),
+      puntos: Array.isArray(l && l.puntos) ? l.puntos.slice(0, 6).map(p => limpio(p, 160)).filter(Boolean) : [],
+      nota: limpio(l && l.nota, 260)
     }));
-    return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), laminas };
+    return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), subtitulo: limpio(d.subtitulo, 120), laminas };
   };
 
   // 🎵 Canción educativa: Libretín escribe la letra y el estilo; el docente la crea en Suno con su cuenta.

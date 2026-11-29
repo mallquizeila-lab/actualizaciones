@@ -25,20 +25,32 @@
 .tx-a.suno{background:#16a34a;color:#fff;border-color:#16a34a}
 .tx-letra{white-space:pre-wrap;background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:14px;font-size:15px;line-height:1.55;color:#0f172a;max-height:42vh;overflow:auto}
 .tx-nota{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#9a3412;margin-top:10px}
+/* temas de presentación */
+.tx-temas{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.tx-tema{width:42px;height:42px;border-radius:12px;cursor:pointer;border:3px solid transparent;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tx-tema.on{border-color:#0f172a;transform:scale(1.06)}
 /* visor de diapositivas */
-.tx-deck{position:fixed;inset:0;z-index:4700;background:#0b1220;display:flex;flex-direction:column}
-.tx-slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:7vh 8vw;color:#fff;text-align:left}
-.tx-slide.portada{align-items:center;text-align:center}
-.tx-slide h2{margin:0;font-size:clamp(26px,5vw,52px);line-height:1.1}
-.tx-slide ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
-.tx-slide li{font-size:clamp(18px,3.2vw,30px);line-height:1.35;padding-left:38px;position:relative}
-.tx-slide li::before{content:"●";position:absolute;left:0;color:#38bdf8}
-.tx-sub{font-size:clamp(16px,2.6vw,26px);opacity:.9}
-.tx-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(255,255,255,.06);color:#fff}
-.tx-bar button{border:none;border-radius:10px;padding:10px 16px;font-size:16px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.tx-deck{position:fixed;inset:0;z-index:4700;background:#0b1220;display:flex;flex-direction:column;font-family:ui-sans-serif,system-ui,'Segoe UI',Arial}
+.tx-stage{flex:1;overflow:hidden;position:relative}
+.tx-slide{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8vh 9vw;box-sizing:border-box}
+.tx-slide.portada,.tx-slide.cierre{align-items:center;justify-content:center;text-align:center;color:#fff;gap:16px}
+.tx-eyebrow{font-size:clamp(11px,1.5vw,15px);font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.tx-slide h2{margin:0;font-size:clamp(26px,4.6vw,50px);line-height:1.08;font-weight:800}
+.tx-head{display:flex;align-items:center;gap:16px}
+.tx-emoji{font-size:clamp(30px,4.8vw,54px);line-height:1}
+.tx-slide ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;max-width:1000px}
+.tx-slide li{font-size:clamp(17px,2.8vw,27px);line-height:1.34;padding-left:32px;position:relative;font-weight:500}
+.tx-slide li::before{content:"";position:absolute;left:0;top:.5em;width:13px;height:13px;border-radius:4px;background:var(--mk,#38bdf8)}
+.tx-sub{font-size:clamp(16px,2.5vw,25px);opacity:.92;max-width:760px}
+.tx-accent{position:absolute;left:0;top:0;bottom:0;width:12px}
+.tx-foot{position:absolute;left:9vw;right:9vw;bottom:3vh;display:flex;justify-content:space-between;font-size:13px;opacity:.55}
+.tx-notas{flex:0 0 auto;background:#0f172a;color:#e2e8f0;padding:12px 9vw;font-size:clamp(13px,1.9vw,17px);line-height:1.4;display:none;border-top:2px solid #334155}
+.tx-notas.on{display:block}.tx-notas b{color:#7dd3fc}
+.tx-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;background:#0f172a;color:#fff;flex-wrap:wrap}
+.tx-bar button{border:none;border-radius:10px;padding:10px 15px;font-size:15px;font-weight:800;cursor:pointer;background:rgba(255,255,255,.14);color:#fff}
+.tx-bar button.on{background:#0ea5e9}
 .tx-bar .num{opacity:.85;font-size:14px}
 .tx-bar .fin{margin-left:auto;background:#ef4444}
-@media print{.tx-bar{display:none}.tx-deck{position:static}.tx-slide{break-after:page;color:#111;min-height:88vh}.tx-slide li::before{color:#2563eb}}
 `;
   }
   const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
@@ -53,16 +65,25 @@
     return { ov, body: box.querySelector('.tx-body'), cerrar };
   };
 
-  // ===== 📊 Presentaciones =====
-  const PALS = [['#0ea5e9', '#1e3a8a'], ['#7c3aed', '#4c1d95'], ['#0d9488', '#134e4a'], ['#db2777', '#831843'], ['#ea580c', '#7c2d12'], ['#2563eb', '#0f172a']];
+  // ===== 📊 Presentaciones (profesional, con temas) =====
+  const TEMAS = [
+    { id: 'oceano', c1: '#0ea5e9', c2: '#1e3a8a', accent: '#0284c7', soft: '#eff6ff' },
+    { id: 'esmeralda', c1: '#10b981', c2: '#065f46', accent: '#059669', soft: '#ecfdf5' },
+    { id: 'atardecer', c1: '#fb923c', c2: '#b45309', accent: '#ea580c', soft: '#fff7ed' },
+    { id: 'violeta', c1: '#a78bfa', c2: '#5b21b6', accent: '#7c3aed', soft: '#f5f3ff' },
+    { id: 'minimal', c1: '#475569', c2: '#0f172a', accent: '#0ea5e9', soft: '#f8fafc' }
+  ];
   function presenta(ctx) {
     const { body, cerrar } = marco('Presentaciones', '📊');
     body.innerHTML = `<div class="tx-lbl">¿Sobre qué tema?</div><input class="tx-in" id="txTema" placeholder="Ej: El ciclo del agua" autocomplete="off">
 <div class="tx-lbl">Grado o nivel (opcional)</div><input class="tx-in" id="txGrado" placeholder="Ej: 3.° grado de primaria" autocomplete="off">
+<div class="tx-lbl">Tema visual</div><div class="tx-temas" id="txTemas">${TEMAS.map((t, k) => `<div class="tx-tema${k === 0 ? ' on' : ''}" data-t="${k}" style="background:linear-gradient(140deg,${t.c1},${t.c2})" title="${t.id}"></div>`).join('')}</div>
 <div class="tx-lbl">¿Cuántas láminas?</div><select class="tx-sel" id="txNum"><option>5</option><option selected>7</option><option>9</option><option>12</option></select>
 <button class="tx-btn" id="txGo">✨ Crear presentación</button>
 <div id="txMsg" style="margin-top:10px;color:#64748b;font-size:14px"></div>`;
     const tema = body.querySelector('#txTema'), grado = body.querySelector('#txGrado'), num = body.querySelector('#txNum'), go = body.querySelector('#txGo'), msg = body.querySelector('#txMsg');
+    let temaIdx = 0;
+    body.querySelectorAll('[data-t]').forEach(c => c.onclick = () => { body.querySelectorAll('[data-t]').forEach(x => x.classList.remove('on')); c.classList.add('on'); temaIdx = +c.dataset.t; });
     tema.focus();
     go.onclick = async () => {
       const t = tema.value.trim(); if (!t) { msg.textContent = 'Escribe un tema, profe.'; return; }
@@ -70,58 +91,81 @@
       try {
         const r = await ctx.api('tic/presentacion', { tema: t, grado: grado.value.trim(), laminas: +num.value });
         if (r.aviso) { msg.textContent = r.aviso; go.disabled = false; go.textContent = '✨ Crear presentación'; return; }
-        cerrar(); verDeck(r.titulo, r.laminas, ctx);
+        cerrar(); verDeck(r, TEMAS[temaIdx]);
       } catch (e) { msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '✨ Crear presentación'; }
     };
   }
-  function slideHTML(l, i, total) {
-    const portada = i === 0 || !(l.puntos && l.puntos.length);
-    const [a, b] = PALS[i % PALS.length];
+  // Arma el arreglo completo: portada + láminas de contenido
+  const armarDeck = r => [{ __portada: true, titulo: r.titulo, subtitulo: r.subtitulo, emoji: '📚' }].concat(r.laminas || []);
+  function slideHTML(T, l, idx, totalCont) {
+    const grad = `linear-gradient(140deg,${T.c1},${T.c2})`;
+    if (l.__portada) return `<div class="tx-slide portada" style="background:${grad}">
+<div class="tx-emoji" style="font-size:66px">${esc(l.emoji || '📚')}</div><h2>${esc(l.titulo)}</h2>${l.subtitulo ? `<div class="tx-sub">${esc(l.subtitulo)}</div>` : ''}
+<div class="tx-foot" style="position:static;opacity:.8;justify-content:center;margin-top:16px">ProfeTok · creado con Libretín 🤖</div></div>`;
     const puntos = (l.puntos || []).map(p => `<li>${esc(p)}</li>`).join('');
-    return `<div class="tx-slide ${portada ? 'portada' : ''}" style="background:linear-gradient(140deg,${a},${b})">
-<h2>${esc(l.titulo)}</h2>${portada && l.puntos && l.puntos[0] ? `<div class="tx-sub">${esc(l.puntos[0])}</div>` : (puntos ? `<ul>${puntos}</ul>` : '')}</div>`;
+    return `<div class="tx-slide" style="background:${T.soft};color:#0f172a;--mk:${T.accent}">
+<div class="tx-accent" style="background:${grad}"></div>
+<div class="tx-eyebrow" style="color:${T.accent}">Lámina ${idx} de ${totalCont}</div>
+<div class="tx-head">${l.emoji ? `<div class="tx-emoji">${esc(l.emoji)}</div>` : ''}<h2>${esc(l.titulo)}</h2></div>
+${puntos ? `<ul>${puntos}</ul>` : ''}
+<div class="tx-foot"><span>${esc(l.__deckTitle || '')}</span><span>ProfeTok</span></div></div>`;
   }
-  function verDeck(titulo, laminas, ctx) {
+  function verDeck(r, T) {
     css();
+    const full = armarDeck(r), totalCont = (r.laminas || []).length;
     const deck = document.createElement('div'); deck.className = 'tx-deck';
-    const cont = document.createElement('div'); cont.style.flex = '1'; cont.style.overflow = 'hidden';
+    const stage = document.createElement('div'); stage.className = 'tx-stage';
+    const notas = document.createElement('div'); notas.className = 'tx-notas';
     const bar = document.createElement('div'); bar.className = 'tx-bar';
-    deck.appendChild(cont); deck.appendChild(bar); document.body.appendChild(deck); document.body.style.overflow = 'hidden';
-    let i = 0; const total = laminas.length;
-    const pintar = () => { cont.innerHTML = slideHTML(laminas[i], i, total); n.textContent = (i + 1) + ' / ' + total; };
+    deck.appendChild(stage); deck.appendChild(notas); deck.appendChild(bar); document.body.appendChild(deck); document.body.style.overflow = 'hidden';
+    let i = 0, verNotas = false;
+    const pintar = () => {
+      const l = Object.assign({ __deckTitle: r.titulo }, full[i]);
+      stage.innerHTML = slideHTML(T, l, i, totalCont);
+      n.textContent = (i + 1) + ' / ' + full.length;
+      notas.innerHTML = (verNotas && full[i].nota) ? ('<b>🗒️ Para explicar:</b> ' + esc(full[i].nota)) : (verNotas ? '<b>🗒️</b> (sin nota en esta lámina)' : '');
+    };
     const prev = document.createElement('button'); prev.textContent = '‹'; prev.onclick = () => { if (i > 0) { i--; pintar(); } };
-    const next = document.createElement('button'); next.textContent = '›'; next.onclick = () => { if (i < total - 1) { i++; pintar(); } };
+    const next = document.createElement('button'); next.textContent = '›'; next.onclick = () => { if (i < full.length - 1) { i++; pintar(); } };
     const n = document.createElement('span'); n.className = 'num';
-    const dl = document.createElement('button'); dl.textContent = '⬇ Descargar'; dl.onclick = () => descargarDeck(titulo, laminas);
-    const pr = document.createElement('button'); pr.textContent = '🖨 Imprimir'; pr.onclick = () => imprimirDeck(titulo, laminas);
+    const nb = document.createElement('button'); nb.textContent = '🗒️ Notas'; nb.onclick = () => { verNotas = !verNotas; nb.classList.toggle('on', verNotas); notas.classList.toggle('on', verNotas); pintar(); };
+    const dl = document.createElement('button'); dl.textContent = '⬇ Descargar'; dl.onclick = () => descargarDeck(r, T);
+    const pr = document.createElement('button'); pr.textContent = '🖨 Imprimir'; pr.onclick = () => imprimirDeck(r, T);
     const fin = document.createElement('button'); fin.className = 'fin'; fin.textContent = '✕ Cerrar'; fin.onclick = () => { deck.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', teclas); };
-    bar.appendChild(prev); bar.appendChild(next); bar.appendChild(n); bar.appendChild(dl); bar.appendChild(pr); bar.appendChild(fin);
+    bar.appendChild(prev); bar.appendChild(next); bar.appendChild(n); bar.appendChild(nb); bar.appendChild(dl); bar.appendChild(pr); bar.appendChild(fin);
     const teclas = e => { if (e.key === 'ArrowRight' || e.key === ' ') next.onclick(); else if (e.key === 'ArrowLeft') prev.onclick(); else if (e.key === 'Escape') fin.onclick(); };
     document.addEventListener('keydown', teclas);
-    let x0 = null; cont.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-    cont.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (dx < -50) next.onclick(); else if (dx > 50) prev.onclick(); x0 = null; }, { passive: true });
+    let x0 = null; stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (dx < -50) next.onclick(); else if (dx > 50) prev.onclick(); x0 = null; }, { passive: true });
     pintar();
   }
-  function deckDocHTML(titulo, laminas) {
-    const slides = laminas.map((l, i) => slideHTML(l, i, laminas.length)).join('');
-    return `<!doctype html><html lang="es"><meta charset="utf-8"><title>${esc(titulo)} · ProfeTok</title><style>
-*{box-sizing:border-box;margin:0}body{font-family:ui-sans-serif,system-ui,Arial;background:#0b1220}
-.tx-slide{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:8vh 9vw;color:#fff;min-height:100vh}
-.tx-slide.portada{align-items:center;text-align:center}
-.tx-slide h2{font-size:44px;line-height:1.1}.tx-slide ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:16px}
-.tx-slide li{font-size:26px;line-height:1.35;padding-left:34px;position:relative}.tx-slide li::before{content:"●";position:absolute;left:0;color:#38bdf8}
-.tx-sub{font-size:24px;opacity:.9}
-@media print{.tx-slide{break-after:page;min-height:96vh;color:#111}.tx-slide li::before{color:#2563eb}}
+  function deckDocHTML(r, T) {
+    const full = armarDeck(r), totalCont = (r.laminas || []).length;
+    const slides = full.map((l, i) => slideHTML(T, Object.assign({ __deckTitle: r.titulo }, l), i, totalCont)).join('');
+    return `<!doctype html><html lang="es"><meta charset="utf-8"><title>${esc(r.titulo)} · ProfeTok</title><style>
+*{box-sizing:border-box;margin:0}body{font-family:ui-sans-serif,system-ui,'Segoe UI',Arial;background:#0b1220}
+.tx-slide{position:relative;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8vh 9vw;min-height:100vh;overflow:hidden}
+.tx-slide.portada{align-items:center;text-align:center;color:#fff;gap:16px}
+.tx-eyebrow{font-size:15px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.tx-slide h2{font-size:46px;line-height:1.08;font-weight:800}
+.tx-head{display:flex;align-items:center;gap:16px}.tx-emoji{font-size:54px}
+.tx-slide ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:14px}
+.tx-slide li{font-size:27px;line-height:1.34;padding-left:32px;position:relative;font-weight:500}
+.tx-slide li::before{content:"";position:absolute;left:0;top:.5em;width:13px;height:13px;border-radius:4px;background:var(--mk,#38bdf8)}
+.tx-sub{font-size:25px;opacity:.92}.tx-accent{position:absolute;left:0;top:0;bottom:0;width:12px}
+.tx-foot{position:absolute;left:9vw;right:9vw;bottom:3vh;display:flex;justify-content:space-between;font-size:14px;opacity:.55}
+@media print{.tx-slide{break-after:page;min-height:96vh}}
 </style>${slides}</html>`;
   }
-  function descargarDeck(titulo, laminas) {
-    const b = new Blob([deckDocHTML(titulo, laminas)], { type: 'text/html' }); const a = document.createElement('a');
-    a.href = URL.createObjectURL(b); a.download = 'Presentacion_' + (titulo || 'ProfeTok').replace(/[^\w\s-]/g, '').slice(0, 40).trim().replace(/\s+/g, '_') + '.html';
+  const nombreArch = r => 'Presentacion_' + (r.titulo || 'ProfeTok').replace(/[^\w\s-]/g, '').slice(0, 40).trim().replace(/\s+/g, '_');
+  function descargarDeck(r, T) {
+    const b = new Blob([deckDocHTML(r, T)], { type: 'text/html' }); const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = nombreArch(r) + '.html';
     document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
   }
-  function imprimirDeck(titulo, laminas) {
-    const w = window.open('', '_blank'); if (!w) { descargarDeck(titulo, laminas); return; }
-    w.document.write(deckDocHTML(titulo, laminas)); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  function imprimirDeck(r, T) {
+    const w = window.open('', '_blank'); if (!w) { descargarDeck(r, T); return; }
+    w.document.write(deckDocHTML(r, T)); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
   }
 
   // ===== 🎵 Música educativa (Suno) =====
