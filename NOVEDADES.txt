@@ -1,3 +1,9 @@
+9.69.0 · 📣 Enviar a las familias por más canales (Correos)
+- En «Correos» ahora el docente puede, además del correo:
+  • 📱 Enviar por WhatsApp (abre WhatsApp con el mensaje listo para el grupo del aula).
+  • 💬 Avisar dentro de ProfeTok: lo ven en su panel aunque no revisen el correo (reusa el sistema de comunicados). Funciona aunque el correo todavía no esté configurado.
+  • 📩 Enviarme una copia a mí (al propio correo del docente).
+
 9.68.0 · ✨ ProfeTok con nuevo look 3D (toda la plataforma)
 - Interfaz llevada a otro nivel: tarjetas con profundidad y sombras suaves, cabecera y botones con degradado y relieve, números grandes con color, pestañas con efecto 3D, campos con aro de foco y una malla de fondo elegante. Todo más moderno y profesional, sin cambiar cómo funciona nada. Respeta el color de cada colegio y el modo «movimiento reducido».
 

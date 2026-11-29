@@ -94,6 +94,7 @@ ${enlace ? `<p style="margin:8px 0 18px"><a href="${escH(enlace)}" style="backgr
   API['POST /api/correo'] = async ({ u, b, aulaDe, membresia }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!listo()) throw 'El envío de correos aún no está configurado. Avísale al administrador de ProfeTok.';
     const col = q1('select * from colegios where id=?', a.colegio_id), dest = familiasDe(a.id, b.alumnos);
+    if (b.copiaMi && u.email && !dest.some(d => d.email === u.email)) dest.push({ id: u.id, email: u.email, nombre: u.nombre, alumno: '' });
     if (!dest.length) throw 'Ninguna familia de esta aula tiene cuenta todavía. Invítalas con el botón 👨‍👩‍👧.';
     const max = LIMITE_MES[membresia(col).prueba ? 'prueba' : col.plan] || 100; if (usadosMes(col.id) + dest.length > max) throw `Llegaste al límite de ${max} correos de este mes en tu plan.`;
     const tipo = ICON[b.tipo] ? b.tipo : 'otro', asunto = limpio(b.asunto, 120), cuerpo = String(b.cuerpo || '').replace(/[<>]/g, '').slice(0, 4000).trim();
