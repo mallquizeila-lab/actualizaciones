@@ -1,3 +1,6 @@
+9.69.1 · 🔲 Motor interno para «Tapar logos y marcas» (Reeditar)
+- Se agregó el motor que tapa logos/marcas de agua en los videos reeditados (difuminar, tapar con color o con una imagen, en el lugar y tiempo que se elija). Funciona como paso aparte después del render, sin tocar el render principal. Los botones en el panel llegan en la próxima.
+
 9.69.0 · 📣 Enviar a las familias por más canales (Correos)
 - En «Correos» ahora el docente puede, además del correo:
   • 📱 Enviar por WhatsApp (abre WhatsApp con el mensaje listo para el grupo del aula).
