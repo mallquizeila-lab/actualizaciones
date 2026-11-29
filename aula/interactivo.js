@@ -246,7 +246,51 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
     return { texto: String(texto || '').trim() };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat'];
+  // 📊 Presentaciones: el docente da un tema y Libretín arma las láminas listas para proyectar/descargar.
+  API['POST /api/tic/presentacion'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    if (tope(u.id, 40)) throw 'Por hoy ya hiciste bastantes presentaciones, profe. Volvamos mañana. 🙂';
+    const tema = limpio(b.tema, 300);
+    if (!tema) throw 'Escribe el tema de la presentación, profe.';
+    const n = Math.max(4, Math.min(12, parseInt(b.laminas, 10) || 7));
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { aviso: 'El generador con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
+    const sistema = `Eres «Libretín», que arma presentaciones escolares para docentes del Perú (CNEB). A partir de un tema creas una presentación clara y pedagógica.
+Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
+{"titulo":"Título de la presentación","laminas":[{"titulo":"Título de la lámina","puntos":["punto breve","otro punto"],"nota":"una frase que el docente puede decir en voz alta (opcional)"}]}
+Reglas: exactamente ${n} láminas; la primera es la PORTADA (sin puntos o con un solo subtítulo); cada lámina de contenido tiene de 2 a 4 puntos cortos (máx 90 caracteres cada uno), con lenguaje claro para estudiantes; la última lámina es un cierre o preguntas de repaso. Español del Perú. No inventes datos de personas ni menciones alumnos. No agregues nada fuera del JSON.`;
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') }], 1900);
+    let d = null;
+    try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
+    if (!d || !Array.isArray(d.laminas) || !d.laminas.length) throw 'No pude armar la presentación esta vez, profe. Intenta de nuevo o cambia un poco el tema.';
+    const laminas = d.laminas.slice(0, 14).map(l => ({
+      titulo: limpio(l && l.titulo, 120) || tema.slice(0, 60),
+      puntos: Array.isArray(l && l.puntos) ? l.puntos.slice(0, 6).map(p => limpio(p, 150)).filter(Boolean) : [],
+      nota: limpio(l && l.nota, 220)
+    }));
+    return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), laminas };
+  };
+
+  // 🎵 Canción educativa: Libretín escribe la letra y el estilo; el docente la crea en Suno con su cuenta.
+  API['POST /api/tic/cancion'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    if (tope(u.id, 40)) throw 'Por hoy ya compusimos bastante, profe. Volvamos mañana. 🙂';
+    const tema = limpio(b.tema, 300);
+    if (!tema) throw 'Escribe el tema de la canción, profe.';
+    const estilos = ['cumbia', 'reggaeton suave', 'pop alegre', 'rap educativo', 'balada', 'marinera', 'huayno', 'infantil'];
+    const estilo = estilos.includes(b.estilo) ? b.estilo : '';
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { aviso: 'El generador con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
+    const sistema = `Eres «Libretín», que compone canciones EDUCATIVAS para docentes del Perú (CNEB). A partir de un tema creas una canción pegajosa y fácil de memorizar para estudiantes.
+Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
+{"titulo":"Título de la canción","estilo":"estilo musical y ritmo, en pocas palabras, en inglés o español, apto para Suno","letra":"la letra completa con [Verso 1], [Coro], [Verso 2], [Coro] usando saltos de línea reales"}
+Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el tema con rima y repetición; coro corto y pegajoso; entre 12 y 28 líneas. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (estilo ? ' · Estilo preferido: ' + estilo : '') }], 1400);
+    let d = null;
+    try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
+    if (!d || !d.letra) throw 'No pude componer la canción esta vez, profe. Intenta de nuevo o cambia el tema.';
+    return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), estilo: limpio(d.estilo, 160) || (estilo || 'pop alegre, educativo'), letra: String(d.letra || '').slice(0, 4000) };
+  };
+
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

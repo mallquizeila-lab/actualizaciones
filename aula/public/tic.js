@@ -126,6 +126,8 @@
         <div class="tic-card" data-abrir="diseno"><div class="ic">🎨</div><b>ProfeCrea · Estudio de diseño</b><small>Carteles, diplomas, horarios y portadas con plantillas listas. Como Canva, gratis y dentro de ProfeTok.</small></div>
         <div class="tic-card" data-asis><div class="ic">🤖</div><b>Asistente Libretín 🎤</b><small>Háblale por el micrófono o escríbele: sesiones, exámenes, ideas y dudas. Te responde hablando.</small></div>
         <div class="tic-card" data-muro><div class="ic">📌</div><b>Muro Digital</b><small>Tablero de tarjetas (como Padlet) con texto, color e imágenes. Compártelo por un enlace.</small></div>
+        <div class="tic-card" data-presenta><div class="ic">📊</div><b>Presentaciones</b><small>Dale un tema y Libretín arma las diapositivas listas para proyectar, descargar o imprimir.</small></div>
+        <div class="tic-card" data-cancion><div class="ic">🎵</div><b>Música educativa</b><small>Libretín escribe la letra y el estilo de una canción; la creas en Suno con tu cuenta.</small></div>
       </div>
       <h3 style="margin-top:18px">⏱️ Herramientas de aula</h3>
       <p class="muted" style="margin-top:-6px">Para el día a día en clase. <b>Gratis.</b></p>
@@ -143,6 +145,8 @@
     M.querySelector('[data-asis]').onclick = () => { if (window.LIBRETIN && window.LIBRETIN.chat) window.LIBRETIN.chat({ api: CTX.api, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else abrirEditor('pizarra', null, true); };
     M.querySelectorAll('[data-aula]').forEach(c => c.onclick = () => { const f = window.HAULA && window.HAULA[c.dataset.aula]; if (f) f({ api: CTX.api }); else toast('Cargando…'); });
     M.querySelector('[data-muro]').onclick = () => { if (window.MURO) window.MURO.abrir({ api: CTX.api, toast: CTX.toast, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else toast('Cargando…'); };
+    M.querySelector('[data-presenta]').onclick = () => { if (window.TICMAS && window.TICMAS.presenta) window.TICMAS.presenta({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };
+    M.querySelector('[data-cancion]').onclick = () => { if (window.TICMAS && window.TICMAS.cancion) window.TICMAS.cancion({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };
     const bt = M.querySelector('[data-tour-tic]'); if (bt) bt.onclick = () => { if (!window.LIBRETIN) return; window.LIBRETIN.tour([
       { texto: '¡Hola, profe! Soy Libretín. Te enseño tus Herramientas TIC en un minuto. Son gratis y las usas en clase.' },
       { sel: '[data-abrir="pizarra"]', titulo: 'Pizarra Mágica', texto: 'Aquí dibujas y explicas, como en una pizarra: lápiz, figuras, fondos y plantillas. Puedes exportar a PDF.' },

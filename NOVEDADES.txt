@@ -1,3 +1,8 @@
+9.67.0 · 📊🎵 Dos herramientas nuevas en Herramientas TIC
+- 📊 Presentaciones: escribe un tema (y el grado) y Libretín arma las diapositivas listas. Las puedes proyectar a pantalla completa (con flechas o deslizando), descargar o imprimir.
+- 🎵 Música educativa: Libretín escribe la LETRA y el ESTILO de una canción del tema que quieras; con el botón «Abrir Suno» el docente entra a Suno con su propia cuenta y la crea. ProfeTok nunca pide la contraseña de Suno.
+- Ambas gratis, en celular/tablet/PC.
+
 9.66.2 · 🎤 Pantalla de bienvenida al micrófono (estilo Telegram)
 - El modo llamada ahora abre con una pantalla amable: «Hablemos por voz 🎤» y un botón verde grande «Activar micrófono». Al tocarlo sale directo el «Permitir» del navegador (sin pasos de configuración), y luego Libretín saluda y conversa. También hay «Mejor escribo» por si prefiere el chat.
 
