@@ -1,3 +1,6 @@
+9.74.1 · 🔊 Voz de Libretín más cálida y natural
+- Afiné la voz: ahora elige con más fuerza la mejor voz del dispositivo (prioriza las «Natural/Online» y las de Google, y voces femeninas cálidas), y habla un poco más pausada y con mejor tono, para que suene más humana y menos robótica. Aplica al recorrido, al chat y a la llamada.
+
 9.74.0 · 🎓 El botón del birrete ahora da el recorrido completo mejorado
 - El botón 🎓 de arriba (y «Conoce ProfeTok» en Inicio) ya NO usan el tour viejo corto: ahora lanzan el recorrido nuevo que entra sección por sección a toda la plataforma (Inicio, Portería QR, Mi asistente, Herramientas TIC, tu aula, Colegio y Plan), explicando cada una con la voz de Libretín ~15 s y avanzando solo.
 

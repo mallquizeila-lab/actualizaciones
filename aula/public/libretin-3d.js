@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.72.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.74.1'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -46,12 +46,14 @@
       const l = (v.lang || '').toLowerCase().replace('_', '-'), n = (v.name || '').toLowerCase();
       if (!/^es(-|$)/.test(l)) return;               // solo español
       let s = 0;
-      if (/natural|neural/.test(n)) s += 120;         // voces nuevas, casi humanas
-      if (v.localService === false) s += 45;          // voces online suelen ser mejores
-      if (/google/.test(n)) s += 35;
-      if (/m[oó]nica|paulina|helena|sabina|dalia|camila|elvira|laura|luciana|mariana/.test(n)) s += 15;
-      if (/es-pe/.test(l)) s += 25; else if (/es-(419|mx|us|co|cl|ar)/.test(l)) s += 15; else if (/es-es/.test(l)) s += 6; else s += 4;
-      if (/espeak|compact|pico|robot/.test(n)) s -= 70; // voces viejas y robóticas: evitar
+      if (/natural|neural/.test(n)) s += 130;         // voces nuevas, casi humanas
+      if (/online/.test(n)) s += 60;                  // "... Online (Natural)" = las mejores
+      if (v.localService === false) s += 50;          // voces online suelen ser mejores
+      if (/google/.test(n)) s += 45;                  // en Android, las de Google suenan muy bien
+      // voces femeninas cálidas (mejor para un asistente)
+      if (/m[oó]nica|paulina|helena|sabina|dalia|camila|elvira|laura|luciana|mariana|ximena|catalina|sof[ií]a/.test(n)) s += 22;
+      if (/es-pe/.test(l)) s += 25; else if (/es-(419|mx|us|co|cl|ar)/.test(l)) s += 16; else if (/es-es/.test(l)) s += 8; else s += 4;
+      if (/espeak|compact|pico|robot|desktop/.test(n)) s -= 80; // voces viejas y robóticas: evitar
       if (s > bs) { bs = s; best = v; }
     });
     _vozSel = best; return best;
@@ -80,7 +82,7 @@
       const u = new SpeechSynthesisUtterance(txt);
       const v = elegirVoz();
       u.lang = (v && v.lang) || 'es-PE';
-      u.rate = 0.97; u.pitch = 1.0; u.volume = 1;   // cálida y natural, ni rápida ni aguda
+      u.rate = 0.94; u.pitch = 1.04; u.volume = 1;   // más pausada y cálida, suena más humana
       if (v) u.voice = v;
       u.onend = () => { if (tmr) clearTimeout(tmr); fin(); };
       u.onerror = () => { if (tmr) clearTimeout(tmr); fin(); };
