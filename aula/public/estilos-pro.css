@@ -1,0 +1,74 @@
+/* ✨ Capa "nivel 3D" de ProfeTok — profundidad, relieve y micro-animaciones.
+   Se carga DESPUÉS de estilos.css y solo mejora el aspecto; no cambia estructura ni lógica.
+   Usa las mismas variables (--c, --cs…) para respetar el color del colegio. */
+:root{
+  --r:18px;
+  --sh:0 6px 22px -6px #0f172a1f;
+  --sh1:0 1px 2px #0f172a0f;
+  --sh2:0 4px 10px -2px #0f172a14, 0 14px 30px -12px #0284c726;
+  --sh3:0 12px 26px -8px #0f172a24, 0 26px 54px -18px #0284c733;
+  --ring:0 0 0 4px #0ea5e92e;
+}
+
+/* fondo con profundidad (malla suave detrás de todo) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(1100px 560px at 100% -8%,#e0f2fe 0,transparent 55%),
+            radial-gradient(820px 480px at -8% 6%,#eef2ff 0,transparent 52%);}
+
+/* tarjetas con relieve y transición suave */
+.card{border-color:#eef2f7;box-shadow:var(--sh2);transition:box-shadow .2s ease,transform .2s ease}
+.card:hover{box-shadow:var(--sh3)}
+a.card,.nov,.tic-card{will-change:transform}
+a.card:hover,.nov:hover{transform:translateY(-2px)}
+.tic-card{box-shadow:var(--sh2)!important;border-color:#e6eefb!important}
+.tic-card:hover{box-shadow:var(--sh3)!important}
+
+/* números KPI con degradado (look moderno) */
+.card:has(.kpi){background-image:linear-gradient(180deg,#fff,#f7fbff)}
+.kpi b{background:linear-gradient(135deg,var(--c),#1e3a8a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* botones con relieve y rebote al presionar */
+.btn{background-image:linear-gradient(135deg,var(--c2),var(--c));box-shadow:0 5px 14px -4px #0284c76b;transition:transform .12s ease,box-shadow .16s ease,filter .16s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 9px 20px -5px #0284c77d}
+.btn:active{transform:translateY(1px);box-shadow:0 3px 8px -3px #0284c77d}
+.btn.sec{background-image:none;box-shadow:var(--sh1)}
+.btn.verde{background-image:linear-gradient(135deg,#34d399,#16a34a)}
+.btn.rojo{background-image:linear-gradient(135deg,#f87171,#dc2626)}
+.btn.amar{background-image:linear-gradient(135deg,#fde047,#fbbf24)}
+.btn.wa{background-image:linear-gradient(135deg,#34d399,#22c55e)}
+.btn.yape{background-image:linear-gradient(90deg,#742284,#00a5b5)}
+
+/* cabecera superior con degradado y sombra (respeta el color del colegio) */
+.top{background-image:linear-gradient(135deg,var(--col,var(--c)),color-mix(in srgb,var(--col,var(--c)) 62%,#0f172a));box-shadow:0 8px 24px -8px #0f172a66}
+.logo{box-shadow:0 6px 16px -6px #0008}
+
+/* menú de pestañas: activa con degradado y relieve */
+.menu{box-shadow:0 6px 16px -12px #0f172a30}
+.menu a{transition:.15s}
+.menu a:hover{background:var(--cs);color:var(--c)}
+.menu a.on{background-image:linear-gradient(135deg,var(--c2),var(--c));color:#fff;box-shadow:0 5px 12px -4px #0284c77a}
+
+/* tiles de ícono (features) con brillo superior */
+.feat .ic{background-image:linear-gradient(135deg,#e0f2fe,#bae6fd);box-shadow:var(--sh1),inset 0 1px 0 #fff}
+
+/* campos con aro de foco suave */
+input,select,textarea{transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{box-shadow:var(--ring)}
+
+/* chips e insignias con un borde interno sutil */
+.chip{box-shadow:inset 0 0 0 1px #0284c714}
+.foto{box-shadow:var(--sh1)}
+
+/* planes destacados y modales con más aire */
+.plan.dest{box-shadow:0 16px 44px -14px #0284c74d}
+.modal .card{box-shadow:0 30px 80px -24px #0f172a99}
+
+/* barra de scroll discreta y moderna (solo navegadores webkit) */
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:#c7dbe9;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:#9fc3dc;background-clip:content-box}
+
+@media (prefers-reduced-motion:reduce){
+  .card,.btn,a.card,.nov,.tic-card{transition:none!important}
+  a.card:hover,.nov:hover,.btn:hover,.btn:active{transform:none!important}
+}

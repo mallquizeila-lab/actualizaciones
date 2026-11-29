@@ -1,3 +1,6 @@
+9.68.0 · ✨ ProfeTok con nuevo look 3D (toda la plataforma)
+- Interfaz llevada a otro nivel: tarjetas con profundidad y sombras suaves, cabecera y botones con degradado y relieve, números grandes con color, pestañas con efecto 3D, campos con aro de foco y una malla de fondo elegante. Todo más moderno y profesional, sin cambiar cómo funciona nada. Respeta el color de cada colegio y el modo «movimiento reducido».
+
 9.67.1 · 📊 Presentaciones a nivel profesional
 - Diapositivas estilo Gamma/Canva: 5 temas visuales a elegir, portada con subtítulo, un ícono por lámina, numeración, barra de acento de color y tipografía cuidada.
 - Botón 🗒️ Notas: muestra lo que el docente puede decir al explicar cada lámina.
