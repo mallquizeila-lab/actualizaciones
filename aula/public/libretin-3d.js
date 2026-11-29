@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.66.2'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.70.1'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -351,7 +351,8 @@
       rec.onerror = ev => { errMsg = ev.error || 'error'; };
       rec.onend = () => {
         escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
-        const t = input.value.trim(); if (t) { enviar(t); return; }
+        try { rec.onresult = null; } catch (e) {} // evita que un resultado tardío vuelva a escribir en el cuadro
+        const t = input.value.trim(); input.value = ''; if (t) { enviar(t); return; }
         if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') burbuja('bot', 'No pude usar el micrófono esta vez, profe. Escríbeme aquí abajo y te ayudo igual. 🙂');
         else if (errMsg === 'audio-capture') burbuja('bot', 'No encuentro micrófono en este equipo, profe. En tu celular sí funciona; o escríbeme aquí. 🙂');
         else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más cerca.');

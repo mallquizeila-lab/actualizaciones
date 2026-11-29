@@ -1,3 +1,6 @@
+9.70.1 · 🎤 Chat de Libretín: el texto hablado ya no se queda escrito
+- Antes, al hablar y recibir respuesta, el texto de lo que dijiste a veces se quedaba escrito en el cuadro (como esperando Enter). Era por un resultado tardío del micrófono que lo reescribía. Ahora al terminar de hablar se corta ese resultado tardío y el cuadro queda limpio al enviar.
+
 9.70.0 · 🔲 «Tapar logos y marcas» en Reeditar (ya con botones)
 - En cada video reeditado aparece la sección «🔲 Tapar logos y marcas». Agregas una o varias «tapaditas» eligiendo zona (esquinas o centro), tamaño y efecto: difuminar, tapar con negro/blanco o con TU imagen. Tocas «Tapar y rehacer» y el video sale sin esas marcas con derechos (ej. la marca de agua de la esquina que avisa ProfeTok). Técnica verificada con ffmpeg.
 
