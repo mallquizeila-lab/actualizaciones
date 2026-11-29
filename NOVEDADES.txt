@@ -1,3 +1,8 @@
+9.75.0 · ✅ Arreglos para la aprobación de AdSense (Yupitok)
+- Arreglado el sitemap.xml que daba ERROR 500 (un bug de una variable usada antes de declararse). Ahora funciona: Google puede rastrear el sitio.
+- En «modo limpio» (igual para todos, sin trampa): se oculta la donación (/apoyar redirige al inicio) y los tests de relleno (astrología y amor), para dejar al frente los juegos propios, guías y academia (contenido de valor).
+- Nota: NO había cloaking (el modo limpio se muestra igual a usuarios y a Google).
+
 9.74.1 · 🔊 Voz de Libretín más cálida y natural
 - Afiné la voz: ahora elige con más fuerza la mejor voz del dispositivo (prioriza las «Natural/Online» y las de Google, y voces femeninas cálidas), y habla un poco más pausada y con mejor tono, para que suene más humana y menos robótica. Aplica al recorrido, al chat y a la llamada.
 
