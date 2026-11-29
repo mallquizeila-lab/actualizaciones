@@ -175,14 +175,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
   window.addEventListener('hashchange', render);
   document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO') document.querySelectorAll('video').forEach(v => { if (v !== e.target) v.pause(); }); }, true); // un video a la vez
   document.addEventListener('click', async e => { const a = e.target.closest('[data-apush]'), n = e.target.closest('[data-npush]'); if (n) { LS.set('pt_push', 'no'); n.closest('.aviso-push').remove(); } if (a) { try { await activarPush(); a.closest('.aviso-push').remove(); toast('🔔 ¡Avisos activados!'); } catch (er) { toast('⚠️ ' + er.message); } }
-    if (e.target.closest('[data-tour]') && window.LIBRETIN) { window.LIBRETIN.tour([
-      { texto: '¡Hola, profe! Soy Libretín. Te enseño a usar ProfeTok en un minuto.' },
-      { sel: 'nav.menu', titulo: 'Tu menú', texto: 'Desde aquí entras a todo: Inicio, Portería con QR, tu asistente y tus aulas.' },
-      { sel: '[data-nueva]', titulo: 'Crea tu aula', texto: 'Toca aquí para crear tu aula y pegar la lista de tus alumnos de una vez.' },
-      { sel: 'a[href="#/asistente"]', titulo: 'Tu asistente con IA', texto: 'Pídeme una sesión de clase, un examen o una rúbrica y te la armo en segundos.' },
-      { sel: 'a[href="#/tic"]', titulo: 'Herramientas TIC', texto: 'Pizarra, diseño tipo Canva, muro, ruleta y más. ¡Todo gratis!' },
-      { texto: '¡Listo, profe! Cuando quieras repasar, toca el birrete de arriba. 🎓 ¡Vamos a ordenar tu aula!' }
-    ]); } });
+    if (e.target.closest('[data-tour]')) { recorridoGlobal(); } });
 
   // ================= Docente / director =================
   // 🎓 Recorrido guiado por TODA la plataforma (con voz, avanza solo, entra a cada sección)

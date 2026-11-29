@@ -1,3 +1,6 @@
+9.74.0 · 🎓 El botón del birrete ahora da el recorrido completo mejorado
+- El botón 🎓 de arriba (y «Conoce ProfeTok» en Inicio) ya NO usan el tour viejo corto: ahora lanzan el recorrido nuevo que entra sección por sección a toda la plataforma (Inicio, Portería QR, Mi asistente, Herramientas TIC, tu aula, Colegio y Plan), explicando cada una con la voz de Libretín ~15 s y avanzando solo.
+
 9.73.0 · 🎓 Recorrido de TODA la plataforma (no solo Herramientas TIC)
 - En Inicio hay un botón nuevo «🎓 Conoce ProfeTok»: Libretín te lleva sección por sección por toda la plataforma —Inicio, Portería QR, Mi asistente, Herramientas TIC, tu aula, Colegio y Plan— ENTRANDO a cada una y explicándola con su voz, unos 15 segundos por paso, avanzando solo. Así el docente aprende a usar todo sin perderse.
 
