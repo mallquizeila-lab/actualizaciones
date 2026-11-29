@@ -1,3 +1,6 @@
+9.71.0 · ✨ Dashboard nuevo — Etapa 1: Libretín protagonista
+- El inicio del docente ahora abre con una franja grande de Libretín (tu personaje original, animado) con accesos directos: Hablar, Mi asistente, Pizarra, ProfeCrea, Presentaciones y Música, más el botón «Hablar con Libretín». Mismo celeste, tarjetas con profundidad. No cambia datos, rutas ni permisos. (Siguen las etapas: widgets con datos reales y modo oscuro.)
+
 9.70.1 · 🎤 Chat de Libretín: el texto hablado ya no se queda escrito
 - Antes, al hablar y recibir respuesta, el texto de lo que dijiste a veces se quedaba escrito en el cuadro (como esperando Enter). Era por un resultado tardío del micrófono que lo reescribía. Ahora al terminar de hablar se corta ese resultado tardío y el cuadro queda limpio al enviar.
 

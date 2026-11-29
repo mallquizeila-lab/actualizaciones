@@ -68,7 +68,18 @@ input:focus,select:focus,textarea:focus{box-shadow:var(--ring)}
 *::-webkit-scrollbar-thumb{background:#c7dbe9;border-radius:99px;border:2px solid transparent;background-clip:content-box}
 *::-webkit-scrollbar-thumb:hover{background:#9fc3dc;background-clip:content-box}
 
+/* Dashboard: franja protagonista de Libretín */
+.lib-hero{display:flex;gap:18px;align-items:center;background:linear-gradient(135deg,#e0f2fe,#f0f9ff 60%,#fef9c3);border:1px solid #cfe9fb;border-radius:22px;padding:18px;box-shadow:var(--sh3);margin-bottom:14px;position:relative;overflow:hidden}
+.lib-hero::after{content:"";position:absolute;right:-50px;top:-50px;width:220px;height:220px;border-radius:50%;background:#bae6fd55;pointer-events:none}
+.lib-hero-fig{flex:none;z-index:1;line-height:0;filter:drop-shadow(0 14px 20px #2563eb44)}
+.lib-hero-tx{flex:1;min-width:0;z-index:1}
+.lib-hero-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#0ea5e9}
+.lib-hero-tools{display:flex;gap:8px;flex-wrap:wrap}
+.lib-chip{background:#fff;border:1px solid #e0f2fe;border-radius:14px;padding:8px 12px;font-weight:700;font-size:.88rem;color:#0369a1;text-decoration:none;cursor:pointer;box-shadow:var(--sh1);display:inline-flex;align-items:center;gap:5px;transition:.15s}
+.lib-chip:hover{background:#f0f9ff;transform:translateY(-1px)}
+.lib-hero>.btn{z-index:1;flex:none}
+@media(max-width:700px){.lib-hero{flex-direction:column;text-align:center}.lib-hero-tools{justify-content:center}.lib-hero>.btn{width:100%}}
 @media (prefers-reduced-motion:reduce){
-  .card,.btn,a.card,.nov,.tic-card{transition:none!important}
-  a.card:hover,.nov:hover,.btn:hover,.btn:active{transform:none!important}
+  .card,.btn,a.card,.nov,.tic-card,.lib-chip{transition:none!important}
+  a.card:hover,.nov:hover,.btn:hover,.btn:active,.lib-chip:hover{transform:none!important}
 }
