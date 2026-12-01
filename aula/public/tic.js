@@ -141,6 +141,7 @@
         <div class="tic-card" data-aula="grupos"><div class="ic">👥</div><b>Armar grupos</b><small>Divide a la clase en equipos al azar.</small></div>
         <div class="tic-card" data-aula="dados"><div class="ic">🎲</div><b>Dado y moneda</b><small>Para dinámicas y sorteos rápidos.</small></div>
         <div class="tic-card" data-aula="semaforo"><div class="ic">🔇</div><b>Semáforo del ruido</b><small>Mide el volumen del aula con el micrófono.</small></div>
+        <div class="tic-card" data-puntero><div class="ic">🖊️</div><b>Puntero · Anotar pantalla</b><small>Dibuja sobre la pantalla: lápiz, flechas, figuras y texto. Ideal para explicar o proyectar.</small></div>
       </div>
       <h3 style="margin-top:18px">🗂️ Mis trabajos</h3>
       <div id="ticList" class="tic-list"><div class="muted small">Cargando…</div></div>
@@ -148,6 +149,7 @@
     M.querySelectorAll('[data-abrir]').forEach(c => c.onclick = () => abrirEditor(c.dataset.abrir));
     M.querySelector('[data-asis]').onclick = () => { if (window.LIBRETIN && window.LIBRETIN.chat) window.LIBRETIN.chat({ api: CTX.api, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else abrirEditor('pizarra', null, true); };
     M.querySelectorAll('[data-aula]').forEach(c => c.onclick = () => { const f = window.HAULA && window.HAULA[c.dataset.aula]; if (f) f({ api: CTX.api }); else toast('Cargando…'); });
+    M.querySelector('[data-puntero]').onclick = () => { if (window.PUNTERO) window.PUNTERO.abrir(); else toast('Cargando…'); };
     M.querySelector('[data-muro]').onclick = () => { if (window.MURO) window.MURO.abrir({ api: CTX.api, toast: CTX.toast, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else toast('Cargando…'); };
     M.querySelector('[data-presenta]').onclick = () => { if (window.TICMAS && window.TICMAS.presenta) window.TICMAS.presenta({ api: CTX.api, toast: CTX.toast, YO: CTX.YO, TOK: CTX.TOK }); else toast('Cargando…'); };
     M.querySelector('[data-cancion]').onclick = () => { if (window.TICMAS && window.TICMAS.cancion) window.TICMAS.cancion({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };

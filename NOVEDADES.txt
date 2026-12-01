@@ -1,3 +1,8 @@
+9.82.0 · 🖊️ Puntero: anotar sobre la pantalla (estilo Pointofix)
+- Nueva herramienta «Puntero · Anotar pantalla» en Herramientas de aula: un lienzo a pantalla completa para dibujar encima de ProfeTok mientras explicas o proyectas.
+- Lápiz, marcador (resaltador), flecha, línea, rectángulo, círculo, texto y borrador; 10 colores y 3 grosores; deshacer, limpiar todo, cambiar el fondo a pizarrón (verde, negro, azul o blanco) y guardar todo como imagen PNG.
+- Botones «🏠 ir a ProfeTok» y «✕ Salir» siempre a la vista.
+
 9.81.0 · 🎬 Presentaciones: grado en lista, subir Word/PDF, logo del colegio y exportar a PPT
 - «Grado o nivel» ahora es una lista desplegable (inicial, 1.°-6.° primaria, 1.°-5.° secundaria, superior): eliges rápido o escribes.
 - Nuevo campo «Detalles o contenido»: das más detalle, y puedes SUBIR un archivo (Word .docx, PDF o texto). Libretín lee el documento y arma las láminas a partir de ESE contenido.
