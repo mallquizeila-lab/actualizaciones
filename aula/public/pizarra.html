@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<title>Pizarra compartida · ProfeTok</title>
+<link rel="stylesheet" href="/estilos.css?v=32">
+<style>
+  html, body { margin: 0; height: 100%; background: #eef2f6; font-family: ui-sans-serif, system-ui, Arial; }
+  #aviso { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; color: #334155; padding: 24px; }
+  #aviso .caja { max-width: 340px; }
+  #aviso .logo { font-size: 3rem; margin-bottom: 8px; }
+  #aviso a { color: #0ea5e9; font-weight: 700; }
+  #thost { position: fixed; z-index: 99999; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+  #tost b { background: #0f172a; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+<div id="aviso"><div class="caja"><div class="logo">🪄</div><p>Abriendo la pizarra compartida…</p></div></div>
+<div id="tost"></div>
+<script src="/tic.js?v=15"></script>
+<script>
+(function () {
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var aviso = document.getElementById('aviso');
+  var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  function toast(m) {
+    var host = document.getElementById('tost'); if (!host) return;
+    var b = document.createElement('b'); b.textContent = m; b.style.pointerEvents = 'auto'; host.appendChild(b);
+    setTimeout(function () { b.style.transition = 'opacity .4s'; b.style.opacity = '0'; setTimeout(function () { b.remove(); }, 400); }, 2600);
+  }
+  if (!t) { aviso.innerHTML = '<div class="caja"><div class="logo">🙈</div><p>Enlace no válido. Pídele a tu profe el enlace de la pizarra.</p><p><a href="/">Ir a ProfeTok</a></p></div>'; return; }
+  if (!window.TIC || !window.TIC.abrirColab) { aviso.innerHTML = '<div class="caja"><p>No se pudo cargar la pizarra. Revisa tu conexión y recarga.</p></div>'; return; }
+  // contexto mínimo para invitados (sin cuenta): no pueden usar funciones que necesitan login.
+  var ctx = {
+    toast: toast,
+    esc: E,
+    YO: null,
+    TOK: '',
+    api: function () { return Promise.reject(new Error('Para esta acción necesitas entrar como docente.')); }
+  };
+  // cuando el editor abre, oculta el aviso de carga
+  setTimeout(function () { aviso.style.display = 'none'; }, 400);
+  try { window.TIC.abrirColab(t, ctx); }
+  catch (e) { aviso.style.display = ''; aviso.innerHTML = '<div class="caja"><p>No se pudo abrir la pizarra. Recarga la página.</p></div>'; }
+})();
+</script>
+</body>
+</html>

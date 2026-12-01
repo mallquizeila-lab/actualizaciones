@@ -14,6 +14,17 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
     creado text, actualizado text
   )`);
   try { db.exec('create index if not exists ix_intpiz_user on int_pizarras(usuario_id, tipo)'); } catch (e) {}
+  // 🤝 Pizarra colaborativa: token para compartir + revisión + registro de cambios (para sincronizar por sondeo)
+  for (const col of ['token text', 'rev integer not null default 0']) { try { db.exec('alter table int_pizarras add column ' + col); } catch (e) {} }
+  try { db.exec('create index if not exists ix_intpiz_token on int_pizarras(token)'); } catch (e) {}
+  db.exec(`create table if not exists int_piz_ops(
+    id integer primary key autoincrement,
+    pizarra_id integer not null,
+    rev integer not null,
+    op text not null,
+    creado integer
+  )`);
+  try { db.exec('create index if not exists ix_pizops on int_piz_ops(pizarra_id, rev)'); } catch (e) {}
   db.exec(`create table if not exists int_muros(
     id integer primary key autoincrement,
     usuario_id integer not null,
@@ -37,6 +48,30 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
   const API = {};
   const puede = u => ['docente', 'director', 'dueno'].includes(u.rol);
   const MAX_DATOS = 3.6e6; // ~3.6 MB por trabajo (protege el disco del VPS)
+
+  // 🤝 Colaboración en tiempo (casi) real por sondeo
+  const COLAB_MAX_OBJS = 1500;   // tope de objetos por pizarra compartida
+  const COLAB_OPS_KEEP = 800;    // cuántos cambios recientes guardamos para los deltas
+  const presencia = new Map();   // token -> Map(clienteId -> ts)
+  const vivos = tok => { const m = presencia.get(tok); if (!m) return 0; const lim = Date.now() - 12000; for (const [k, ts] of m) if (ts < lim) m.delete(k); if (!m.size) { presencia.delete(tok); return 0; } return m.size; };
+  const tocar = (tok, cid) => { if (!tok || !cid) return; let m = presencia.get(tok); if (!m) presencia.set(tok, m = new Map()); m.set(String(cid).slice(0, 40), Date.now()); if (presencia.size > 4000) presencia.clear(); };
+  const colabLim = new Map();     // limitador suave de escrituras por token (~400 cambios por 10 s)
+  const colabTope = tok => { const k = tok + '|' + Math.floor(Date.now() / 10000), n = (colabLim.get(k) || 0) + 1; colabLim.set(k, n); if (colabLim.size > 8000) colabLim.clear(); return n > 400; };
+  // aplica un cambio al estado de la pizarra (objetos identificados por .id). Devuelve true si cambió algo.
+  function aplicarOp(piz, op) {
+    if (!op || typeof op !== 'object') return false;
+    const objs = piz.objs;
+    if (op.k === 'clear') { if (!objs.length) return false; objs.length = 0; return true; }
+    if (op.k === 'bg') { if (typeof op.bg === 'string') piz.bg = op.bg.slice(0, 20); if (typeof op.bgColor === 'string') piz.bgColor = op.bgColor.slice(0, 24); return true; }
+    if (op.k === 'del') { const i = objs.findIndex(o => o && o.id === op.id); if (i >= 0) { objs.splice(i, 1); return true; } return false; }
+    if (op.k === 'add' || op.k === 'upd') {
+      const o = op.o; if (!o || typeof o !== 'object' || !o.id) return false;
+      const i = objs.findIndex(x => x && x.id === o.id);
+      if (i >= 0) objs[i] = o; else { if (objs.length >= COLAB_MAX_OBJS) return false; objs.push(o); }
+      return true;
+    }
+    return false;
+  }
 
   // límite suave del asistente por usuario y día
   const LIM = new Map();
@@ -212,6 +247,65 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
     return { muro: { titulo: m.titulo, descripcion: m.descripcion, fondo: m.fondo }, posts: q('select autor,texto,img,color,creado from int_posts where muro_id=? order by id', m.id) };
   };
 
+  // ====== 🤝 PIZARRA COLABORATIVA ======
+  // El docente genera (o renueva) el enlace para que sus alumnos editen la MISMA pizarra.
+  API['POST /api/tic/piz-compartir'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    const r = q1('select * from int_pizarras where id=? and usuario_id=?', +b.id || 0, u.id);
+    if (!r) throw 404;
+    if (r.tipo !== 'pizarra') throw 'Solo se pueden compartir las pizarras.';
+    let tok = r.token;
+    if (!tok || b.revocar) { tok = nuevoToken(); run('update int_pizarras set token=? where id=?', tok, r.id); if (b.revocar) run('delete from int_piz_ops where pizarra_id=?', r.id); }
+    return { token: tok, rev: r.rev || 0, revocado: b.revocar ? 1 : 0 };
+  };
+
+  // Público (sin login): abrir una pizarra compartida para editarla.
+  API['GET /api/tic/piz-abrir'] = async ({ url }) => {
+    const tok = String(url.searchParams.get('t') || '').slice(0, 60);
+    const r = tok && q1('select id,titulo,datos,rev from int_pizarras where token=?', tok);
+    if (!r) throw 404;
+    let datos = {}; try { datos = JSON.parse(r.datos); } catch (e) {}
+    return { id: r.id, titulo: r.titulo, datos, rev: r.rev || 0, online: vivos(tok) };
+  };
+
+  // Público: enviar cambios (ops) a la pizarra compartida.
+  API['POST /api/tic/piz-op'] = async ({ b }) => {
+    const tok = String(b.t || '').slice(0, 60);
+    const r = tok && q1('select * from int_pizarras where token=?', tok);
+    if (!r) throw 404;
+    tocar(tok, b.cid);
+    const ops = Array.isArray(b.ops) ? b.ops.slice(0, 120) : [];
+    if (!ops.length) return { rev: r.rev || 0, online: vivos(tok) };
+    if (colabTope(tok)) throw 'Hay demasiados cambios muy rápido. Espera un momento.';
+    let piz = {}; try { piz = JSON.parse(r.datos); } catch (e) {}
+    piz.objs = Array.isArray(piz.objs) ? piz.objs : [];
+    let rev = r.rev || 0, cambios = 0; const t = Date.now();
+    for (const op of ops) {
+      if (JSON.stringify(op).length > 900000) continue; // cambio gigante (imagen enorme): se ignora
+      if (aplicarOp(piz, op)) { rev++; run('insert into int_piz_ops(pizarra_id,rev,op,creado) values(?,?,?,?)', r.id, rev, JSON.stringify(op), t); cambios++; }
+    }
+    if (!cambios) return { rev: r.rev || 0, online: vivos(tok) };
+    const datos = JSON.stringify({ bg: piz.bg, bgColor: piz.bgColor, w: piz.w, h: piz.h, objs: piz.objs });
+    if (datos.length > MAX_DATOS) throw 'La pizarra pesa demasiado. Quita algunas imágenes.';
+    run('update int_pizarras set datos=?, rev=?, actualizado=? where id=?', datos, rev, new Date().toISOString(), r.id);
+    run('delete from int_piz_ops where pizarra_id=? and rev<=?', r.id, rev - COLAB_OPS_KEEP);
+    return { rev, online: vivos(tok) };
+  };
+
+  // Público: pedir los cambios desde cierta revisión (sondeo).
+  API['GET /api/tic/piz-cambios'] = async ({ url }) => {
+    const tok = String(url.searchParams.get('t') || '').slice(0, 60);
+    const r = tok && q1('select id,datos,rev from int_pizarras where token=?', tok);
+    if (!r) throw 404;
+    tocar(tok, url.searchParams.get('cid'));
+    const desde = Math.max(0, +url.searchParams.get('desde') || 0), rev = r.rev || 0, online = vivos(tok);
+    if (desde >= rev) return { rev, ops: [], online };
+    const min = (q1('select min(rev) m from int_piz_ops where pizarra_id=?', r.id) || {}).m;
+    if (min == null || desde < min - 1) { let datos = {}; try { datos = JSON.parse(r.datos); } catch (e) {} return { rev, full: datos, online }; }
+    const ops = q('select rev, op from int_piz_ops where pizarra_id=? and rev>? order by rev', r.id, desde).map(x => { try { return { rev: x.rev, op: JSON.parse(x.op) }; } catch (e) { return null; } }).filter(Boolean);
+    return { rev, ops, online };
+  };
+
   // 📋 Mis aulas con los nombres de pila de los alumnos (para la ruleta y el armador de grupos).
   // Es la propia data del docente; solo nombre + inicial del apellido; NUNCA se envía a ninguna IA.
   API['GET /api/tic/alumnos'] = async ({ u }) => {
@@ -292,7 +386,7 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), estilo: limpio(d.estilo, 160) || (estilo || 'pop alegre, educativo'), letra: String(d.letra || '').slice(0, 4000) };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion'];
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

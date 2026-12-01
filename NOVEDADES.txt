@@ -1,3 +1,9 @@
+9.77.0 · 🤝 Pizarra Mágica colaborativa (editar en equipo por un enlace) + cerrar paneles
+- Nuevo botón «🔗 Compartir» en la Pizarra Mágica: genera un enlace para que tus alumnos editen LA MISMA pizarra contigo, EN VIVO, sin necesidad de cuenta. Cada quien dibuja y todos ven los cambios al instante (se sincroniza solo). Muestra cuántas personas están editando.
+- Botón «♻️ Renovar enlace» para dejar de compartir cuando quieras (el enlace anterior deja de servir).
+- Página sin login (pizarra.html): los invitados entran por el enlace y usan el mismo editor de siempre (dibujar, figuras, texto, imágenes).
+- Los paneles de la Pizarra (Fondos, Plantillas, Clipart, Asistente) ahora tienen un botón ✕ para cerrarlos fácilmente.
+
 9.76.0 · 🃏 Yupicards lista para Google Play (app + AdMob) y mejoras al juego
 - Nuevo "modo app": yupitok.com/?app=yupicards abre directo el juego a pantalla completa, sin portal ni contenido +18 (para la app de Play Store). La web normal no cambia en nada.
 - Creada la app Android de Yupicards (carpeta yupicards-app/, con Capacitor): es una cáscara que carga el juego EN VIVO desde yupitok.com, así se sigue mejorando desde aquí y la app lo refleja al instante, sin recompilar.

@@ -97,6 +97,10 @@
 .tic-side textarea{width:100%;border:1px solid #e5e7eb;border-radius:9px;padding:8px;font:inherit;resize:vertical;min-height:62px}
 .tic-side .btn2{width:100%;border:1px solid #0284c7;background:#0284c7;color:#fff;border-radius:9px;padding:9px;cursor:pointer;font-weight:700;margin-top:7px}
 .tic-side .btn2.sec{background:#fff;color:#0284c7}
+.tic-side-cab{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-12px -12px 6px;padding:8px 8px 6px;background:#fff;border-radius:14px 14px 0 0;border-bottom:1px solid #f1f5f9}
+.tic-side-cab b{font-size:13px;color:#64748b;padding-left:4px}
+.tic-side-x{width:30px;height:30px;border:1px solid #e5e7eb;background:#f1f5f9;border-radius:9px;cursor:pointer;font-size:15px;font-weight:700;color:#334155;line-height:1;flex:none}
+.tic-side-x:hover{background:#e2e8f0}
 .tic-float{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:5px}
 .tic-float button{width:34px;height:34px;border:none;background:#f1f5f9;border-radius:8px;cursor:pointer;font-size:16px}
 .tic-edit-in{position:absolute;z-index:5;border:2px solid #0284c7;border-radius:6px;padding:2px 4px;font-family:inherit;outline:none;background:rgba(255,255,255,.95);min-width:40px}
@@ -182,8 +186,9 @@
   const fecha = s => { try { return new Date(s).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }); } catch (e) { return ''; } };
 
   // ================= EDITOR =================
-  function abrirEditor(tipo, id, abrirAsistente) {
+  function abrirEditor(tipo, id, abrirAsistente, colabTok) {
     const diseno = tipo === 'diseno';
+    const esInvitado = !!colabTok; // abierto desde un enlace compartido (alumno, sin cuenta)
     const S = {
       id: id || null, tipo: diseno ? 'diseno' : 'pizarra', titulo: diseno ? 'Mi diseño' : 'Mi pizarra',
       bg: diseno ? 'blanco' : 'blanco', bgColor: '#ffffff', W: diseno ? 1080 : 1280, H: diseno ? 1080 : 800,
@@ -222,11 +227,15 @@
     bar.appendChild(btn2('🎨 Fondos', () => togglePanel('fondos')));
     bar.appendChild(btn2('📑 Plantillas', () => togglePanel('plantillas')));
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
-    bar.appendChild(btn2(diseno ? '✨ Diseña con IA' : '🤖 Asistente', () => togglePanel('asistente')));
+    if (!esInvitado) bar.appendChild(btn2(diseno ? '✨ Diseña con IA' : '🤖 Asistente', () => togglePanel('asistente')));
     bar.appendChild(sep());
     bar.appendChild(btn2('⬇ PNG', () => exportar('png'), 'Descargar PNG'));
     bar.appendChild(btn2('⬇ PDF', () => exportar('pdf'), 'Descargar PDF'));
-    bar.appendChild(btn2('💾 Guardar', () => guardar(), 'Guardar', true));
+    if (!esInvitado) bar.appendChild(btn2('💾 Guardar', () => guardar(), 'Guardar', true));
+    if (!diseno && !esInvitado) bar.appendChild(btn2('🔗 Compartir', () => compartirPiz(), 'Compartir para editar en equipo', true));
+    const vivoChip = el('span', { className: 'tic-vivo', title: 'Personas editando ahora mismo' });
+    vivoChip.style.cssText = 'display:none;align-items:center;gap:4px;margin-left:6px;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;font-size:13px;white-space:nowrap';
+    bar.appendChild(vivoChip);
     root.appendChild(bar);
 
     // --- escenario ---
@@ -369,7 +378,16 @@
     }
 
     // ---------- paneles laterales ----------
-    function togglePanel(which) { if (panel === which && side) { side.remove(); side = null; panel = ''; return; } if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' }); stage.appendChild(side); (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : panelAsistente)(side); }
+    function togglePanel(which) {
+      if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
+      if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente' };
+      const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
+      const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
+      cab.appendChild(x); side.appendChild(cab);
+      stage.appendChild(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : panelAsistente)(side);
+    }
     const CLIPART = ['⭐', '🌟', '🏅', '🏆', '🎖️', '🎓', '📚', '📖', '✏️', '✒️', '🖍️', '📌', '📍', '✅', '❌', '➡️', '⬅️', '🔴', '🟢', '🟡', '🔵', '❤️', '💡', '🔔', '🎉', '🎈', '🌈', '☀️', '🍎', '🧠', '👏', '👍', '😀', '🤔', '📝', '🔢', '🧮', '🌍', '🧪', '🎨', '🎵', '⚽', '🏫', '👩‍🏫'];
     function panelClipart(c) {
       c.innerHTML = '<h4>😀 Clipart</h4><p class="small muted" style="margin:0 0 6px">Toca uno para ponerlo en el lienzo.</p>';
@@ -451,12 +469,115 @@
     }
 
     // ---------- cerrar ----------
-    function cerrar() { ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
+    function cerrar() { if (COL && COL.timer) clearInterval(COL.timer); ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
     function onKey(e) { if (e.key === 'Delete' && S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); } }
     window.addEventListener('keydown', onKey);
     canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
 
-    resize(); cargar();
+    // ====== 🤝 COLABORACIÓN (sincroniza por sondeo, cambios por objeto) ======
+    let COL = null;
+    const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const sigOf = o => JSON.stringify(o, (k, v) => k === '_img' ? undefined : v);
+    const limpiaObj = o => { const c = { ...o }; delete c._img; return c; };
+    const asignarIds = () => { for (const o of S.objs) if (!o.id) o.id = nid(); };
+    async function apiPub(ruta, metodo, body) {
+      const r = await fetch('/api/tic/' + ruta, metodo === 'GET'
+        ? { headers: { accept: 'application/json' } }
+        : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Error de red');
+      return j;
+    }
+    function mostrarVivo() { const n = COL ? COL.online : 0; vivoChip.style.display = COL ? 'inline-flex' : 'none'; vivoChip.textContent = '🟢 ' + (n > 1 ? n + ' editando' : 'En vivo'); }
+    function colabIniciar(tok, rev) {
+      asignarIds();
+      COL = { tok, cid: nid() + nid(), rev: rev || 0, sent: new Map(), online: 1, enviando: false, bgSig: S.bg + '|' + S.bgColor, timer: null };
+      for (const o of S.objs) COL.sent.set(o.id, sigOf(o));
+      mostrarVivo();
+      COL.timer = setInterval(colabTick, 1300);
+      setTimeout(colabTick, 250);
+    }
+    async function colabEntrar() { // el invitado abre la pizarra por el enlace
+      try {
+        const d = await apiPub('piz-abrir?t=' + encodeURIComponent(colabTok), 'GET');
+        S.titulo = d.titulo || 'Pizarra'; titIn.value = S.titulo;
+        const dt = d.datos || {}; S.bg = dt.bg || 'blanco'; S.bgColor = dt.bgColor || '#ffffff'; S.W = dt.w || S.W; S.H = dt.h || S.H;
+        S.objs = Array.isArray(dt.objs) ? dt.objs : [];
+        S.objs.forEach(o => { if (!o.id) o.id = nid(); if (o.t === 'image' && o.src) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; } });
+        colabIniciar(colabTok, d.rev || 0);
+      } catch (e) { toast('⚠️ No se pudo abrir la pizarra compartida. El enlace puede estar mal o fue borrada.'); }
+      ajustar();
+    }
+    function aplicarRemoto(op) {
+      if (!op) return false;
+      if (op.k === 'clear') { S.objs = []; S.sel = -1; return true; }
+      if (op.k === 'bg') { S.bg = op.bg || S.bg; S.bgColor = op.bgColor || S.bgColor; COL.bgSig = S.bg + '|' + S.bgColor; return true; }
+      if (op.k === 'del') { const i = S.objs.findIndex(o => o.id === op.id); if (i >= 0) { S.objs.splice(i, 1); if (S.sel === i) S.sel = -1; } COL.sent.delete(op.id); return true; }
+      if (op.k === 'add' || op.k === 'upd') {
+        const o = op.o; if (!o || !o.id) return false;
+        if (o.t === 'image' && o.src) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; }
+        const i = S.objs.findIndex(x => x.id === o.id);
+        if (i >= 0) S.objs[i] = o; else S.objs.push(o);
+        COL.sent.set(o.id, sigOf(o));
+        return true;
+      }
+      return false;
+    }
+    async function colabTick() {
+      if (!COL || COL.enviando) return;
+      if (drawing || moving || resizing || panStart) return; // no pisar un gesto en curso
+      COL.enviando = true;
+      try {
+        asignarIds();
+        const ops = [], vistos = new Set(), bgSig = S.bg + '|' + S.bgColor;
+        if (bgSig !== COL.bgSig) ops.push({ k: 'bg', bg: S.bg, bgColor: S.bgColor });
+        for (const o of S.objs) { vistos.add(o.id); const s = sigOf(o); if (COL.sent.get(o.id) !== s) ops.push({ k: COL.sent.has(o.id) ? 'upd' : 'add', o: limpiaObj(o) }); }
+        for (const idp of [...COL.sent.keys()]) if (!vistos.has(idp)) ops.push({ k: 'del', id: idp });
+        if (ops.length) {
+          const r = await apiPub('piz-op', 'POST', { t: COL.tok, cid: COL.cid, ops });
+          COL.rev = r.rev; COL.online = r.online; COL.bgSig = bgSig;
+          for (const o of S.objs) COL.sent.set(o.id, sigOf(o));
+          for (const idp of [...COL.sent.keys()]) if (!vistos.has(idp)) COL.sent.delete(idp);
+        }
+        const c = await apiPub('piz-cambios?t=' + encodeURIComponent(COL.tok) + '&cid=' + COL.cid + '&desde=' + COL.rev, 'GET');
+        COL.online = c.online; let cambio = false;
+        if (c.full) {
+          const dt = c.full; S.bg = dt.bg || S.bg; S.bgColor = dt.bgColor || S.bgColor; S.objs = Array.isArray(dt.objs) ? dt.objs : [];
+          S.objs.forEach(o => { if (!o.id) o.id = nid(); if (o.t === 'image' && o.src && !o._img) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; } });
+          COL.sent = new Map(S.objs.map(o => [o.id, sigOf(o)])); COL.bgSig = S.bg + '|' + S.bgColor; COL.rev = c.rev; cambio = true;
+        } else if (c.ops && c.ops.length) {
+          for (const it of c.ops) { if (aplicarRemoto(it.op)) cambio = true; COL.rev = Math.max(COL.rev, it.rev); }
+        }
+        mostrarVivo();
+        if (cambio && !(drawing || moving || resizing)) draw();
+      } catch (e) { /* un fallo de red no corta la sesión */ }
+      finally { if (COL) COL.enviando = false; }
+    }
+    async function compartirPiz() {
+      if (!S.id) { await guardar(); if (!S.id) return; }
+      asignarIds(); await guardar();
+      let r; try { r = await api('tic/piz-compartir', { id: S.id }); } catch (e) { return toast('⚠️ ' + e.message); }
+      const link = location.origin + '/pizarra.html?t=' + r.token;
+      mostrarEnlace(link);
+      if (!COL) colabIniciar(r.token, r.rev || 0);
+    }
+    function mostrarEnlace(link) {
+      const ov = el('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:grid;place-items:center;padding:18px';
+      const card = el('div'); card.style.cssText = 'background:#fff;border-radius:16px;padding:18px;max-width:440px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)';
+      card.innerHTML = '<b style="font-size:17px">🔗 Compartir pizarra</b><p style="margin:6px 0 10px;color:#475569;font-size:14px">Cualquiera con este enlace puede <b>editar esta pizarra contigo, en vivo</b>. Compártelo con tus alumnos por WhatsApp. 💡 Para dejar de compartir, vuelve a Compartir y usa «Renovar enlace».</p>';
+      const inp = el('input', { value: link, readOnly: true }); inp.style.cssText = 'width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px';
+      card.appendChild(inp);
+      const row = el('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap';
+      const wa = el('a', { className: 'btn2', textContent: '📲 WhatsApp', target: '_blank', href: 'https://wa.me/?text=' + encodeURIComponent('✏️ Editemos juntos esta pizarra en ProfeTok: ' + link) });
+      const nue = el('button', { className: 'btn2', textContent: '♻️ Renovar enlace' }); nue.onclick = async () => { try { const r2 = await api('tic/piz-compartir', { id: S.id, revocar: 1 }); ov.remove(); mostrarEnlace(location.origin + '/pizarra.html?t=' + r2.token); if (COL) COL.tok = r2.token; toast('🔁 Enlace renovado. El anterior ya no sirve.'); } catch (e) { toast('⚠️ ' + e.message); } };
+      const cp = el('button', { className: 'btn2 pri', textContent: '📋 Copiar' }); cp.onclick = () => { inp.select(); try { navigator.clipboard.writeText(link); } catch (e) { document.execCommand('copy'); } toast('✅ Enlace copiado'); };
+      const cerr = el('button', { className: 'btn2', textContent: 'Listo' }); cerr.onclick = () => ov.remove();
+      row.appendChild(wa); row.appendChild(nue); row.appendChild(cp); row.appendChild(cerr); card.appendChild(row);
+      ov.appendChild(card); document.body.appendChild(ov); ov.onclick = e => { if (e.target === ov) ov.remove(); };
+      inp.focus(); inp.select();
+    }
+
+    resize(); if (colabTok) colabEntrar(); else cargar();
   }
 
   // PDF mínimo con una imagen JPEG embebida (DCTDecode). Devuelve Blob.
@@ -621,5 +742,5 @@
 
   // dibuja una plantilla {w,h,bg,bgColor,objs} en un contexto 2D (para miniaturas de la galería y para aplicarla)
   function pintar(g, spec) { const S2 = { W: spec.w, H: spec.h, bg: spec.bg, bgColor: spec.bgColor || '#ffffff' }; bgFill(g, S2); for (const o of (spec.objs || [])) objPaint(g, o); }
-  window.TIC = { montar, pintar };
+  window.TIC = { montar, pintar, abrirColab: (tok, ctx) => { if (ctx) CTX = ctx; abrirEditor('pizarra', null, false, tok); } };
 })();
