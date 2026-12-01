@@ -75,7 +75,7 @@
 .tic-mini .bo b{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tic-mini .bo small{color:#94a3b8;font-size:11px}
 /* editor a pantalla completa */
-.tic-ed{position:fixed;inset:0;z-index:4000;background:#eef2f6;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
+.tic-ed{position:fixed;inset:0;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;z-index:4000;background:#eef2f6;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
 .tic-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
 .tic-bar .sep{width:1px;height:26px;background:#e5e7eb;margin:0 2px}
 .tic-tool{width:40px;height:40px;border:1px solid transparent;border-radius:11px;background:#f1f5f9;cursor:pointer;font-size:19px;display:grid;place-items:center;line-height:1}
@@ -86,8 +86,9 @@
 .tic-bar .btn2{border:1px solid #e5e7eb;background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:700;font-size:14px}
 .tic-bar .btn2.pri{background:#0284c7;color:#fff;border-color:#0284c7}
 .tic-bar .btn2:hover{filter:brightness(.97)}
-.tic-stage{flex:1;position:relative;overflow:hidden}
+.tic-stage{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
 .tic-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;background:#eef2f6}
+@media (max-width:820px){.tic-bar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}.tic-bar::-webkit-scrollbar{height:0}.tic-bar>*{flex:0 0 auto}.tic-bar .ti{min-width:80px;max-width:120px}}
 .tic-side{position:absolute;top:10px;right:10px;width:250px;max-height:calc(100% - 20px);overflow:auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 10px 30px -14px rgba(0,0,0,.3);padding:12px;font-size:14px}
 .tic-side h4{margin:4px 0 8px;font-size:14px}
 .tic-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
@@ -263,8 +264,12 @@
 
     // ---------- resize canvas a DPR ----------
     function resize() {
+      // Fijamos la altura del lienzo con JS (pantalla menos la barra): evita bugs de layout en celular.
+      const barH = bar.offsetHeight || 0;
+      stage.style.height = Math.max(140, window.innerHeight - barH) + 'px';
       const r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      const w = Math.max(1, Math.min(r.width, window.innerWidth)), h = Math.max(1, Math.min(r.height, window.innerHeight)); // red de seguridad: nunca mayor que la pantalla
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0); draw();
     }
     const ro = new ResizeObserver(resize); ro.observe(stage);

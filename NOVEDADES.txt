@@ -1,3 +1,8 @@
+9.83.0 · 🔧 Arreglo importante: la pizarra compartida ahora SÍ se edita desde el celular
+- Se corrigió un problema por el que, al abrir una pizarra compartida en un celular (sobre todo vertical), la barra de herramientas aplastaba el lienzo y quedaba casi sin espacio: la persona veía la pizarra pero no podía dibujar bien, y sus cambios no se reflejaban en la PC.
+- Ahora el lienzo ocupa toda la pantalla disponible (altura calculada con precisión) y en pantallas chicas la barra de herramientas se desliza de lado. La edición en vivo funciona en AMBOS sentidos: lo que dibuja el alumno en su celular se ve en tu PC y viceversa.
+- Esto mejora la pizarra (Pizarra Mágica) en celular para todos, no solo al compartir.
+
 9.82.0 · 🖊️ Puntero: anotar sobre la pantalla (estilo Pointofix)
 - Nueva herramienta «Puntero · Anotar pantalla» en Herramientas de aula: un lienzo a pantalla completa para dibujar encima de ProfeTok mientras explicas o proyectas.
 - Lápiz, marcador (resaltador), flecha, línea, rectángulo, círculo, texto y borrador; 10 colores y 3 grosores; deshacer, limpiar todo, cambiar el fondo a pizarrón (verde, negro, azul o blanco) y guardar todo como imagen PNG.
