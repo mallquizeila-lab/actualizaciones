@@ -39,6 +39,9 @@
 .ha-chip{border:none;border-radius:11px;padding:10px 16px;font-size:15px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.15);color:#fff}
 .ha-chip:hover{background:rgba(255,255,255,.28)}
 .ha-time{font-size:min(26vw,220px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ha-ms{font-size:.36em;opacity:.82;font-weight:700}
+@keyframes haFlash{0%,100%{background:linear-gradient(135deg,#0f172a,#1e293b)}50%{background:linear-gradient(135deg,#b91c1c,#ef4444)}}
+.ha-ov.haAlarma{animation:haFlash .55s steps(1,end) infinite}
 .ha-ta{width:min(90vw,420px);min-height:160px;border-radius:14px;border:none;padding:12px;font-size:16px;font-family:inherit;resize:vertical}
 .ha-win{font-size:min(12vw,86px);font-weight:800}
 .ha-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;width:min(94vw,900px);max-height:62vh;overflow:auto}
@@ -71,24 +74,37 @@
   function temporizador() {
     abrir('⏱️ Temporizador', (c, ov) => {
       let total = 300, queda = 300, corriendo = false, modo = 'cuenta', t0 = 0, acc = 0, timer = null;
-      const disp = el('div', { className: 'ha-time', textContent: '05:00' });
-      const fmt = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-      const pintar = () => disp.textContent = fmt(modo === 'cuenta' ? queda : acc);
-      const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; o.start(); g.gain.setValueAtTime(.3, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + 1.2); o.stop(a.currentTime + 1.2); } catch (e) {} };
-      const tick = () => { if (!corriendo) return; const ahora = performance.now(); if (modo === 'cuenta') { queda = total - (ahora - t0) / 1000; if (queda <= 0) { queda = 0; corriendo = false; pintar(); disp.style.color = '#ef4444'; beep(); return; } } else { acc = (ahora - t0) / 1000; } pintar(); timer = requestAnimationFrame(tick); };
+      const disp = el('div', { className: 'ha-time' });
+      // 🔉 Audio desbloqueado al tocar Iniciar (necesario para que la alarma suene en el celular)
+      let AC = null;
+      const unlock = () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} };
+      const fmt = s => { s = Math.max(0, s); const ms = Math.floor((s - Math.floor(s)) * 1000); s = Math.floor(s); const m = Math.floor(s / 60); return { t: String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'), ms: String(ms).padStart(3, '0') }; };
+      const pintar = () => { const f = fmt(modo === 'cuenta' ? queda : acc); disp.innerHTML = f.t + '<span class="ha-ms">.' + f.ms + '</span>'; };
+      // ⏰ Alarma: suena repetido y vibra hasta que la detengas
+      let sonando = false, alTimer = null;
+      const unBeep = () => { if (!AC) return; const now = AC.currentTime; [0, .22, .44].forEach((d, i) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = i % 2 ? 740 : 990; o.connect(g); g.connect(AC.destination); g.gain.setValueAtTime(.0001, now + d); g.gain.exponentialRampToValueAtTime(.4, now + d + .02); g.gain.exponentialRampToValueAtTime(.0001, now + d + .17); o.start(now + d); o.stop(now + d + .2); }); };
+      const detener = () => { sonando = false; if (alTimer) clearInterval(alTimer); alTimer = null; ov.classList.remove('haAlarma'); disp.style.color = '#fff'; const s = c.querySelector('.ha-stop'); if (s) s.remove(); try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} };
+      const alarma = () => {
+        if (sonando) return; sonando = true; unlock(); disp.style.color = '#fecaca'; ov.classList.add('haAlarma');
+        const golpe = () => { if (!sonando) return; unBeep(); try { navigator.vibrate && navigator.vibrate([350, 150, 350, 150, 350]); } catch (e) {} };
+        golpe(); alTimer = setInterval(golpe, 1300);
+        if (!c.querySelector('.ha-stop')) { const s = el('button', { className: 'ha-btn ha-stop', textContent: '🔕 Detener alarma' }); s.style.background = '#ef4444'; s.onclick = detener; ctr.parentNode.insertBefore(s, ctr.nextSibling); }
+        setTimeout(() => { if (sonando) detener(); }, 90000); // seguro: se apaga sola al minuto y medio
+      };
+      const tick = () => { if (!corriendo) return; const ahora = performance.now(); if (modo === 'cuenta') { queda = total - (ahora - t0) / 1000; if (queda <= 0) { queda = 0; corriendo = false; bPlay.textContent = '▶ Iniciar'; pintar(); alarma(); return; } } else { acc = (ahora - t0) / 1000; } pintar(); timer = requestAnimationFrame(tick); };
       const presets = el('div', { className: 'ha-row' });
-      for (const m of [1, 3, 5, 10, 15]) { const b = el('button', { className: 'ha-chip', textContent: m + ' min' }); b.onclick = () => { modo = 'cuenta'; total = queda = m * 60; corriendo = false; disp.style.color = '#fff'; pintar(); }; presets.appendChild(b); }
+      for (const [etq, seg] of [['30 s', 30], ['1 min', 60], ['3 min', 180], ['5 min', 300], ['10 min', 600], ['15 min', 900]]) { const b = el('button', { className: 'ha-chip', textContent: etq }); b.onclick = () => { detener(); modo = 'cuenta'; total = queda = seg; corriendo = false; bPlay.textContent = '▶ Iniciar'; disp.style.color = '#fff'; pintar(); }; presets.appendChild(b); }
       const ctr = el('div', { className: 'ha-row' });
       const bPlay = el('button', { className: 'ha-btn', textContent: '▶ Iniciar' });
-      bPlay.onclick = () => { if (corriendo) { corriendo = false; bPlay.textContent = '▶ Iniciar'; if (modo === 'cronometro') acc = (performance.now() - t0) / 1000; } else { corriendo = true; bPlay.textContent = '⏸ Pausar'; t0 = performance.now() - (modo === 'cuenta' ? (total - queda) * 1000 : acc * 1000); if (modo === 'cuenta') total = queda + (total - queda); tick(); } };
+      bPlay.onclick = () => { detener(); unlock(); if (corriendo) { corriendo = false; bPlay.textContent = '▶ Iniciar'; if (modo === 'cronometro') acc = (performance.now() - t0) / 1000; } else { corriendo = true; bPlay.textContent = '⏸ Pausar'; t0 = performance.now() - (modo === 'cuenta' ? (total - queda) * 1000 : acc * 1000); tick(); } };
       const bReset = el('button', { className: 'ha-btn sec', textContent: '↺ Reiniciar' });
-      bReset.onclick = () => { corriendo = false; bPlay.textContent = '▶ Iniciar'; disp.style.color = '#fff'; if (modo === 'cuenta') queda = total; else acc = 0; pintar(); };
+      bReset.onclick = () => { detener(); corriendo = false; bPlay.textContent = '▶ Iniciar'; disp.style.color = '#fff'; if (modo === 'cuenta') queda = total; else acc = 0; pintar(); };
       const bModo = el('button', { className: 'ha-btn sec', textContent: '⏱️ Cronómetro' });
-      bModo.onclick = () => { corriendo = false; bPlay.textContent = '▶ Iniciar'; disp.style.color = '#fff'; if (modo === 'cuenta') { modo = 'cronometro'; acc = 0; bModo.textContent = '⏳ Cuenta regresiva'; } else { modo = 'cuenta'; queda = total; bModo.textContent = '⏱️ Cronómetro'; } pintar(); };
+      bModo.onclick = () => { detener(); corriendo = false; bPlay.textContent = '▶ Iniciar'; disp.style.color = '#fff'; if (modo === 'cuenta') { modo = 'cronometro'; acc = 0; bModo.textContent = '⏳ Cuenta regresiva'; } else { modo = 'cuenta'; queda = total; bModo.textContent = '⏱️ Cronómetro'; } pintar(); };
       ctr.appendChild(bPlay); ctr.appendChild(bReset); ctr.appendChild(bModo);
       c.appendChild(disp); c.appendChild(presets); c.appendChild(ctr);
       pintar();
-      ov._limpiar = () => { corriendo = false; if (timer) cancelAnimationFrame(timer); };
+      ov._limpiar = () => { corriendo = false; detener(); if (timer) cancelAnimationFrame(timer); };
     });
   }
 

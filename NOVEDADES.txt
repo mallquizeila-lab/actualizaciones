@@ -1,3 +1,8 @@
+9.78.0 · ⏱️ Temporizador con milisegundos y alarma de verdad
+- El Temporizador ahora muestra los milisegundos (ej. 05:00.000) y cuenta con precisión, ideal para retos cortos.
+- Al llegar a cero suena una ALARMA repetida (con vibración en el celular) que no para hasta que toques «🔕 Detener alarma» (antes solo hacía un bip corto). El audio se desbloquea al tocar Iniciar, para que suene bien en celulares.
+- Nuevo preset de 30 segundos.
+
 9.77.0 · 🤝 Pizarra Mágica colaborativa (editar en equipo por un enlace) + cerrar paneles
 - Nuevo botón «🔗 Compartir» en la Pizarra Mágica: genera un enlace para que tus alumnos editen LA MISMA pizarra contigo, EN VIVO, sin necesidad de cuenta. Cada quien dibuja y todos ven los cambios al instante (se sincroniza solo). Muestra cuántas personas están editando.
 - Botón «♻️ Renovar enlace» para dejar de compartir cuando quieras (el enlace anterior deja de servir).
