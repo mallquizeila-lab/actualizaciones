@@ -1,0 +1,20 @@
+{
+  "name": "yupicards-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cascara Android (Capacitor) de Yupicards para Google Play. Carga el juego en vivo desde yupitok.com y muestra anuncios AdMob nativos.",
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/splash-screen": "^6.0.0",
+    "@capacitor-community/admob": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Yupicards</string>
+    <string name="title_activity_main">Yupicards</string>
+    <string name="package_name">com.yupitok.yupicards</string>
+    <string name="custom_url_scheme">com.yupitok.yupicards</string>
+    <!-- 👇 AdMob App ID. AHORA es el de PRUEBA de Google (no gana dinero, no sanciona).
+         Cuando AdMob te dé tu App ID real (empieza con ca-app-pub-TUNUMERO~...), reemplázalo aquí. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

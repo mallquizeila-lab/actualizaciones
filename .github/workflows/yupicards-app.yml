@@ -1,0 +1,85 @@
+# 🏗️ Compila la app Yupicards (.aab firmado para Google Play) en la nube, sin tu PC.
+# Se arranca a mano desde la pestaña "Actions" de GitHub (boton "Run workflow").
+#
+# Antes de la PRIMERA compilacion firmada, crea estos "Secrets" del repositorio
+# (Settings -> Secrets and variables -> Actions -> New repository secret):
+#   YC_KEYSTORE_BASE64    -> tu archivo de firma (.keystore) convertido a base64
+#   YC_KEYSTORE_PASSWORD  -> la contraseña del keystore
+#   YC_KEY_ALIAS          -> el alias de la clave
+#   YC_KEY_PASSWORD       -> la contraseña de la clave
+# (La GUIA_YUPICARDS_PLAYSTORE.md explica como generarlos paso a paso.)
+# Si no pones los secrets, igual compila una version SIN FIRMAR (solo para probar, no sirve para publicar).
+
+name: App Yupicards (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      versionCode:
+        description: "Numero de version (sube +1 en cada publicacion)"
+        required: false
+        default: "1"
+      versionName:
+        description: "Nombre de version (ej. 1.0)"
+        required: false
+        default: "1.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: yupicards-app
+    steps:
+      - name: Descargar el codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Instalar dependencias y sincronizar Capacitor
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Poner numero y nombre de version
+        run: |
+          sed -i "s/versionCode [0-9]\+/versionCode ${{ github.event.inputs.versionCode }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ github.event.inputs.versionName }}\"/" android/app/build.gradle
+
+      - name: Preparar la clave de firma (si existe)
+        id: firma
+        run: |
+          if [ -n "${{ secrets.YC_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.YC_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/yupicards.keystore"
+            echo "tiene=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "tiene=no" >> "$GITHUB_OUTPUT"
+            echo "⚠️ Sin secrets de firma: se generara un .aab SIN firmar (solo para probar)."
+          fi
+
+      - name: Compilar el paquete (.aab)
+        working-directory: yupicards-app/android
+        env:
+          YC_KEYSTORE_FILE: ${{ steps.firma.outputs.tiene == 'si' && format('{0}/yupicards.keystore', runner.temp) || '' }}
+          YC_KEYSTORE_PASSWORD: ${{ secrets.YC_KEYSTORE_PASSWORD }}
+          YC_KEY_ALIAS: ${{ secrets.YC_KEY_ALIAS }}
+          YC_KEY_PASSWORD: ${{ secrets.YC_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Guardar el resultado (descargalo desde "Artifacts")
+        uses: actions/upload-artifact@v4
+        with:
+          name: yupicards-aab
+          path: yupicards-app/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error

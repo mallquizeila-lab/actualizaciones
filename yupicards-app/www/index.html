@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Yupicards</title>
+<style>
+  html,body { margin:0; height:100%; background:#1a0b3d; color:#fff;
+    font-family: system-ui, sans-serif; display:grid; place-items:center; }
+</style>
+<script>
+  // La app carga el juego en vivo desde yupitok.com (ver capacitor.config.json > server.url).
+  // Esta pagina solo se ve un instante al abrir. Si por algo no cargara el servidor remoto,
+  // la mandamos al juego con el parametro de modo app.
+  setTimeout(function () {
+    if (location.hostname === 'localhost' || location.protocol === 'file:') {
+      location.href = 'https://yupitok.com/?app=yupicards';
+    }
+  }, 2500);
+</script>
+</head>
+<body>🃏 Cargando Yupicards…</body>
+</html>

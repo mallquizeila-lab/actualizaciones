@@ -1,0 +1,19 @@
+{
+  "appId": "com.yupitok.yupicards",
+  "appName": "Yupicards",
+  "webDir": "www",
+  "server": {
+    "url": "https://yupitok.com/",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  },
+  "backgroundColor": "#1a0b3dff",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#1a0b3dff",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    }
+  }
+}

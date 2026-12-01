@@ -1,3 +1,12 @@
+9.76.0 · 🃏 Yupicards lista para Google Play (app + AdMob) y mejoras al juego
+- Nuevo "modo app": yupitok.com/?app=yupicards abre directo el juego a pantalla completa, sin portal ni contenido +18 (para la app de Play Store). La web normal no cambia en nada.
+- Creada la app Android de Yupicards (carpeta yupicards-app/, con Capacitor): es una cáscara que carga el juego EN VIVO desde yupitok.com, así se sigue mejorando desde aquí y la app lo refleja al instante, sin recompilar.
+- AdMob integrado (puente yupiads.js): anuncio intersticial cada 2 partidas y anuncio premiado opcional ("🎁 Sobre gratis" al terminar). Por ahora con los IDs de PRUEBA de Google (no ganan ni sancionan). Sin banner fijo para no tapar las cartas.
+- Compilación en la nube con GitHub Actions: el .aab firmado para Play Store se genera solo, sin PC.
+- Ícono propio de Yupicards (abanico de cartas) en todas las densidades.
+- Mejoras al juego: 2 reversos nuevos (Volcán a las 45 victorias, Arcoíris a las 70) y 2 mesas nuevas (Cosmos a las 35, Playa Yupi a las 55).
+- Guía completa paso a paso en GUIA_YUPICARDS_PLAYSTORE.md.
+
 9.75.0 · ✅ Arreglos para la aprobación de AdSense (Yupitok)
 - Arreglado el sitemap.xml que daba ERROR 500 (un bug de una variable usada antes de declararse). Ahora funciona: Google puede rastrear el sitio.
 - En «modo limpio» (igual para todos, sin trampa): se oculta la donación (/apoyar redirige al inicio) y los tests de relleno (astrología y amor), para dejar al frente los juegos propios, guías y academia (contenido de valor).

@@ -1,0 +1,4 @@
+node_modules/
+# Claves de firma: NUNCA subir al repositorio
+*.keystore
+*.jks
