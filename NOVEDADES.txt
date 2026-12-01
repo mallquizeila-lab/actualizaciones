@@ -1,3 +1,8 @@
+9.79.0 · ⚡ Libretín más rápido (prioriza Google Gemini)
+- El chat de Libretín y sus herramientas cortas (asistente, «Diseña con IA») ahora PRIORIZAN Google Gemini (su modelo Flash más nuevo) y le piden «pensar poco», para responder mucho más rápido. Antes, para texto, Gemini quedaba de reserva y Libretín usaba motores gratis más lentos.
+- IMPORTANTE para que vaya tan rápido como Gemini: hay que tener puesta la clave gratis de Gemini (GEMINI_API_KEY) en el Centro de IA (aistudio.google.com da una gratis). Sin ella, Libretín igual funciona pero con un motor de respaldo más lento.
+- Las tareas largas (presentaciones, canciones, corregir exámenes con foto) mantienen el motor y el tiempo completos para no cortarse a la mitad.
+
 9.78.0 · ⏱️ Temporizador con milisegundos y alarma de verdad
 - El Temporizador ahora muestra los milisegundos (ej. 05:00.000) y cuenta con precisión, ideal para retos cortos.
 - Al llegar a cero suena una ALARMA repetida (con vibración en el celular) que no para hasta que toques «🔕 Detener alarma» (antes solo hacía un bip corto). El audio se desbloquea al tocar Iniciar, para que suene bien en celulares.

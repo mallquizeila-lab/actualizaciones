@@ -296,7 +296,10 @@ async function api(u, q, U, r) {
     const parte = x => x && x.type === 'image_url' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(x.image_url?.url || '') && x.image_url.url.length < 4e6 && fotos++ < 4 ? { type: 'image_url', image_url: { url: x.image_url.url } } : x && x.type === 'text' ? { type: 'text', text: String(x.text || '').slice(0, 12000) } : null;
     const msgs = (Array.isArray(o.messages) ? o.messages : []).slice(-30).map(m => ({ role: ['system', 'user', 'assistant'].includes(m.role) ? m.role : 'user', content: Array.isArray(m.content) ? m.content.map(parte).filter(Boolean) : String(m.content || '').slice(0, 12000) }));
     if (!msgs.length) throw new Error('Sin mensaje');
-    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0 }); return { text: r.text || '' };
+    const soloTexto = fotos === 0;
+    // 🎓 Libretín: para texto, poner Gemini primero (rápido y actual). Con rapido=true además "piensa poco"
+    // (reasoning bajo) y corta a los 12 s: solo para el chat corto, nunca para láminas/exámenes largos.
+    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido }); return { text: r.text || '' };
   }
   // Traducciones para la página viral (la pide la propia página desde esta PC, con la clave local)
   if (u === '/api/traducir' && P) {

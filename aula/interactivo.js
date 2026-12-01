@@ -133,9 +133,10 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
   };
 
   // 🤖 Asistente: ayuda a preparar contenido para la pizarra/diseño. Solo texto del tema (nunca datos de alumnos).
-  async function ia(messages, max = 1200) {
+  async function ia(messages, max = 1200, opt = {}) {
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return null;
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max }), signal: AbortSignal.timeout(120000) });
+    // prefiere=Gemini (rápido y actual) por defecto; rapido=true solo para el chat/herramientas cortas.
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max, rapido: !!opt.rapido, prefiere: !!opt.prefiere }), signal: AbortSignal.timeout(120000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error || !j.text) throw new Error(j.error || 'La IA no respondió. Intenta de nuevo en un momento.');
     return j.text;
@@ -156,7 +157,7 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
       texto: 'Escribe un texto corto y claro (máximo 120 palabras) para mostrar en una lámina.'
     }[modo];
     const sistema = `Eres «Libretín», asistente pedagógico de un(a) docente del Perú (CNEB). Respondes en español de Perú, claro y práctico. ${guia} No incluyas introducciones ni despedidas; solo el contenido pedido.`;
-    const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: tema }], 1000);
+    const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: tema }], 1000, { rapido: true });
     return { texto: String(texto || '').trim() };
   };
 
@@ -175,7 +176,7 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, si
 "cuerpo": una línea opcional (máx 110 caracteres, puede ir vacío);
 "emoji": un solo emoji que represente el tema.
 Español del Perú. No inventes datos de personas. No agregues nada fuera del JSON.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema }], 500);
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema }], 500, { rapido: true });
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || typeof d !== 'object') d = { tipo: 'cartel', titulo: tema.slice(0, 40).toUpperCase(), subtitulo: '', cuerpo: '', emoji: '📌' };
@@ -336,7 +337,7 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
     let img = ''; if (b.imagen && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 3e6) throw 'La imagen pesa mucho. Tómala más liviana.'; img = b.imagen; }
     const sistema = `Eres «Libretín», el asistente de voz de ProfeTok para un(a) docente del Perú. Hablas en español del Perú: cálido, claro y BREVE (2 a 5 frases, porque el docente te escucha por voz). Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas y fichas, dar ideas y dinámicas para la clase, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta). Si el docente adjunta una foto (un examen, una ficha, la pizarra, un texto), obsérvala y ayúdale con ella. Si piden algo largo (un examen completo), ofrécelo y pregunta los 2 o 3 datos clave (grado, área, tema). PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foro o foto, no los menciones. No inventes funciones que ProfeTok no tiene.`;
     const userContent = img ? [{ type: 'text', text: msg }, { type: 'image_url', image_url: { url: img } }] : msg;
-    const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700);
+    const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700, { rapido: !img });
     return { texto: String(texto || '').trim() };
   };
 
