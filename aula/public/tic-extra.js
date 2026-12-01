@@ -29,6 +29,10 @@
 .tx-temas{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .tx-tema{width:42px;height:42px;border-radius:12px;cursor:pointer;border:3px solid transparent;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .tx-tema.on{border-color:#0f172a;transform:scale(1.06)}
+.tx-file{display:inline-flex;align-items:center;gap:6px;margin-top:8px;border:1px dashed #94a3b8;background:#fff;border-radius:12px;padding:10px 13px;font-size:13.5px;font-weight:700;color:#0369a1;cursor:pointer;width:100%;justify-content:center;box-sizing:border-box}
+.tx-file:hover{background:#f0f9ff}
+textarea.tx-in{min-height:62px;line-height:1.4}
+.tx-logo{position:absolute;top:3vh;right:4vw;height:clamp(34px,6vh,58px);max-width:130px;object-fit:contain;background:#fff;border-radius:9px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:3}
 /* visor de diapositivas */
 .tx-deck{position:fixed;inset:0;z-index:4700;background:#0b1220;display:flex;flex-direction:column;font-family:ui-sans-serif,system-ui,'Segoe UI',Arial}
 .tx-stage{flex:1;overflow:hidden;position:relative}
@@ -73,44 +77,69 @@
     { id: 'violeta', c1: '#a78bfa', c2: '#5b21b6', accent: '#7c3aed', soft: '#f5f3ff' },
     { id: 'minimal', c1: '#475569', c2: '#0f172a', accent: '#0ea5e9', soft: '#f8fafc' }
   ];
+  const GRADOS = ['Inicial 3 años', 'Inicial 4 años', 'Inicial 5 años', '1.° grado de primaria', '2.° grado de primaria', '3.° grado de primaria', '4.° grado de primaria', '5.° grado de primaria', '6.° grado de primaria', '1.° de secundaria', '2.° de secundaria', '3.° de secundaria', '4.° de secundaria', '5.° de secundaria', 'Educación superior', 'Docentes / capacitación'];
+  // Carga una librería externa SOLO cuando se usa (leer archivos o exportar a PPT). El núcleo sigue sin dependencias.
+  function cargarLib(global, url) { return new Promise((ok, err) => { if (window[global]) return ok(); const s = document.createElement('script'); s.src = url; s.onload = () => ok(); s.onerror = () => err(new Error('No se pudo cargar (revisa tu internet)')); document.head.appendChild(s); }); }
+  async function extraerTexto(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (ext === 'txt') return (await file.text()).slice(0, 20000);
+    if (ext === 'docx') { await cargarLib('mammoth', 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'); const r = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() }); return String(r.value || '').slice(0, 20000); }
+    if (ext === 'pdf') { await cargarLib('pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let t = ''; for (let p = 1; p <= Math.min(pdf.numPages, 40) && t.length < 20000; p++) { const pg = await pdf.getPage(p); const c = await pg.getTextContent(); t += c.items.map(i => i.str).join(' ') + '\n'; } return t.slice(0, 20000); }
+    throw new Error('Solo Word (.docx), PDF o texto (.txt)');
+  }
+  async function logoDataURL(ctx) {
+    try { const c = ctx.YO && ctx.YO.colegio; if (!c || !c.logo || !c.id || !ctx.TOK) return null; const resp = await fetch('/api/foto/logo/' + c.id + '?t=' + encodeURIComponent(ctx.TOK)); if (!resp.ok) return null; const blob = await resp.blob(); return await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(null); fr.readAsDataURL(blob); }); } catch (e) { return null; }
+  }
   function presenta(ctx) {
     const { body, cerrar } = marco('Presentaciones', '📊');
     body.innerHTML = `<div class="tx-lbl">¿Sobre qué tema?</div><input class="tx-in" id="txTema" placeholder="Ej: El ciclo del agua" autocomplete="off">
-<div class="tx-lbl">Grado o nivel (opcional)</div><input class="tx-in" id="txGrado" placeholder="Ej: 3.° grado de primaria" autocomplete="off">
+<div class="tx-lbl">Grado o nivel (opcional)</div><input class="tx-in" id="txGrado" list="txGrados" placeholder="Elige de la lista o escribe…" autocomplete="off"><datalist id="txGrados">${GRADOS.map(g => `<option value="${esc(g)}"></option>`).join('')}</datalist>
+<div class="tx-lbl">Detalles o contenido (opcional)</div><textarea class="tx-in" id="txDet" rows="3" placeholder="Escribe qué debe incluir, o pega tu texto. También puedes subir un archivo 👇"></textarea>
+<label class="tx-file" id="txFileLbl">📎 Subir Word, PDF o texto (.docx · .pdf · .txt)<input type="file" id="txFile" accept=".pdf,.docx,.txt" hidden></label>
 <div class="tx-lbl">Tema visual</div><div class="tx-temas" id="txTemas">${TEMAS.map((t, k) => `<div class="tx-tema${k === 0 ? ' on' : ''}" data-t="${k}" style="background:linear-gradient(140deg,${t.c1},${t.c2})" title="${t.id}"></div>`).join('')}</div>
 <div class="tx-lbl">¿Cuántas láminas?</div><select class="tx-sel" id="txNum"><option>5</option><option selected>7</option><option>9</option><option>12</option></select>
 <button class="tx-btn" id="txGo">✨ Crear presentación</button>
 <div id="txMsg" style="margin-top:10px;color:#64748b;font-size:14px"></div>`;
-    const tema = body.querySelector('#txTema'), grado = body.querySelector('#txGrado'), num = body.querySelector('#txNum'), go = body.querySelector('#txGo'), msg = body.querySelector('#txMsg');
+    const tema = body.querySelector('#txTema'), grado = body.querySelector('#txGrado'), det = body.querySelector('#txDet'), num = body.querySelector('#txNum'), go = body.querySelector('#txGo'), msg = body.querySelector('#txMsg'), file = body.querySelector('#txFile'), fileLbl = body.querySelector('#txFileLbl');
     let temaIdx = 0;
     body.querySelectorAll('[data-t]').forEach(c => c.onclick = () => { body.querySelectorAll('[data-t]').forEach(x => x.classList.remove('on')); c.classList.add('on'); temaIdx = +c.dataset.t; });
+    file.onchange = async () => {
+      const f = file.files[0]; if (!f) return;
+      if (f.size > 12e6) { msg.textContent = 'El archivo pesa mucho (máx 12 MB).'; file.value = ''; return; }
+      const orig = fileLbl.textContent; fileLbl.textContent = '⏳ Leyendo ' + f.name + '…'; msg.textContent = '';
+      try { const txt = (await extraerTexto(f)).trim(); if (!txt) throw new Error('No encontré texto en el archivo'); det.value = (det.value ? det.value + '\n\n' : '') + txt; fileLbl.textContent = '✅ ' + f.name.slice(0, 32) + ' — texto agregado'; if (!tema.value.trim()) tema.value = f.name.replace(/\.[^.]+$/, '').slice(0, 60); }
+      catch (e) { fileLbl.textContent = orig; msg.textContent = '⚠️ ' + e.message; }
+      file.value = '';
+    };
     tema.focus();
     go.onclick = async () => {
-      const t = tema.value.trim(); if (!t) { msg.textContent = 'Escribe un tema, profe.'; return; }
+      const t = tema.value.trim(); if (!t && !det.value.trim()) { msg.textContent = 'Escribe un tema o sube un archivo, profe.'; return; }
       go.disabled = true; go.textContent = '⏳ Libretín está armando las láminas…'; msg.textContent = '';
       try {
-        const r = await ctx.api('tic/presentacion', { tema: t, grado: grado.value.trim(), laminas: +num.value });
+        const r = await ctx.api('tic/presentacion', { tema: t || det.value.trim().slice(0, 60), grado: grado.value.trim(), laminas: +num.value, detalle: det.value.trim().slice(0, 8000) });
         if (r.aviso) { msg.textContent = r.aviso; go.disabled = false; go.textContent = '✨ Crear presentación'; return; }
-        cerrar(); verDeck(r, TEMAS[temaIdx]);
+        const logo = await logoDataURL(ctx);
+        cerrar(); verDeck(r, TEMAS[temaIdx], logo);
       } catch (e) { msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '✨ Crear presentación'; }
     };
   }
   // Arma el arreglo completo: portada + láminas de contenido
   const armarDeck = r => [{ __portada: true, titulo: r.titulo, subtitulo: r.subtitulo, emoji: '📚' }].concat(r.laminas || []);
-  function slideHTML(T, l, idx, totalCont) {
+  function slideHTML(T, l, idx, totalCont, logo) {
     const grad = `linear-gradient(140deg,${T.c1},${T.c2})`;
-    if (l.__portada) return `<div class="tx-slide portada" style="background:${grad}">
+    const lg = logo ? `<img class="tx-logo" src="${logo}" alt="">` : '';
+    if (l.__portada) return `<div class="tx-slide portada" style="background:${grad}">${lg}
 <div class="tx-emoji" style="font-size:66px">${esc(l.emoji || '📚')}</div><h2>${esc(l.titulo)}</h2>${l.subtitulo ? `<div class="tx-sub">${esc(l.subtitulo)}</div>` : ''}
 <div class="tx-foot" style="position:static;opacity:.8;justify-content:center;margin-top:16px">ProfeTok · creado con Libretín 🤖</div></div>`;
     const puntos = (l.puntos || []).map(p => `<li>${esc(p)}</li>`).join('');
-    return `<div class="tx-slide" style="background:${T.soft};color:#0f172a;--mk:${T.accent}">
+    return `<div class="tx-slide" style="background:${T.soft};color:#0f172a;--mk:${T.accent}">${lg}
 <div class="tx-accent" style="background:${grad}"></div>
 <div class="tx-eyebrow" style="color:${T.accent}">Lámina ${idx} de ${totalCont}</div>
 <div class="tx-head">${l.emoji ? `<div class="tx-emoji">${esc(l.emoji)}</div>` : ''}<h2>${esc(l.titulo)}</h2></div>
 ${puntos ? `<ul>${puntos}</ul>` : ''}
 <div class="tx-foot"><span>${esc(l.__deckTitle || '')}</span><span>ProfeTok</span></div></div>`;
   }
-  function verDeck(r, T) {
+  function verDeck(r, T, logo) {
     css();
     const full = armarDeck(r), totalCont = (r.laminas || []).length;
     const deck = document.createElement('div'); deck.className = 'tx-deck';
@@ -121,7 +150,7 @@ ${puntos ? `<ul>${puntos}</ul>` : ''}
     let i = 0, verNotas = false;
     const pintar = () => {
       const l = Object.assign({ __deckTitle: r.titulo }, full[i]);
-      stage.innerHTML = slideHTML(T, l, i, totalCont);
+      stage.innerHTML = slideHTML(T, l, i, totalCont, logo);
       n.textContent = (i + 1) + ' / ' + full.length;
       notas.innerHTML = (verNotas && full[i].nota) ? ('<b>🗒️ Para explicar:</b> ' + esc(full[i].nota)) : (verNotas ? '<b>🗒️</b> (sin nota en esta lámina)' : '');
     };
@@ -129,19 +158,20 @@ ${puntos ? `<ul>${puntos}</ul>` : ''}
     const next = document.createElement('button'); next.textContent = '›'; next.onclick = () => { if (i < full.length - 1) { i++; pintar(); } };
     const n = document.createElement('span'); n.className = 'num';
     const nb = document.createElement('button'); nb.textContent = '🗒️ Notas'; nb.onclick = () => { verNotas = !verNotas; nb.classList.toggle('on', verNotas); notas.classList.toggle('on', verNotas); pintar(); };
-    const dl = document.createElement('button'); dl.textContent = '⬇ Descargar'; dl.onclick = () => descargarDeck(r, T);
-    const pr = document.createElement('button'); pr.textContent = '🖨 Imprimir'; pr.onclick = () => imprimirDeck(r, T);
+    const pdf = document.createElement('button'); pdf.textContent = '⬇ PDF'; pdf.title = 'Descargar/Imprimir como PDF'; pdf.onclick = () => imprimirDeck(r, T, logo);
+    const ppt = document.createElement('button'); ppt.textContent = '⬇ PPT'; ppt.title = 'Descargar como PowerPoint'; ppt.onclick = () => pptxDeck(r, T, logo, ppt);
+    const web = document.createElement('button'); web.textContent = '🌐 Web'; web.title = 'Descargar como página web'; web.onclick = () => descargarDeck(r, T, logo);
     const fin = document.createElement('button'); fin.className = 'fin'; fin.textContent = '✕ Cerrar'; fin.onclick = () => { deck.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', teclas); };
-    bar.appendChild(prev); bar.appendChild(next); bar.appendChild(n); bar.appendChild(nb); bar.appendChild(dl); bar.appendChild(pr); bar.appendChild(fin);
+    bar.appendChild(prev); bar.appendChild(next); bar.appendChild(n); bar.appendChild(nb); bar.appendChild(pdf); bar.appendChild(ppt); bar.appendChild(web); bar.appendChild(fin);
     const teclas = e => { if (e.key === 'ArrowRight' || e.key === ' ') next.onclick(); else if (e.key === 'ArrowLeft') prev.onclick(); else if (e.key === 'Escape') fin.onclick(); };
     document.addEventListener('keydown', teclas);
     let x0 = null; stage.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
     stage.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (dx < -50) next.onclick(); else if (dx > 50) prev.onclick(); x0 = null; }, { passive: true });
     pintar();
   }
-  function deckDocHTML(r, T) {
+  function deckDocHTML(r, T, logo) {
     const full = armarDeck(r), totalCont = (r.laminas || []).length;
-    const slides = full.map((l, i) => slideHTML(T, Object.assign({ __deckTitle: r.titulo }, l), i, totalCont)).join('');
+    const slides = full.map((l, i) => slideHTML(T, Object.assign({ __deckTitle: r.titulo }, l), i, totalCont, logo)).join('');
     return `<!doctype html><html lang="es"><meta charset="utf-8"><title>${esc(r.titulo)} · ProfeTok</title><style>
 *{box-sizing:border-box;margin:0}body{font-family:ui-sans-serif,system-ui,'Segoe UI',Arial;background:#0b1220}
 .tx-slide{position:relative;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:8vh 9vw;min-height:100vh;overflow:hidden}
@@ -154,18 +184,49 @@ ${puntos ? `<ul>${puntos}</ul>` : ''}
 .tx-slide li::before{content:"";position:absolute;left:0;top:.5em;width:13px;height:13px;border-radius:4px;background:var(--mk,#38bdf8)}
 .tx-sub{font-size:25px;opacity:.92}.tx-accent{position:absolute;left:0;top:0;bottom:0;width:12px}
 .tx-foot{position:absolute;left:9vw;right:9vw;bottom:3vh;display:flex;justify-content:space-between;font-size:14px;opacity:.55}
+.tx-logo{position:absolute;top:3vh;right:4vw;height:58px;max-width:140px;object-fit:contain;background:#fff;border-radius:9px;padding:4px 6px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 @media print{.tx-slide{break-after:page;min-height:96vh}}
 </style>${slides}</html>`;
   }
   const nombreArch = r => 'Presentacion_' + (r.titulo || 'ProfeTok').replace(/[^\w\s-]/g, '').slice(0, 40).trim().replace(/\s+/g, '_');
-  function descargarDeck(r, T) {
-    const b = new Blob([deckDocHTML(r, T)], { type: 'text/html' }); const a = document.createElement('a');
+  function descargarDeck(r, T, logo) {
+    const b = new Blob([deckDocHTML(r, T, logo)], { type: 'text/html' }); const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = nombreArch(r) + '.html';
     document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000);
   }
-  function imprimirDeck(r, T) {
-    const w = window.open('', '_blank'); if (!w) { descargarDeck(r, T); return; }
-    w.document.write(deckDocHTML(r, T)); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  function imprimirDeck(r, T, logo) {
+    const w = window.open('', '_blank'); if (!w) { descargarDeck(r, T, logo); return; }
+    w.document.write(deckDocHTML(r, T, logo)); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 400);
+  }
+  // 📥 Exportar a PowerPoint real (.pptx). Carga PptxGenJS solo al pulsar (no pesa en el resto de la app).
+  async function pptxDeck(r, T, logo, btn) {
+    const txt0 = btn ? btn.textContent : ''; if (btn) { btn.disabled = true; btn.textContent = '⏳ PPT…'; }
+    try {
+      await cargarLib('PptxGenJS', 'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.min.js');
+      const P = new window.PptxGenJS(); P.defineLayout({ name: 'HD', width: 13.333, height: 7.5 }); P.layout = 'HD';
+      const hex = c => String(c || '').replace('#', '').toUpperCase();
+      const full = armarDeck(r), totalCont = (r.laminas || []).length;
+      full.forEach((l, i) => {
+        const s = P.addSlide();
+        if (l.__portada) {
+          s.background = { color: hex(T.c2) };
+          s.addText(l.emoji || '📚', { x: 0, y: 1.5, w: '100%', align: 'center', fontSize: 54 });
+          s.addText(String(l.titulo || ''), { x: 0.6, y: 2.7, w: 12.1, align: 'center', fontSize: 40, bold: true, color: 'FFFFFF' });
+          if (l.subtitulo) s.addText(String(l.subtitulo), { x: 1, y: 4.3, w: 11.3, align: 'center', fontSize: 22, color: 'FFFFFF' });
+          s.addText('ProfeTok · creado con Libretín', { x: 0, y: 6.7, w: '100%', align: 'center', fontSize: 12, color: 'FFFFFF' });
+        } else {
+          s.background = { color: hex(T.soft) };
+          s.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 0.18, h: 7.5, fill: { color: hex(T.c1) } });
+          s.addText('Lámina ' + i + ' de ' + totalCont, { x: 0.6, y: 0.35, w: 9, fontSize: 12, bold: true, color: hex(T.accent) });
+          s.addText(((l.emoji ? l.emoji + '  ' : '') + String(l.titulo || '')), { x: 0.6, y: 0.75, w: 11.4, fontSize: 30, bold: true, color: '0F172A' });
+          const bullets = (l.puntos || []).map(p => ({ text: String(p), options: { bullet: { code: '2022' }, fontSize: 20, color: '0F172A', paraSpaceAfter: 10 } }));
+          if (bullets.length) s.addText(bullets, { x: 0.9, y: 1.9, w: 11.5, h: 4.9, valign: 'top' });
+        }
+        if (logo) { try { s.addImage({ data: logo, x: 11.5, y: 0.3, w: 1.5, h: 0.75, sizing: { type: 'contain', w: 1.5, h: 0.75 } }); } catch (e) {} }
+      });
+      await P.writeFile({ fileName: nombreArch(r) + '.pptx' });
+    } catch (e) { alert('No se pudo crear el PPT: ' + (e.message || e)); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = txt0; } }
   }
 
   // ===== 🎵 Música educativa (Suno) =====

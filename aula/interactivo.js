@@ -353,7 +353,9 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
 {"titulo":"Título corto y atractivo","subtitulo":"frase que resume la presentación (máx 80 caracteres)","laminas":[{"titulo":"Título de la lámina","emoji":"un emoji que represente la lámina","puntos":["idea breve","otra idea"],"nota":"1 o 2 frases que el docente dice al explicar esta lámina"}]}
 Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola con titulo/subtitulo); cada lámina tiene un emoji adecuado y de 2 a 4 puntos cortos (máx 95 caracteres cada uno), con lenguaje claro para estudiantes; incluye siempre una lámina de "objetivos/competencias" al inicio del contenido y una de "repaso o preguntas" al final; la "nota" ayuda al docente a explicar. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') }], 2200);
+    const detalle = limpio(b.detalle, 8000);
+    const userMsg = 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') + (detalle ? '\n\nUsa ESTE contenido que te da el docente como base principal (resúmelo y organízalo en las láminas, respeta sus datos y no inventes lo que no está):\n"""\n' + detalle + '\n"""' : '');
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: userMsg }], 2200, { prefiere: true });
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || !Array.isArray(d.laminas) || !d.laminas.length) throw 'No pude armar la presentación esta vez, profe. Intenta de nuevo o cambia un poco el tema.';

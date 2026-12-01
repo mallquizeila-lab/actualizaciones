@@ -1,3 +1,10 @@
+9.81.0 · 🎬 Presentaciones: grado en lista, subir Word/PDF, logo del colegio y exportar a PPT
+- «Grado o nivel» ahora es una lista desplegable (inicial, 1.°-6.° primaria, 1.°-5.° secundaria, superior): eliges rápido o escribes.
+- Nuevo campo «Detalles o contenido»: das más detalle, y puedes SUBIR un archivo (Word .docx, PDF o texto). Libretín lee el documento y arma las láminas a partir de ESE contenido.
+- Tu LOGO del colegio aparece arriba a la derecha en cada lámina (si lo subiste en «Datos del colegio»).
+- Exportar a PDF o a PowerPoint (.pptx) de verdad, además de la versión web.
+- Nota: subir archivos y exportar a PPT usan internet para cargar el lector; sin conexión el resto funciona igual.
+
 9.80.0 · 📊 Asistencia por rango (7/30/90 días) + pantalla de carga con marca
 - En la ficha del alumno, la tarjeta de Asistencia ahora tiene botones «7 días», «30 días» y «3 meses»: muestra el % de asistencia del periodo y el conteo de presentes, tardanzas, faltas y justificadas, con los puntitos de colores. Útil para ver tendencias a días, semanas y meses.
 - Nueva pantalla de carga de ProfeTok (splash con el logo) mientras abre la app, en vez del texto «Cargando…» pelado. Se ve mejor sobre todo en celulares con conexión lenta.
