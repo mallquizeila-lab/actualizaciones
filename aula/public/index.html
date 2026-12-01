@@ -14,9 +14,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/estilos.css?v=32">
 <link rel="stylesheet" href="/estilos-pro.css?v=2">
+<style>
+#splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(160deg,#38bdf8,#0284c7 55%,#075e9b);color:#fff;font-family:'Plus Jakarta Sans',system-ui,Arial;z-index:9999;padding:24px;text-align:center}
+#splash .lg{font-size:76px;line-height:1;filter:drop-shadow(0 10px 22px rgba(0,0,0,.28));animation:spop .6s cubic-bezier(.2,1.4,.4,1)}
+#splash .ti{font-size:32px;font-weight:800;letter-spacing:.5px}
+#splash .su{font-size:15px;opacity:.92;margin-top:-6px}
+#splash .ba{width:168px;height:6px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden;margin-top:8px}
+#splash .ba i{display:block;height:100%;width:42%;border-radius:999px;background:#fff;animation:sbar 1.15s ease-in-out infinite}
+@keyframes sbar{0%{margin-left:-42%}100%{margin-left:100%}}
+@keyframes spop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#splash .lg,#splash .ba i{animation:none}}
+</style>
 </head>
 <body>
-<div id="app"><div class="cargando">Cargando…</div></div>
+<div id="app"><div id="splash"><div class="lg">🎓</div><div class="ti">ProfeTok</div><div class="su">Cargando tu aula…</div><div class="ba"><i></i></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/crecer.js?v=2"></script>
 <script src="/libretin-3d.js?v=22"></script>
@@ -26,6 +37,6 @@
 <script src="/plantillas.js?v=1"></script>
 <script src="/tic-extra.js?v=2"></script>
 <script src="/tic.js?v=15"></script>
-<script src="/app.js?v=53"></script>
+<script src="/app.js?v=54"></script>
 </body>
 </html>

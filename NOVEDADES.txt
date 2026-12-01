@@ -1,3 +1,7 @@
+9.80.0 · 📊 Asistencia por rango (7/30/90 días) + pantalla de carga con marca
+- En la ficha del alumno, la tarjeta de Asistencia ahora tiene botones «7 días», «30 días» y «3 meses»: muestra el % de asistencia del periodo y el conteo de presentes, tardanzas, faltas y justificadas, con los puntitos de colores. Útil para ver tendencias a días, semanas y meses.
+- Nueva pantalla de carga de ProfeTok (splash con el logo) mientras abre la app, en vez del texto «Cargando…» pelado. Se ve mejor sobre todo en celulares con conexión lenta.
+
 9.79.0 · ⚡ Libretín más rápido (prioriza Google Gemini)
 - El chat de Libretín y sus herramientas cortas (asistente, «Diseña con IA») ahora PRIORIZAN Google Gemini (su modelo Flash más nuevo) y le piden «pensar poco», para responder mucho más rápido. Antes, para texto, Gemini quedaba de reserva y Libretín usaba motores gratis más lentos.
 - IMPORTANTE para que vaya tan rápido como Gemini: hay que tener puesta la clave gratis de Gemini (GEMINI_API_KEY) en el Centro de IA (aistudio.google.com da una gratis). Sin ella, Libretín igual funciona pero con un motor de respaldo más lento.
