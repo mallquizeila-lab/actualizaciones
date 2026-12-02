@@ -21,6 +21,7 @@ Lo vamos llenando con cada video, enlace o herramienta que manda el socio. Datos
 | [remotion-dev/remotion](https://github.com/remotion-dev/remotion) | 75k | ⚠️ propia | Videos con React | Gratis para personas y empresas chicas; para empresas grandes se paga | ⚪ |
 | [Wan-Video/Wan2.2](https://github.com/Wan-Video/Wan2.2) | 19k | ✅ Apache-2.0 | Genera video con IA a partir de texto o imagen | Escenas para videos (necesita GPU potente) | ⚪ |
 | [Lightricks/LTX-Video](https://github.com/Lightricks/LTX-Video) | 11k | ✅ Apache-2.0 | Genera video con IA, más liviano | Escenas cortas | ⚪ |
+| [mojomast/open-higgsfield-skills](https://github.com/mojomast/open-higgsfield-skills) | ~65 | ⚠️ por revisar | **video-director** (skills para Claude Code/Codex): una frase → historia por escenas → imágenes (FLUX) → las anima (LTX/Wan) → voz y subtítulos. ~35 skills open-weights sobre **ComfyUI** (LTX, FLUX Klein, Qwen, Wan). Gratis en LOCAL (0 créditos). | ShortForge ya usa ComfyUI/LTX/FLUX: esto es la MISMA idea empaquetada como skills. **Necesita GPU propia (~16 GB VRAM)**. | ⚪ catalogar · evaluar con SkillSpector antes de instalar (y conseguir GPU) |
 
 ## 🎙️ Voz (narrar, clonar, transcribir)
 
