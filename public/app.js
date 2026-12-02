@@ -102,6 +102,7 @@ async function loadFakelive() { if (FLcargando) return; FLcargando = true; try {
 function flRecoger() {
   if (!FL) return;
   FL.usuario_tiktok = ($('#fl-user') || {}).value || '';
+  FL.idle = ($('#fl-idle') || {}).value || 'clips/idle.mp4';
   FL.meta = { objetivo: +(($('#fl-obj') || {}).value) || 500, titulo: ($('#fl-tit') || {}).value || '', premio_texto: ($('#fl-ptxt') || {}).value || '', premio_clip: ($('#fl-pclip') || {}).value || '' };
   FL.voz = { activa: !!(($('#fl-voz') || {}).checked), plantilla: ($('#fl-vtxt') || {}).value || '' };
   const regs = {};
@@ -125,6 +126,8 @@ VIEWS.fakelive = () => {
 ${FL.error ? `<div class="card" style="color:#b91c1c">⚠️ ${esc(FL.error)}</div>` : ''}
 <div class="card">
   <div class="row"><label>Usuario de TikTok<input id="fl-user" value="${esc(FL.usuario_tiktok || '')}" placeholder="@tu_cuenta"></label></div>
+  <div class="row"><label>🎥 Video principal del live (se ve siempre, en bucle)<input id="fl-idle" value="${esc(FL.idle || 'clips/idle.mp4')}" placeholder="clips/idle.mp4"></label></div>
+  <p class="hint" style="margin-top:-4px">Este es el video que ve tu público todo el tiempo (tu personaje "en espera"). Ponlo en <code>clips/idle.mp4</code>. Cuando llega un regalo, su clip se reproduce encima y luego vuelve a este.</p>
   <h3 style="margin-bottom:4px">🎁 Regalos → clip</h3>
   <table class="fl-tabla"><tr><th>Nombre en TikTok</th><th>Etiqueta</th><th>Valor</th><th>Clip</th><th></th></tr>${filas}</table>
   <div class="btns"><button class="b ghost sm" data-act="flAdd">+ Agregar regalo</button></div>

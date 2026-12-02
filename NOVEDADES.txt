@@ -1,3 +1,6 @@
+9.88.0 · 🎥 Fake Live: campo para el video principal del live (idle)
+- En el panel de Fake Live ahora hay un campo «Video principal del live (se ve siempre, en bucle)»: es el video base que ve el público todo el tiempo (el personaje «en espera»). Va en clips/idle.mp4. Cuando llega un regalo, su clip se reproduce encima y luego vuelve a este.
+
 9.87.0 · 🗣️ Libretín con voz natural (es-PE) y respuestas más rápidas
 - Libretín ahora habla con una VOZ NEURONAL natural (Camila, de Perú) generada en el servidor, en vez de la voz robótica del navegador. Aplica al chat flotante y a la llamada «Hablar con Libretín» (y por lo tanto también a «Mi asistente»). Si por algo no está disponible, usa la del navegador para no quedarse mudo.
 - Más rápido: el chat ahora usa el modelo Gemini más veloz (Flash-Lite) cuando responde.
