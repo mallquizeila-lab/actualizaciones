@@ -97,30 +97,49 @@ function render() {
 // ---------- Vistas ----------
 const VIEWS = {};
 
+let FL = null, FLcargando = false;
+async function loadFakelive() { if (FLcargando) return; FLcargando = true; try { FL = await api('/api/fakelive/config'); } catch (e) { FL = { error: e.message, regalos: [], meta: {}, voz: {} }; } FLcargando = false; if (tab === 'fakelive') render(); }
+function flRecoger() {
+  if (!FL) return;
+  FL.usuario_tiktok = ($('#fl-user') || {}).value || '';
+  FL.meta = { objetivo: +(($('#fl-obj') || {}).value) || 500, titulo: ($('#fl-tit') || {}).value || '', premio_texto: ($('#fl-ptxt') || {}).value || '', premio_clip: ($('#fl-pclip') || {}).value || '' };
+  FL.voz = { activa: !!(($('#fl-voz') || {}).checked), plantilla: ($('#fl-vtxt') || {}).value || '' };
+  const regs = {};
+  document.querySelectorAll('input.fl').forEach(inp => { const i = inp.dataset.i, k = inp.dataset.k; (regs[i] = regs[i] || {})[k] = inp.value; });
+  FL.regalos = Object.keys(regs).map(i => ({ nombre: regs[i].nombre || '', etiqueta: regs[i].etiqueta || '', valor: +regs[i].valor || 0, clip: regs[i].clip || '' }));
+}
+
 VIEWS.fakelive = () => {
   const over = location.origin + '/fakelive/overlay.html';
-  return `<h1>🎭 Fake Live TikTok</h1>
-<p class="sub">Un personaje IA para TikTok LIVE que <b>reacciona a los regalos</b> con bailes, agradece por nombre con voz, y muestra una barra de meta y el top de donadores. Es un <b>proyecto aparte</b> (se corre con Python + OBS); aquí lo tienes a la mano.</p>
+  if (!FL) { loadFakelive(); return `<h1>🎭 Fake Live TikTok</h1><p class="sub">Cargando…</p>`; }
+  const m = FL.meta || {}, v = FL.voz || {};
+  const filas = (FL.regalos || []).map((g, i) => `<tr>
+    <td><input class="fl" data-i="${i}" data-k="nombre" value="${esc(g.nombre || '')}" placeholder="Rose"></td>
+    <td><input class="fl" data-i="${i}" data-k="etiqueta" value="${esc(g.etiqueta || '')}" placeholder="🌹 Rosa"></td>
+    <td><input class="fl" data-i="${i}" data-k="valor" type="number" min="0" value="${+g.valor || 0}"></td>
+    <td><input class="fl" data-i="${i}" data-k="clip" value="${esc(g.clip || '')}" placeholder="clips/rosa.mp4"></td>
+    <td><button class="b ghost sm" data-act="flDel" data-i="${i}" title="Quitar">✕</button></td></tr>`).join('');
+  return `<style>.fl-tabla{width:100%;border-collapse:collapse;margin:6px 0}.fl-tabla th{text-align:left;font-size:12px;opacity:.6;padding:2px 4px;font-weight:700}.fl-tabla td{padding:2px 4px;vertical-align:middle}.fl-tabla td:nth-child(3){width:78px}.fl-tabla td:last-child{width:34px}input.fl{width:100%;padding:7px 9px;border:1px solid #d1d5db;border-radius:8px;font:inherit;box-sizing:border-box}</style>
+<h1>🎭 Fake Live TikTok</h1>
+<p class="sub">Personaje IA que reacciona a los regalos del LIVE. Edita aquí los regalos→clip, la meta y la voz; se guarda solo (no toques archivos). <b>El motor</b> (<code>python listener.py</code>) se corre aparte.</p>
+${FL.error ? `<div class="card" style="color:#b91c1c">⚠️ ${esc(FL.error)}</div>` : ''}
 <div class="card">
-  <h3>▶️ Probarlo ahora (modo demo, sin TikTok)</h3>
-  <ol style="line-height:1.9">
-    <li>En una terminal, dentro de la carpeta <code>fake-live-tiktok/</code>:<br><code>pip install -r requirements.txt</code></li>
-    <li>Arranca el motor en modo demo:<br><code>python listener.py --demo</code></li>
-    <li>Abre el overlay y verás regalos inventados reaccionando:</li>
-  </ol>
-  <div class="btns"><a class="b" href="${over}" target="_blank" rel="noopener">▶ Abrir overlay</a></div>
-  <p class="hint">Pon tus videos en <code>fake-live-tiktok/clips/</code> para ver los bailes; sin clips, igual funcionan la meta, el top y los avisos.</p>
+  <div class="row"><label>Usuario de TikTok<input id="fl-user" value="${esc(FL.usuario_tiktok || '')}" placeholder="@tu_cuenta"></label></div>
+  <h3 style="margin-bottom:4px">🎁 Regalos → clip</h3>
+  <table class="fl-tabla"><tr><th>Nombre en TikTok</th><th>Etiqueta</th><th>Valor</th><th>Clip</th><th></th></tr>${filas}</table>
+  <div class="btns"><button class="b ghost sm" data-act="flAdd">+ Agregar regalo</button></div>
+  <p class="hint">«Nombre en TikTok» = el nombre exacto del regalo (Rose, Doughnut, Finger Heart…). «Valor» suma a la meta. «Clip» = el video en la carpeta <code>clips/</code>.</p>
 </div>
 <div class="card">
-  <h3>🔴 Para el LIVE real</h3>
-  <ol style="line-height:1.9">
-    <li>Edita <code>fake-live-tiktok/config.json</code>: tu usuario de TikTok y el mapa <b>regalo → clip</b>.</li>
-    <li>Corre <code>python listener.py</code> (sin <code>--demo</code>).</li>
-    <li>En <b>OBS</b> → fuente <b>Navegador</b>, URL:<br><code>${over}</code><br>Tamaño <b>1080×1920</b> y marca <b>“Control de audio mediante OBS”</b> (para que se oiga la voz).</li>
-    <li>En OBS → Ajustes → Emisión, pon tu <b>clave RTMP de TikTok</b> y dale <b>Iniciar transmisión</b>.</li>
-  </ol>
-  <p class="hint">⚠️ Necesitas una cuenta de TikTok <b>habilitada para LIVE</b> (te da la clave RTMP). TikTok penaliza los lives sin una persona responsable: preséntalo como <b>personaje virtual/VTuber</b>, no como humano real, y <b>nunca</b> uses bots para inflar regalos o vistas.</p>
-</div>`;
+  <h3>🏁 Meta</h3>
+  <div class="row"><label>Objetivo<input id="fl-obj" type="number" min="1" value="${+m.objetivo || 500}"></label><label>Título<input id="fl-tit" value="${esc(m.titulo || 'Meta del día')}"></label></div>
+  <div class="row"><label>Texto del premio<input id="fl-ptxt" value="${esc(m.premio_texto || '')}" placeholder="¡Baile secreto! 🎉"></label><label>Clip del premio<input id="fl-pclip" value="${esc(m.premio_clip || '')}" placeholder="clips/especial.mp4"></label></div>
+  <h3>🗣️ Voz</h3>
+  <div class="row"><label class="chk" style="flex-direction:row;align-items:center;gap:8px"><input id="fl-voz" type="checkbox" ${v.activa !== false ? 'checked' : ''}> Agradecer por nombre con voz</label></div>
+  <div class="row"><label>Frase (usa {nombre} y {regalo})<input id="fl-vtxt" value="${esc(v.plantilla || '¡Gracias {nombre} por {regalo}!')}"></label></div>
+</div>
+<div class="btns"><button class="b big" data-act="flSave">💾 Guardar</button><a class="b ghost" href="${over}" target="_blank" rel="noopener">▶ Abrir overlay (para OBS)</a></div>
+<p class="hint">💡 Si el motor (<code>python listener.py</code>) está corriendo, los cambios se aplican solos en el overlay; si no, al arrancarlo. ⚠️ Necesitas cuenta de TikTok habilitada para LIVE y presentar el personaje como <b>VTuber</b> (no como humano real).</p>`;
 };
 
 VIEWS.hoy = () => {
@@ -1300,6 +1319,9 @@ VIEWS.comentarios = () => {
 };
 
 const ACT = {
+  flAdd: () => { flRecoger(); (FL.regalos = FL.regalos || []).push({ nombre: '', etiqueta: '', valor: 1, clip: '' }); render(); },
+  flDel: el => { flRecoger(); FL.regalos.splice(+el.dataset.i, 1); render(); },
+  flSave: guard(async () => { flRecoger(); await api('/api/fakelive/config', FL); toast('💾 Guardado'); }),
   mdReporte: guard(async () => { await api('/api/mando/reporte', {}); MD = await api('/api/mando'); toast('📨 Reporte generado y enviado a Telegram'); render(); }),
   mdLink: guard(async () => { const url = $('#md-url').value.trim(); if (!url) throw new Error('Pega un link de YouTube'); MD = await api('/api/mando/link', { url, nota: $('#md-nota').value, transcripcion: $('#md-tr').value, auto: $('#md-auto').checked }); MDt = Date.now(); toast('🎬 El agente Creativo lo está analizando…'); render(); }),
   mdArmar: guard(async el => { const c = document.querySelector(`[data-mdcanal="${el.dataset.id}"]`)?.value; MD = await api('/api/mando/link/accion', { id: el.dataset.id, accion: 'armar', canal: c }); toast('🎬 ¡A producir! Lo verás en Videos'); render(); }),

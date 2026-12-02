@@ -1,3 +1,8 @@
+9.86.0 · 🎭 Fake Live — panel para editar sin tocar archivos (Fase 2)
+- En el menú «🎭 Fake Live» ahora hay un panel: editas el usuario de TikTok, la tabla de regalos→clip (agregar/quitar), la meta y la voz, y se guarda con un clic (sin abrir config.json a mano).
+- El motor (listener.py) ahora VIGILA el config: si lo cambias desde el panel mientras está corriendo, el overlay se actualiza SOLO (sin reiniciar).
+- El valor de cada regalo se lee en vivo, y el modo demo toma los regalos nuevos al instante.
+
 9.85.0 · 🎭 «Fake Live» en el menú de ShortForge
 - Nueva entrada «🎭 Fake Live» en el menú lateral: abre la guía paso a paso y el botón para abrir el overlay del proyecto Fake Live TikTok (el personaje IA que reacciona a los regalos del LIVE).
 - ShortForge ahora sirve el overlay en /fakelive/overlay.html, listo para ponerlo como fuente de navegador en OBS. El motor (listener.py) se sigue corriendo aparte con Python.

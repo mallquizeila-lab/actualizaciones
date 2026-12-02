@@ -247,6 +247,42 @@ const STREAMED = Symbol('streamed');
 async function api(u, q, U, r) {
   const P = q.method === 'POST';
   if (u === '/api/state') return publicState();
+  // 🎭 Fake Live: leer/guardar el config.json del proyecto aparte, desde el panel de ShortForge
+  if (u === '/api/fakelive/config') {
+    const FL = path.join(ROOT, 'fake-live-tiktok', 'config.json');
+    const lim = (s, n) => String(s == null ? '' : s).slice(0, n);
+    if (P) {
+      const o = await json(q);
+      const cfg = {
+        _nota: 'Fake Live TikTok · configuracion. Editala desde ShortForge (menu Fake Live) o a mano.',
+        usuario_tiktok: lim(o.usuario_tiktok, 60),
+        puerto_ws: Number(o.puerto_ws) || 8765,
+        idle: lim(o.idle, 200) || 'clips/idle.mp4',
+        regalos: {},
+        meta: {
+          objetivo: Math.max(1, Math.min(1e7, Number(o.meta && o.meta.objetivo) || 500)),
+          titulo: lim(o.meta && o.meta.titulo, 60) || 'Meta del día',
+          premio_texto: lim(o.meta && o.meta.premio_texto, 80),
+          premio_clip: lim(o.meta && o.meta.premio_clip, 200)
+        },
+        voz: {
+          activa: !!(o.voz && o.voz.activa),
+          plantilla: lim(o.voz && o.voz.plantilla, 120) || '¡Gracias {nombre} por {regalo}!'
+        }
+      };
+      for (const g of (Array.isArray(o.regalos) ? o.regalos : []).slice(0, 40)) {
+        const nombre = lim(g && g.nombre, 40).trim();
+        if (!nombre) continue;
+        cfg.regalos[nombre] = { clip: lim(g.clip, 200), valor: Math.max(0, Math.min(1e6, Number(g.valor) || 0)), etiqueta: lim(g.etiqueta, 40) || nombre };
+      }
+      fs.writeFileSync(FL, JSON.stringify(cfg, null, 2));
+      return { ok: 1 };
+    }
+    let cfg = {};
+    try { cfg = JSON.parse(fs.readFileSync(FL, 'utf8')); } catch (e) {}
+    const regalos = Object.keys(cfg.regalos || {}).map(k => ({ nombre: k, clip: (cfg.regalos[k] || {}).clip || '', valor: (cfg.regalos[k] || {}).valor || 0, etiqueta: (cfg.regalos[k] || {}).etiqueta || k }));
+    return { usuario_tiktok: cfg.usuario_tiktok || '', idle: cfg.idle || 'clips/idle.mp4', meta: cfg.meta || {}, voz: cfg.voz || { activa: true, plantilla: '¡Gracias {nombre} por {regalo}!' }, regalos };
+  }
   if (u === '/api/job') { const j = job(U.searchParams.get('id')); if (!j) throw new Error('No encontrado'); return j; }
   if (u === '/api/comments') return comments.list();
   if (u === '/api/bluesky' && P) {

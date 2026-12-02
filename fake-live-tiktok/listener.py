@@ -68,10 +68,10 @@ def ev_regalo(nombre_regalo, usuario, cantidad, valor):
 # --- MODO DEMO: inventa regalos y comentarios para probar el overlay sin TikTok ---
 async def bucle_demo():
     print("[demo] Modo DEMO: inventando regalos cada pocos segundos…")
-    regalos = list(CFG.get("regalos", {}).items())
     nombres = ["toni_99", "nofi_baila", "maru_23", "lu_rez", "jose.ok", "sol_dev", "karo"]
     while True:
         await asyncio.sleep(random.uniform(2.5, 5))
+        regalos = list(CFG.get("regalos", {}).items())  # re-lee por si cambió en el panel
         if not regalos:
             continue
         clave, meta = random.choice(regalos)
@@ -113,7 +113,9 @@ async def correr_tiktok():
         u = getattr(e, "user", None)
         quien = getattr(u, "nickname", None) or getattr(u, "unique_id", None) or "alguien"
         diamantes = getattr(g, "diamond_count", 0) or 0
-        valor = valores.get(nombre, diamantes) * int(cuantos)
+        reg = CFG.get("regalos", {}).get(nombre) or {}
+        base = reg.get("valor")
+        valor = (base if base is not None else diamantes) * int(cuantos)
         print(f"[tiktok] 🎁 {quien} -> {nombre} x{cuantos} ({valor})")
         await emitir(ev_regalo(nombre, quien, cuantos, valor))
 
@@ -131,10 +133,28 @@ async def correr_tiktok():
             await emitir({"tipo": "estado", "texto": "reconectando"})
             await asyncio.sleep(10)
 
+async def vigilar_config():
+    """Si editas config.json (p.ej. desde el panel de ShortForge), recarga y reenvía al overlay en vivo."""
+    global CFG
+    ruta = os.path.join(RAIZ, "config.json")
+    ultimo = os.path.getmtime(ruta) if os.path.exists(ruta) else 0
+    while True:
+        await asyncio.sleep(2)
+        try:
+            m = os.path.getmtime(ruta)
+            if m != ultimo:
+                ultimo = m
+                CFG = cargar_config()
+                await emitir({"tipo": "config", "config": CFG})
+                print("[config] Cambio detectado: recargada y enviada al overlay")
+        except Exception:
+            pass
+
 async def main():
     demo = "--demo" in sys.argv
     async with websockets.serve(registrar, "localhost", PUERTO):
         print(f"[ws] Escuchando overlays en ws://localhost:{PUERTO}")
+        asyncio.create_task(vigilar_config())
         if demo:
             await bucle_demo()
         else:
