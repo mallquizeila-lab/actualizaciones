@@ -1,0 +1,4 @@
+# Fake Live TikTok — dependencias de Python
+# Instala con:  pip install -r requirements.txt
+TikTokLive>=6.1.0
+websockets>=12.0

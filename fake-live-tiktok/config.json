@@ -1,0 +1,21 @@
+{
+  "_nota": "Fake Live TikTok · configuracion. Edita esto sin tocar el codigo.",
+  "usuario_tiktok": "@afrobeat.ia",
+  "puerto_ws": 8765,
+  "idle": "clips/idle.mp4",
+  "regalos": {
+    "Rose":        { "clip": "clips/rosa.mp4",    "valor": 1,  "etiqueta": "🌹 Rosa" },
+    "Doughnut":    { "clip": "clips/dona.mp4",    "valor": 5,  "etiqueta": "🍩 Dona" },
+    "GimmeTheVibe":{ "clip": "clips/galaxia.mp4", "valor": 50, "etiqueta": "🌀 Galaxia" }
+  },
+  "meta": {
+    "objetivo": 500,
+    "titulo": "Meta del día",
+    "premio_texto": "¡Baile secreto! 🎉",
+    "premio_clip": "clips/especial.mp4"
+  },
+  "voz": {
+    "activa": true,
+    "plantilla": "¡Gracias {nombre} por {regalo}!"
+  }
+}

@@ -1,0 +1,10 @@
+Pon aquí tus videos (.mp4 verticales 1080x1920, cortos):
+
+  idle.mp4       -> el personaje "en espera" (se repite siempre)
+  rosa.mp4       -> reacción al regalo Rose
+  dona.mp4       -> reacción al regalo Doughnut
+  galaxia.mp4    -> reacción al regalo Galaxy / GimmeTheVibe
+  especial.mp4   -> premio al llegar a la meta (opcional)
+
+Los nombres y qué regalo dispara cada clip se configuran en ../config.json.
+Puedes crear estos clips con ShortForge (IA de video o render con código) o cualquier editor.
