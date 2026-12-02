@@ -1,3 +1,7 @@
+9.85.0 · 🎭 «Fake Live» en el menú de ShortForge
+- Nueva entrada «🎭 Fake Live» en el menú lateral: abre la guía paso a paso y el botón para abrir el overlay del proyecto Fake Live TikTok (el personaje IA que reacciona a los regalos del LIVE).
+- ShortForge ahora sirve el overlay en /fakelive/overlay.html, listo para ponerlo como fuente de navegador en OBS. El motor (listener.py) se sigue corriendo aparte con Python.
+
 9.84.0 · 🤖 Libretín: descarga en WORD, más directo y te trata de «profe»
 - El botón de descargar del chat ahora genera un archivo de WORD (.doc) que abres directo en Word o Google Docs (antes bajaba una página web). Al lado está «🖨 PDF / Imprimir». El archivo toma su nombre de lo que pediste.
 - Libretín ahora SÍ entrega lo que pides «en Word» o «en PDF»: redacta el contenido completo y te dice que lo bajes con el botón de abajo. Ya NO dice «no puedo generar Word».

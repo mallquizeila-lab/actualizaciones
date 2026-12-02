@@ -641,6 +641,7 @@ http.createServer(async (q, r) => {
         if (serveFile(r, f, f.startsWith(raiz + path.sep) ? raiz : path.join(WD, id, 'assets'))) return; }
     }
     if (u.startsWith('/files/') && /^\/files\/(videos|logos|chars|cache|voces|desarmados|clips)\//.test(u) && serveFile(r, path.join(DATA, u.slice(7)), DATA)) return;
+    if (u.startsWith('/fakelive/') && serveFile(r, path.join(ROOT, 'fake-live-tiktok', ...u.slice(10).split('/').map(decodeURIComponent)), path.join(ROOT, 'fake-live-tiktok'))) return;
     if (serveFile(r, path.join(PUB, u === '/' ? 'index.html' : u), PUB)) return;
     r.writeHead(404); r.end('No encontrado');
   } catch (e) {

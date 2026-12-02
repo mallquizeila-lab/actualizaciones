@@ -97,6 +97,32 @@ function render() {
 // ---------- Vistas ----------
 const VIEWS = {};
 
+VIEWS.fakelive = () => {
+  const over = location.origin + '/fakelive/overlay.html';
+  return `<h1>🎭 Fake Live TikTok</h1>
+<p class="sub">Un personaje IA para TikTok LIVE que <b>reacciona a los regalos</b> con bailes, agradece por nombre con voz, y muestra una barra de meta y el top de donadores. Es un <b>proyecto aparte</b> (se corre con Python + OBS); aquí lo tienes a la mano.</p>
+<div class="card">
+  <h3>▶️ Probarlo ahora (modo demo, sin TikTok)</h3>
+  <ol style="line-height:1.9">
+    <li>En una terminal, dentro de la carpeta <code>fake-live-tiktok/</code>:<br><code>pip install -r requirements.txt</code></li>
+    <li>Arranca el motor en modo demo:<br><code>python listener.py --demo</code></li>
+    <li>Abre el overlay y verás regalos inventados reaccionando:</li>
+  </ol>
+  <div class="btns"><a class="b" href="${over}" target="_blank" rel="noopener">▶ Abrir overlay</a></div>
+  <p class="hint">Pon tus videos en <code>fake-live-tiktok/clips/</code> para ver los bailes; sin clips, igual funcionan la meta, el top y los avisos.</p>
+</div>
+<div class="card">
+  <h3>🔴 Para el LIVE real</h3>
+  <ol style="line-height:1.9">
+    <li>Edita <code>fake-live-tiktok/config.json</code>: tu usuario de TikTok y el mapa <b>regalo → clip</b>.</li>
+    <li>Corre <code>python listener.py</code> (sin <code>--demo</code>).</li>
+    <li>En <b>OBS</b> → fuente <b>Navegador</b>, URL:<br><code>${over}</code><br>Tamaño <b>1080×1920</b> y marca <b>“Control de audio mediante OBS”</b> (para que se oiga la voz).</li>
+    <li>En OBS → Ajustes → Emisión, pon tu <b>clave RTMP de TikTok</b> y dale <b>Iniciar transmisión</b>.</li>
+  </ol>
+  <p class="hint">⚠️ Necesitas una cuenta de TikTok <b>habilitada para LIVE</b> (te da la clave RTMP). TikTok penaliza los lives sin una persona responsable: preséntalo como <b>personaje virtual/VTuber</b>, no como humano real, y <b>nunca</b> uses bots para inflar regalos o vistas.</p>
+</div>`;
+};
+
 VIEWS.hoy = () => {
   const t = today(), J = S.jobs, n = s => J.filter(j => j.status === s).length;
   const anyAI = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'NVIDIA_API_KEY', 'ANTHROPIC_API_KEY'].some(k => S.keys[k]);
