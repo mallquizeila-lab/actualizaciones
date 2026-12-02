@@ -1,3 +1,10 @@
+9.84.0 · 🤖 Libretín: descarga en WORD, más directo y te trata de «profe»
+- El botón de descargar del chat ahora genera un archivo de WORD (.doc) que abres directo en Word o Google Docs (antes bajaba una página web). Al lado está «🖨 PDF / Imprimir». El archivo toma su nombre de lo que pediste.
+- Libretín ahora SÍ entrega lo que pides «en Word» o «en PDF»: redacta el contenido completo y te dice que lo bajes con el botón de abajo. Ya NO dice «no puedo generar Word».
+- Más directo y puntual: si le pides algo (5 problemas, un examen, un plan), lo hace de una vez, sin tantas vueltas ni pedir datos de más (si falta un dato, asume uno razonable y te lo avisa en una línea).
+- Te trata siempre como «profe» o «profesor(a)» con tu nombre.
+- La versión de Libretín en el chat ahora dice 9.84.0 (para confirmar que cargó lo nuevo).
+
 9.83.0 · 🔧 Arreglo importante: la pizarra compartida ahora SÍ se edita desde el celular
 - Se corrigió un problema por el que, al abrir una pizarra compartida en un celular (sobre todo vertical), la barra de herramientas aplastaba el lienzo y quedaba casi sin espacio: la persona veía la pizarra pero no podía dibujar bien, y sus cambios no se reflejaban en la PC.
 - Ahora el lienzo ocupa toda la pantalla disponible (altura calculada con precisión) y en pantallas chicas la barra de herramientas se desliza de lado. La edición en vivo funciona en AMBOS sentidos: lo que dibuja el alumno en su celular se ve en tu PC y viceversa.
