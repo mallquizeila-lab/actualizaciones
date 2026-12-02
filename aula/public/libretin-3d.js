@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.84.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.87.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -69,12 +69,8 @@
       .replace(/[️‍⃣]/gu, '')
       .replace(/\s{2,}/g, ' ').trim();
   }
-  function decir(t, cb) {
-    let done = false; const fin = () => { if (done) return; done = true; cb && cb(); };
-    let txt = ''; try { txt = limpiarVoz(t); } catch (e) {}
-    if (!txt) { fin(); return; }
-    // Respaldo por tiempo: algunos Android NO disparan onend, así que estimamos cuánto dura
-    // (~13 caracteres/seg + 1.5s de margen) y seguimos igual, para que el micrófono se active después.
+  // Voz del NAVEGADOR (respaldo): suena algo robótica pero siempre está.
+  function decirNavegador(txt, fin) {
     const ms = Math.min(22000, Math.max(1800, (txt.length / 13) * 1000 + 1500));
     let tmr = null;
     try {
@@ -82,13 +78,50 @@
       const u = new SpeechSynthesisUtterance(txt);
       const v = elegirVoz();
       u.lang = (v && v.lang) || 'es-PE';
-      u.rate = 0.94; u.pitch = 1.04; u.volume = 1;   // más pausada y cálida, suena más humana
+      u.rate = 0.94; u.pitch = 1.04; u.volume = 1;
       if (v) u.voice = v;
       u.onend = () => { if (tmr) clearTimeout(tmr); fin(); };
       u.onerror = () => { if (tmr) clearTimeout(tmr); fin(); };
-      if (cb) tmr = setTimeout(fin, ms);
+      tmr = setTimeout(fin, ms);
       speechSynthesis.speak(u);
     } catch (e) { if (tmr) clearTimeout(tmr); fin(); }
+  }
+  // Voz NATURAL del servidor (es-PE neuronal). Devuelve el audio (dataURL) o null si no está disponible.
+  let _vozServ = null; // null=desconocido, false=no disponible (deja de intentar)
+  async function vozServidor(txt) {
+    if (_vozServ === false) return null;
+    let tok = ''; try { tok = localStorage.getItem('libretin') || ''; } catch (e) {}
+    if (!tok) return null;
+    try {
+      const r = await fetch('/api/tic/voz', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ texto: txt }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); if (/no est[aá] activ/i.test(j.error || '')) _vozServ = false; return null; }
+      const j = await r.json().catch(() => ({}));
+      if (!j.audio) return null;
+      _vozServ = true; return j.audio;
+    } catch (e) { return null; }
+  }
+  let _audioAct = null;
+  function decir(t, cb) {
+    let done = false; const fin = () => { if (done) return; done = true; cb && cb(); };
+    let txt = ''; try { txt = limpiarVoz(t); } catch (e) {}
+    if (!txt) { fin(); return; }
+    if (_vozServ === false) { decirNavegador(txt, fin); return; }
+    let usado = false;
+    const alNavegador = () => { if (usado) return; usado = true; decirNavegador(txt, fin); };
+    const tmo = setTimeout(alNavegador, 4500); // si el servidor tarda mucho, no hacemos esperar: voz del navegador
+    vozServidor(txt).then(audio => {
+      if (usado) return;
+      clearTimeout(tmo);
+      if (!audio) { alNavegador(); return; }
+      usado = true;
+      try {
+        try { speechSynthesis.cancel(); } catch (e) {}
+        if (_audioAct) { try { _audioAct.pause(); } catch (e) {} }
+        const a = new Audio(audio); _audioAct = a;
+        a.onended = fin; a.onerror = () => decirNavegador(txt, fin);
+        a.play().catch(() => decirNavegador(txt, fin));
+      } catch (e) { decirNavegador(txt, fin); }
+    }).catch(() => { clearTimeout(tmo); alNavegador(); });
   }
   // Android solo deja sonar la voz si se "desbloquea" dentro del toque del usuario.
   // Llamar a esto en el onclick (síncrono) hace que luego la voz funcione aunque hable tras una espera.

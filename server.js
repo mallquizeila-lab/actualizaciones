@@ -337,6 +337,18 @@ async function api(u, q, U, r) {
     // (reasoning bajo) y corta a los 12 s: solo para el chat corto, nunca para láminas/exámenes largos.
     const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido }); return { text: r.text || '' };
   }
+  // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal es-PE (Camila/Alex), nada de voz robot.
+  if (u === '/api/libretin-voz' && P) {
+    const ipq = String(q.socket.remoteAddress || ''); if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ipq) || !E.LIBRETIN_IA_TOKEN || q.headers['x-sf-token'] !== E.LIBRETIN_IA_TOKEN) throw new Error('No autorizado');
+    const o = await json(q);
+    const texto = String(o.text || o.texto || '').replace(/\s+/g, ' ').slice(0, 800).trim();
+    if (!texto) throw new Error('Sin texto');
+    const voz = o.voz === 'M' ? 'es-PE-AlexNeural' : 'es-PE-CamilaNeural';
+    const url = await tts.preview({ voice: voz, rate: 0, pitch: 0 }, texto); // '/files/cache/voz-xxx.mp3'
+    const f = path.join(DATA, url.replace(/^\/files\//, ''));
+    if (!fs.existsSync(f)) throw new Error('No se generó la voz');
+    return { audio: 'data:audio/mpeg;base64,' + fs.readFileSync(f).toString('base64') };
+  }
   // Traducciones para la página viral (la pide la propia página desde esta PC, con la clave local)
   if (u === '/api/traducir' && P) {
     const tok = require('crypto').createHash('sha256').update('sf-local:' + (E.VIRAL_PASSWORD || '')).digest('hex');

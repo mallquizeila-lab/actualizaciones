@@ -394,7 +394,19 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), estilo: limpio(d.estilo, 160) || (estilo || 'pop alegre, educativo'), letra: String(d.letra || '').slice(0, 4000) };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op'];
+  // 🗣️ Voz natural de Libretín: pide a ShortForge el audio (es-PE neuronal) del texto. Si falla, el front usa la voz del navegador.
+  API['POST /api/tic/voz'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    const texto = limpio(b.texto, 800);
+    if (!texto) throw 'Sin texto';
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw 'La voz natural no está activada';
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-voz', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ text: texto, voz: b.voz === 'M' ? 'M' : 'F' }), signal: AbortSignal.timeout(30000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error || !j.audio) throw new Error(j.error || 'No se pudo generar la voz');
+    return { audio: j.audio };
+  };
+
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

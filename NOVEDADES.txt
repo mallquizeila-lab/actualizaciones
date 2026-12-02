@@ -1,3 +1,9 @@
+9.87.0 · 🗣️ Libretín con voz natural (es-PE) y respuestas más rápidas
+- Libretín ahora habla con una VOZ NEURONAL natural (Camila, de Perú) generada en el servidor, en vez de la voz robótica del navegador. Aplica al chat flotante y a la llamada «Hablar con Libretín» (y por lo tanto también a «Mi asistente»). Si por algo no está disponible, usa la del navegador para no quedarse mudo.
+- Más rápido: el chat ahora usa el modelo Gemini más veloz (Flash-Lite) cuando responde.
+- La voz natural usa las «Voces de Microsoft Edge» (las mismas de los videos); si no están instaladas en el VPS, cae a la voz del navegador. La velocidad máxima necesita tu clave de Gemini puesta en el Centro de IA.
+- La versión de Libretín en el chat ahora dice 9.87.0.
+
 9.86.0 · 🎭 Fake Live — panel para editar sin tocar archivos (Fase 2)
 - En el menú «🎭 Fake Live» ahora hay un panel: editas el usuario de TikTok, la tabla de regalos→clip (agregar/quitar), la meta y la voz, y se guarda con un clic (sin abrir config.json a mano).
 - El motor (listener.py) ahora VIGILA el config: si lo cambias desde el panel mientras está corriendo, el overlay se actualiza SOLO (sin reiniciar).
