@@ -392,6 +392,10 @@ for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, E });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 
+// 🎓 Academia ProfeTok: aula virtual (cursos, clases en vivo que quedan grabadas y videos) para estudiar desde casa (ver academia.js)
+const academiaM = require('./academia').crear({ db, q, q1, run, limpio, hoy, membresia, alumnosVisibles, aulaDe, esStaff, avisar: (...a) => avisar(...a) });
+for (const [k, f] of Object.entries(academiaM.API)) API[k] = f;
+
 // solo lectura cuando la membresía venció (los datos nunca se borran)
 const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
 
