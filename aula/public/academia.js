@@ -28,17 +28,22 @@
     let d; try { d = await api('academia/mis-cursos'); } catch (e) { cont.innerHTML = `<div class="card vacio">${h(e.message)}</div>`; return; }
     if (!cont.isConnected) return;
     if (!d.activa) { cont.innerHTML = `<div class="card vacio"><img src="/libretin.svg" alt="" style="width:110px"><br><b>La Academia ProfeTok está por abrirse</b><br><span class="muted">Pronto podrás ver aquí las clases en vivo y grabadas de los maestros.</span></div>`; return; }
-    const mg = d.miGrado, cursos = d.cursos || [];
-    const mios = mg ? cursos.filter(c => c.nivel === mg.nivel && String(c.grado) === String(mg.grado)) : [];
-    const otros = cursos.filter(c => !mios.includes(c));
+    const cursos = d.cursos || [];
+    // los grados de la familia (un hijo, o varios en grados distintos). El backend ya solo trae estos grados.
+    let grados = (d.misGrados && d.misGrados.length) ? d.misGrados.slice()
+      : (d.miGrado ? [{ nivel: d.miGrado.nivel, grado: +d.miGrado.grado, nombre: `${d.miGrado.grado}° ${d.miGrado.nivel === 'primaria' ? 'Primaria' : 'Secundaria'}` }] : []);
+    const delGrado = g => cursos.filter(c => c.nivel === g.nivel && String(c.grado) === String(g.grado));
+    const generales = cursos.filter(c => !c.nivel);   // material sin grado = para todos
+    const multi = grados.length > 1;
     const tarjeta = c => `<a class="card aca-curso" href="#/academia/curso/${c.id}" style="text-decoration:none;color:inherit">
       <div class="aca-port" style="${c.portada ? `background-image:url('${h(c.portada)}')` : ''}">${c.portada ? '' : (c.area ? h(c.area[0]) : '🎓')}${c.enVivo ? '<span class="aca-vivo abs">🔴 EN VIVO</span>' : ''}</div>
       <div class="aca-cmeta"><b>${h(c.nombre)}</b><small class="muted">${c.gradoNom ? h(c.gradoNom) + ' · ' : ''}${h(c.area || '')}${c.docente ? ' · ' + h(c.docente) : ''}</small>
       <div class="fila entre" style="margin-top:4px"><span class="chip">${c.nClases} clase${c.nClases === 1 ? '' : 's'}</span>${c.vistas ? `<span class="small muted">✅ ${c.vistas} vista${c.vistas === 1 ? '' : 's'}</span>` : ''}</div></div></a>`;
+    const bloque = g => { const ms = delGrado(g); return `${multi ? `<h3 style="margin-top:16px">👦 ${h(g.nombre)}</h3>` : `<p class="muted" style="margin:6px 0 10px">Clases para tu grado: <b>${h(g.nombre)}</b></p>`}
+      ${ms.length ? `<div class="grid g3">${ms.map(tarjeta).join('')}</div>` : `<div class="card vacio">Aún no hay clases para ${h(g.nombre)}. ¡Vuelve pronto!</div>`}`; };
     cont.innerHTML = `<div class="fila entre" style="align-items:center"><h2 style="margin:0">🎓 Academia</h2>${esStaff() ? '<a class="btn sec sm" href="#/academia/gestion">⚙️ Gestionar</a>' : ''}</div>
-      ${mg ? `<p class="muted" style="margin:6px 0 10px">Clases para tu grado: <b>${h(mg.grado)}° ${mg.nivel === 'primaria' ? 'Primaria' : 'Secundaria'}</b></p>` : ''}
-      ${mios.length ? `<div class="grid g3">${mios.map(tarjeta).join('')}</div>` : `<div class="card vacio">Aún no hay clases para tu grado. ¡Vuelve pronto!</div>`}
-      ${otros.length ? `<h3 style="margin-top:18px">Otros cursos</h3><div class="grid g3">${otros.map(tarjeta).join('')}</div>` : ''}`;
+      ${grados.length ? grados.map(bloque).join('') : '<div class="card vacio">Tu hijo(a) aún no está asignado a un aula con grado. Pídele a su docente que lo registre para ver sus clases.</div>'}
+      ${generales.length ? `<h3 style="margin-top:18px">📚 Para todos los grados</h3><div class="grid g3">${generales.map(tarjeta).join('')}</div>` : ''}`;
   }
 
   async function vistaCurso(id) {

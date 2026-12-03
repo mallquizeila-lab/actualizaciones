@@ -21,8 +21,22 @@ function crear({ db, q, q1, run, limpio, hoy, membresia, alumnosVisibles, aulaDe
   const nivelNom = n => n === 'primaria' ? 'Primaria' : n === 'secundaria' ? 'Secundaria' : '';
   const gradoVal = (nivel, grado) => { const g = Math.floor(+grado); if (!NIVELES[nivel] || !(g >= 1 && g <= NIVELES[nivel])) return { nivel: '', grado: 0 }; return { nivel, grado: g }; };
   const GRADOS = Object.entries(NIVELES).flatMap(([n, max]) => Array.from({ length: max }, (_, i) => ({ nivel: n, grado: i + 1, nombre: `${i + 1}° ${nivelNom(n)}` })));
-  // grado del alumno (lo toma de su aula): así ve lo de SU grado
-  const miGrado = u => { const al = alumnoFoco(u); if (!al) return null; const a = q1('select nivel, grado from aulas x join alumnos a on a.aula_id=x.id where a.id=?', al); if (!a) return null; const niv = /sec/i.test(a.nivel || '') ? 'secundaria' : /prim/i.test(a.nivel || '') ? 'primaria' : ''; const g = parseInt(String(a.grado || '').replace(/\D/g, ''), 10); return gradoVal(niv, g); };
+  // normaliza el nivel/grado que viene del aula (texto libre) al estándar peruano
+  const normGrado = (rn, rg) => { const niv = /sec/i.test(rn || '') ? 'secundaria' : /prim/i.test(rn || '') ? 'primaria' : ''; const g = parseInt(String(rg || '').replace(/\D/g, ''), 10); return gradoVal(niv, g); };
+  const gradoKey = (nivel, grado) => { const g = parseInt(grado, 10) || 0; return nivel && g ? nivel + '-' + g : ''; };
+  const gradoNom = (nivel, grado) => (nivel && grado ? `${parseInt(grado, 10) || ''}° ${nivelNom(nivel)}` : '');
+  // grado del alumno con el que se guarda el progreso (el primer hijo); así ve lo de SU grado
+  const miGrado = u => { const al = alumnoFoco(u); if (!al) return null; const a = q1('select nivel, grado from aulas x join alumnos a on a.aula_id=x.id where a.id=?', al); if (!a) return null; const g = normGrado(a.nivel, a.grado); return g.nivel ? g : null; };
+  // TODOS los grados de la familia (un padre puede tener hijos en grados distintos; cada hijo abre SU grado)
+  const misGrados = u => {
+    if (u.rol === 'dueno' || esStaff(u)) return null;                           // staff/dueño: ven todos los grados
+    const als = [...alumnosVisibles(u)]; if (!als.length) return new Set();
+    const rows = q(`select distinct x.nivel, x.grado from aulas x join alumnos a on a.aula_id=x.id where a.id in (${als.map(() => '?').join(',')})`, ...als);
+    const S = new Set(); for (const r of rows) { const g = normGrado(r.nivel, r.grado); const k = gradoKey(g.nivel, g.grado); if (k) S.add(k); } return S;
+  };
+  const misGradosLista = u => { const S = misGrados(u); if (!S) return []; return [...S].map(k => { const [nivel, grado] = k.split('-'); return { nivel, grado: +grado, nombre: gradoNom(nivel, grado) }; }).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.grado - b.grado); };
+  // ¿el curso es del grado de algún hijo de la familia? (cursos sin grado = material general, visible a todos)
+  const gradoOk = (u, c) => { const S = misGrados(u); if (S === null) return true; const k = gradoKey(c.nivel, c.grado); return !k || S.has(k); };
 
   const PROVEEDORES = ['youtube', 'vimeo', 'mp4', 'pdf', 'enlace'];
   const TIPOS = ['video', 'vivo', 'material'];
@@ -41,10 +55,10 @@ function crear({ db, q, q1, run, limpio, hoy, membresia, alumnosVisibles, aulaDe
   function puedeVer(u, c) {
     if (u.rol === 'dueno') return true;
     const aulas = misAulasIds(u);
-    if (c.colegio_id == null) return esStaff(u) || activa(u);                 // curso global de la Academia ProfeTok
-    if (c.colegio_id !== u.colegio_id) return false;                          // de otro colegio: no
-    if (c.aula_id == null) return esStaff(u) || activa(u);                    // curso de todo el colegio
-    return (aulas && aulas.has(c.aula_id)) && (esStaff(u) || activa(u));      // curso de un aula puntual
+    if (c.colegio_id == null) return (esStaff(u) || activa(u)) && gradoOk(u, c);   // curso global de la Academia ProfeTok: solo el grado del hijo
+    if (c.colegio_id !== u.colegio_id) return false;                               // de otro colegio: no
+    if (c.aula_id == null) return (esStaff(u) || activa(u)) && gradoOk(u, c);      // curso de todo el colegio: solo el grado del hijo
+    return (aulas && aulas.has(c.aula_id)) && (esStaff(u) || activa(u));           // curso de un aula puntual (el aula ya implica el grado)
   }
   // ¿puede EDITAR el curso? (global solo el dueño; de colegio el director/dueño; de aula quien tenga el aula)
   function puedeEditar(u, c) {
@@ -66,7 +80,7 @@ function crear({ db, q, q1, run, limpio, hoy, membresia, alumnosVisibles, aulaDe
     cs = cs.filter(c => puedeVer(u, c));
     const alId = alumnoFoco(u);
     return {
-      activa: activa(u), miGrado: miGrado(u), grados: GRADOS,
+      activa: activa(u), miGrado: miGrado(u), misGrados: misGradosLista(u), grados: GRADOS,
       cursos: cs.map(c => {
         const nClases = q1('select count(*) n from aca_clases cl join aca_cursos cu on cu.id=cl.curso_id where cl.curso_id=? and cl.estado!=\'oculta\'', c.id).n;
         const vistas = alId ? q1('select count(*) n from aca_visto v join aca_clases cl on cl.id=v.clase_id where cl.curso_id=? and v.alumno_id=? and v.completado=1', c.id, alId).n : 0;
