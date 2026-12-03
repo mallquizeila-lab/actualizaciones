@@ -14,6 +14,7 @@
     { n: 'GeoGebra', ic: '📐', tag: 'En línea', k: 'en', url: 'https://www.geogebra.org/', d: 'Matemática y geometría interactiva: gráficas, figuras, funciones. Para primaria y secundaria.' },
     { n: 'PhET', ic: '🔬', tag: 'En línea', k: 'en', url: 'https://phet.colorado.edu/es/', d: 'Simulaciones de ciencia y matemática de la Universidad de Colorado. Experimentos virtuales.' },
     { n: 'Excalidraw', ic: '✏️', tag: 'En línea', k: 'en', url: 'https://excalidraw.com/', d: 'Pizarra de diagramas y esquemas a mano alzada. Rápida y limpia para explicar ideas.' },
+    { n: 'ProfeTok Diseña', ic: '🖌️', tag: 'En línea', k: 'en', url: 'https://penpot.app/', d: 'Diseño gráfico y prototipos colaborativos (como Figma): presentaciones, infografías y componentes. Crea tu cuenta gratis e inicia sesión; comparte diseños con otros docentes. (Con Penpot, libre).' },
     { n: 'GCompris', ic: '🧩', tag: 'Instalar', k: 'in', url: 'https://gcompris.net/index-es.html', d: 'Más de 100 juegos educativos para niños de 2 a 10 años: letras, números, lógica, ciencia.' },
     { n: 'GIMP', ic: '🖼️', tag: 'Instalar', k: 'in', url: 'https://www.gimp.org/', d: 'Editor de imágenes gratuito (alternativa a Photoshop) para material y fotos del aula.' },
     { n: 'Inkscape', ic: '🎨', tag: 'Instalar', k: 'in', url: 'https://inkscape.org/es/', d: 'Diseño de gráficos vectoriales: carteles, íconos y fichas nítidas para imprimir.' },

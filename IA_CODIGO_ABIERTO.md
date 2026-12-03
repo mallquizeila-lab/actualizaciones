@@ -70,6 +70,7 @@ Son para el aula, no para producir videos. Las **enlazamos** desde ProfeTok (Her
 | [GeoGebra](https://www.geogebra.org/) | — | ⚠️ gratis (núcleo no libre) | Matemática y geometría interactiva (gráficas, funciones, figuras) | 🌐 En el navegador | 🔵 enlazado en Herramientas TIC |
 | [PhET](https://phet.colorado.edu/es/) | — | ⚠️ gratis (GPL/CC por sim.) | Simulaciones de ciencia y matemática (U. de Colorado) | 🌐 En el navegador | 🔵 enlazado en Herramientas TIC |
 | [Excalidraw](https://github.com/excalidraw/excalidraw) | 90k | ✅ MIT | Pizarra de diagramas a mano alzada | 🌐 En el navegador | 🔵 enlazado (idea: su motor MIT se podría integrar más adelante) |
+| [Penpot](https://github.com/penpot/penpot) | 38k | ⚠️ MPL-2.0 | Diseño gráfico y prototipos colaborativos (como Figma): presentaciones, infografías, componentes | 🌐 En el navegador (cada docente crea su cuenta en penpot.app) · también se puede montar en servidor propio | 🔵 enlazado en Herramientas TIC como **«ProfeTok Diseña»** (pedido del socio). Más adelante se podría autohospedar con login propio |
 | [GCompris](https://gcompris.net/index-es.html) | — | ⚠️ GPL-3.0 | +100 juegos educativos para niños 2–10 años | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
 | [GIMP](https://www.gimp.org/) | — | ⚠️ GPL-3.0 | Editor de imágenes (alternativa a Photoshop) | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
 | [Inkscape](https://inkscape.org/es/) | — | ⚠️ GPL-3.0 | Gráficos vectoriales (carteles, íconos, fichas) | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
