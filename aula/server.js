@@ -396,6 +396,10 @@ for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 const academiaM = require('./academia').crear({ db, q, q1, run, limpio, hoy, membresia, alumnosVisibles, aulaDe, esStaff, avisar: (...a) => avisar(...a) });
 for (const [k, f] of Object.entries(academiaM.API)) API[k] = f;
 
+// 🗓️ Horarios (docente/director): cuadro por aula y docente, horas pedagógicas, reemplazos, calendario y cruces (ver horarios.js)
+const horariosM = require('./horarios').crear({ db, q, q1, run, limpio, hoy, aulaDe, esStaff });
+for (const [k, f] of Object.entries(horariosM.API)) API[k] = f;
+
 // solo lectura cuando la membresía venció (los datos nunca se borran)
 const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
 
