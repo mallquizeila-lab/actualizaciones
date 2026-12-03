@@ -61,6 +61,21 @@ Lo vamos llenando con cada video, enlace o herramienta que manda el socio. Datos
 |---|---|---|---|---|
 | [NVIDIA/SkillSpector](https://github.com/NVIDIA/SkillSpector) | 28k | ✅ Apache-2.0 | Revisa skills y plugins antes de instalarlos | 🟢 lo usamos |
 
+## 🎓 Herramientas para enseñar (código abierto / gratuitas)
+
+Son para el aula, no para producir videos. Las **enlazamos** desde ProfeTok (Herramientas TIC → «Programas libres para tus clases»): abren su sitio oficial en otra pestaña. **No instalamos su código**, así que la licencia no nos ata; igual, nada se instala en el servidor sin SkillSpector. Regla de privacidad: no meter datos sensibles de alumnos en sitios de terceros (Ley 29733).
+
+| Herramienta | ⭐ | Licencia | Qué hace | Cómo se usa | Estado |
+|---|---|---|---|---|---|
+| [GeoGebra](https://www.geogebra.org/) | — | ⚠️ gratis (núcleo no libre) | Matemática y geometría interactiva (gráficas, funciones, figuras) | 🌐 En el navegador | 🔵 enlazado en Herramientas TIC |
+| [PhET](https://phet.colorado.edu/es/) | — | ⚠️ gratis (GPL/CC por sim.) | Simulaciones de ciencia y matemática (U. de Colorado) | 🌐 En el navegador | 🔵 enlazado en Herramientas TIC |
+| [Excalidraw](https://github.com/excalidraw/excalidraw) | 90k | ✅ MIT | Pizarra de diagramas a mano alzada | 🌐 En el navegador | 🔵 enlazado (idea: su motor MIT se podría integrar más adelante) |
+| [GCompris](https://gcompris.net/index-es.html) | — | ⚠️ GPL-3.0 | +100 juegos educativos para niños 2–10 años | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
+| [GIMP](https://www.gimp.org/) | — | ⚠️ GPL-3.0 | Editor de imágenes (alternativa a Photoshop) | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
+| [Inkscape](https://inkscape.org/es/) | — | ⚠️ GPL-3.0 | Gráficos vectoriales (carteles, íconos, fichas) | 💽 Se instala en la PC | 🔵 enlazado en Herramientas TIC |
+| [Etherpad](https://github.com/ether/etherpad-lite) | 17k | ✅ Apache-2.0 | Documento colaborativo en tiempo real (tipo Google Docs) | 🏫 Lo monta el colegio (servidor propio) | ⚪ enlazado; evaluar hosting con SkillSpector antes de instalar |
+| [Xerte](https://xerte.org.uk/) | — | ⚠️ GPL | Crea material interactivo accesible (lecciones, cuestionarios) | 🏫 Lo instala el colegio | ⚪ enlazado; solo si el colegio lo pide |
+
 ## 💡 Ideas sacadas de los videos que mandó el socio
 
 - ✅ **Revisión automática tras cada render** (negros, congelados, audio) — de OpenMontage. **Hecho en 9.53.0** (`lib/revisarvideo.js`, código propio).

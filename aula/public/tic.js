@@ -7,6 +7,20 @@
   'use strict';
   let CTX = null;
 
+  // 🌐 Programas libres (código abierto o gratuitos) para el aula. Son ENLACES a sus sitios oficiales:
+  //    no instalamos su código (así cumplimos la regla: nada se instala sin SkillSpector).
+  //    tag: 'en' = se usa en el navegador · 'in' = se instala en la PC · 'av' = avanzado (lo monta el colegio).
+  const LIBRES = [
+    { n: 'GeoGebra', ic: '📐', tag: 'En línea', k: 'en', url: 'https://www.geogebra.org/', d: 'Matemática y geometría interactiva: gráficas, figuras, funciones. Para primaria y secundaria.' },
+    { n: 'PhET', ic: '🔬', tag: 'En línea', k: 'en', url: 'https://phet.colorado.edu/es/', d: 'Simulaciones de ciencia y matemática de la Universidad de Colorado. Experimentos virtuales.' },
+    { n: 'Excalidraw', ic: '✏️', tag: 'En línea', k: 'en', url: 'https://excalidraw.com/', d: 'Pizarra de diagramas y esquemas a mano alzada. Rápida y limpia para explicar ideas.' },
+    { n: 'GCompris', ic: '🧩', tag: 'Instalar', k: 'in', url: 'https://gcompris.net/index-es.html', d: 'Más de 100 juegos educativos para niños de 2 a 10 años: letras, números, lógica, ciencia.' },
+    { n: 'GIMP', ic: '🖼️', tag: 'Instalar', k: 'in', url: 'https://www.gimp.org/', d: 'Editor de imágenes gratuito (alternativa a Photoshop) para material y fotos del aula.' },
+    { n: 'Inkscape', ic: '🎨', tag: 'Instalar', k: 'in', url: 'https://inkscape.org/es/', d: 'Diseño de gráficos vectoriales: carteles, íconos y fichas nítidas para imprimir.' },
+    { n: 'Etherpad', ic: '📝', tag: 'Avanzado', k: 'av', url: 'https://etherpad.org/', d: 'Documento colaborativo en tiempo real (como Google Docs). Lo puede montar el colegio.' },
+    { n: 'Xerte', ic: '📚', tag: 'Avanzado', k: 'av', url: 'https://xerte.org.uk/', d: 'Crea material interactivo (lecciones, cuestionarios) accesible. Lo instala el colegio.' },
+  ];
+
   // ---------- utilidades ----------
   const el = (t, p = {}, h = '') => { const e = document.createElement(t); Object.assign(e, p); if (h) e.innerHTML = h; return e; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -67,6 +81,10 @@
 .tic-card .ic{font-size:40px}
 .tic-card b{font-size:17px}
 .tic-card small{color:#64748b}
+.tic-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:4px}
+.tic-tag.en{background:#dcfce7;color:#15803d}
+.tic-tag.in{background:#dbeafe;color:#1d4ed8}
+.tic-tag.av{background:#fef3c7;color:#b45309}
 .tic-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:8px}
 .tic-mini{border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;background:#fff;cursor:pointer;transition:.15s}
 .tic-mini:hover{border-color:#7dd3fc;transform:translateY(-2px)}
@@ -144,9 +162,15 @@
         <div class="tic-card" data-aula="semaforo"><div class="ic">🔇</div><b>Semáforo del ruido</b><small>Mide el volumen del aula con el micrófono.</small></div>
         <div class="tic-card" data-puntero><div class="ic">🖊️</div><b>Puntero · Anotar pantalla</b><small>Dibuja sobre la pantalla: lápiz, flechas, figuras y texto. Ideal para explicar o proyectar.</small></div>
       </div>
+      <h3 style="margin-top:18px">🌐 Programas libres para tus clases</h3>
+      <p class="muted" style="margin-top:-6px">Herramientas de código abierto, <b>gratis</b>. Se abren en una pestaña nueva. <b>No pongas datos sensibles de tus alumnos</b> en sitios de fuera.</p>
+      <div class="tic-cards">
+        ${LIBRES.map(t => `<div class="tic-card" data-ext="${t.url}"><div class="ic">${t.ic}</div><b>${t.n} <span class="tic-tag ${t.k}">${t.tag}</span></b><small>${t.d}</small></div>`).join('')}
+      </div>
       <h3 style="margin-top:18px">🗂️ Mis trabajos</h3>
       <div id="ticList" class="tic-list"><div class="muted small">Cargando…</div></div>
     </div>`;
+    M.querySelectorAll('[data-ext]').forEach(c => c.onclick = () => window.open(c.dataset.ext, '_blank', 'noopener'));
     M.querySelectorAll('[data-abrir]').forEach(c => c.onclick = () => abrirEditor(c.dataset.abrir));
     M.querySelector('[data-asis]').onclick = () => { if (window.LIBRETIN && window.LIBRETIN.chat) window.LIBRETIN.chat({ api: CTX.api, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else abrirEditor('pizarra', null, true); };
     M.querySelectorAll('[data-aula]').forEach(c => c.onclick = () => { const f = window.HAULA && window.HAULA[c.dataset.aula]; if (f) f({ api: CTX.api }); else toast('Cargando…'); });
