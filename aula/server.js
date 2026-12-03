@@ -400,6 +400,10 @@ for (const [k, f] of Object.entries(academiaM.API)) API[k] = f;
 const horariosM = require('./horarios').crear({ db, q, q1, run, limpio, hoy, aulaDe, esStaff });
 for (const [k, f] of Object.entries(horariosM.API)) API[k] = f;
 
+// 📊 Tablero del director: rankings del colegio + resumen ejecutivo de Libretín (reutiliza equipo(); nada va a la IA — ver tablero.js)
+const tableroM = require('./tablero').crear({ q, q1, hoy, riesgo, aNum, letraDe, equipo: directorM.equipo });
+for (const [k, f] of Object.entries(tableroM.API)) API[k] = f;
+
 // solo lectura cuando la membresía venció (los datos nunca se borran)
 const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
 

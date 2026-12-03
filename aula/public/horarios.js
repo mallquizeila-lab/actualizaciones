@@ -4,6 +4,8 @@
 (() => {
   let CTX, cont, BASE, vista = 'aula', selId = 0, tab = 'cuadro';
   const h = s => CTX.esc(s == null ? '' : s);
+  const TIT = /^(prof\.?|profe|profesor|profesora|miss|teacher|sr\.?|sra\.?|srta\.?|lic\.?|mg\.?|dr\.?|dra\.?)$/i;
+  const primN = s => { const ps = String(s || '').trim().split(/\s+/).filter(Boolean); const i = ps.length > 1 && TIT.test(ps[0]) ? 1 : 0; return ps[i] || ps[0] || ''; };
   const api = (...a) => CTX.api(...a);
   const toast = m => CTX.toast(m);
   const esDir = () => BASE && BASE.esDir;
@@ -69,7 +71,7 @@
     const P = d.periodos, dias = d.dias;
     const titulo = vista === 'aula' ? `Aula: ${h(d.aula.nombre)}` : `Docente: ${h(d.docente.nombre)}`;
     const cel = (dia, p) => { if (p.recreo) return `<td class="recreo">·</td>`; const c = d.celda[dia + '-' + p.id]; const choca = c && Object.values(d.celda).filter(x => x.dia === dia && x.periodo_id === p.id).length > 1;
-      const txt = c ? `<b>${h(c.curso || c.aula || 'Clase')}</b><small>${vista === 'aula' ? h((c.docente || '').split(' ')[0]) : h(c.aula || '')}</small>` : '<span>+</span>';
+      const txt = c ? `<b>${h(c.curso || c.aula || 'Clase')}</b><small>${vista === 'aula' ? h(primN(c.docente)) : h(c.aula || '')}</small>` : '<span>+</span>';
       return `<td class="${choca ? 'choca' : ''}"><div class="hor-cel ${c ? '' : 'vacia'}" ${esDir() ? `data-dia="${dia}" data-per="${p.id}" data-cl="${c ? c.id : ''}"` : ''}>${txt}</div></td>`; };
     B.innerHTML = `${selector}<div class="fila entre" style="align-items:center;margin-bottom:6px"><b>${titulo}</b><span class="hor-chip" style="background:#0284c7">${d.horas.horas} h · ${d.horas.bloques} bloques</span></div>
       <div class="hor-wrap"><table class="hor"><thead><tr><th class="hhora">Hora</th>${dias.map(x => `<th>${h(x.nom.slice(0, 3))}</th>`).join('')}</tr></thead>
