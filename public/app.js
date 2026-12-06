@@ -1045,7 +1045,9 @@ function drawChannel() {
     <b>🎬 Modo entretenimiento viral</b> <span class="hint">(solo gasta tu saldo de narración ElevenLabs)</span>
     <p class="hint" style="margin:4px 0 8px">Un clic deja el canal listo: nicho, longitud viral, la voz ElevenLabs que elijo por ti, <b>3 videos al día en automático (7:00, 13:00 y 19:00, hora de Perú)</b> y autopublicación en YouTube, Facebook e Instagram.${S.keys && S.keys.ELEVENLABS_API_KEY ? '' : ' <b style="color:#b45309">Falta tu clave de ElevenLabs (Ajustes → claves): por ahora usará una voz gratis parecida.</b>'}</p>
     <div class="quick">${[['historias', '😱 Historias y relatos'], ['datos', '🤯 Datos curiosos'], ['top', '🏆 Top y rankings'], ['motivacion', '🔥 Motivación']].map(([k, l]) => `<button class="b ${e.entretenimiento === k ? '' : 'ghost'} sm" data-act="entret" data-k="${k}">${l}</button>`).join('')}</div>
-    ${e.entretenimiento ? `<p class="hint" style="margin:6px 0 0">Activo: <b>${esc({ historias: 'Historias y relatos', datos: 'Datos curiosos', top: 'Top y rankings', motivacion: 'Motivación' }[e.entretenimiento] || e.entretenimiento)}</b>. Puedes ajustar el nicho y la voz abajo.</p>` : ''}
+    ${e.entretenimiento ? `<p class="hint" style="margin:6px 0 0">Activo: <b>${esc({ historias: 'Historias y relatos', datos: 'Datos curiosos', top: 'Top y rankings', motivacion: 'Motivación' }[e.entretenimiento] || e.entretenimiento)}</b>. Puedes ajustar el nicho y la voz abajo.</p>
+    <div class="quick" style="margin-top:8px"><button class="b ${e.style === 'personaje' ? '' : 'ghost'} sm" data-act="entretChar" data-on="${e.style === 'personaje' ? '0' : '1'}">🎭 ${e.style === 'personaje' ? 'Con personaje narrador ✓' : 'Agregar personaje narrador'}</button></div>
+    ${e.style === 'personaje' ? `<p class="hint" style="margin:6px 0 0">El personaje cuenta la historia dentro de cada escena (como el video de ejemplo). Baja a <b>Personajes</b> y pulsa <b>✨ Crear con IA</b> una vez para generar su carita${S.cf && S.cf.ready ? '' : ' (necesita tus claves de Cloudflare en Ajustes)'}.</p>` : ''}` : ''}
   </div>
   <label>Nicho<input id="e-niche" value="${esc(e.niche)}" placeholder="Ej: Finanzas personales y ahorro"></label>
   <div class="row"><label>Estilo de video<select id="e-style"><option value="fotos" ${e.style !== 'personaje' ? 'selected' : ''}>Fotos + narración</option><option value="personaje" ${e.style === 'personaje' ? 'selected' : ''}>Personajes que hablan (frutas, etc.)</option></select></label>
@@ -1165,7 +1167,7 @@ function aplicarEntret(e, k) {
   e.niche = CFG.niche;
   e.tone = CFG.tone;
   e.length = 'viral';
-  e.style = 'fotos';
+  if (e.style === 'personaje') e.look = e.look || 'escena'; else e.style = 'fotos';
   e.images = e.images || 'mixto';
   e.voicePreset = CFG.vpreset;
   // Voz premium ElevenLabs solo si hay clave; si no, se deja la que tenga (caerá a una gratis parecida).
@@ -1179,6 +1181,17 @@ function aplicarEntret(e, k) {
     youtube: '07:00', youtube2: '13:00', youtube3: '19:00',
     tiktok: '07:00', tiktok2: '13:00', tiktok3: '19:00',
     facebook: '07:00', facebook2: '13:00', facebook3: '19:00',
+  });
+}
+// 🎭 Activa/desactiva el personaje que CUENTA la historia dentro de cada escena (estilo videos virales).
+function aplicarEntretChar(e, on) {
+  if (!on) { e.style = 'fotos'; return; }
+  e.style = 'personaje';
+  e.look = e.look || 'escena';
+  e.characters = e.characters || [];
+  if (!e.characters.length) e.characters.push({
+    id: Math.random().toString(36).slice(2, 8), name: 'Narrador', voice: e.voice,
+    description: 'cute friendly 3D cartoon storyteller character, round head, big expressive eyes, warm smile, simple Pixar style, soft studio lighting, solid color background',
   });
 }
 function readChannel() {
@@ -1435,6 +1448,7 @@ const ACT = {
   closeModal: () => { $('#modal').hidden = true; edit = null; },
   saveCh: guard(() => saveChannel(true)),
   entret: guard(async el => { readChannel(); aplicarEntret(edit, el.dataset.k); drawChannel(); await saveChannel(false); toast('Canal listo para entretenimiento viral ✓'); }),
+  entretChar: guard(async el => { readChannel(); aplicarEntretChar(edit, el.dataset.on === '1'); drawChannel(); await saveChannel(false); toast(edit.style === 'personaje' ? 'Personaje narrador activado 🎭' : 'Solo narrador (sin personaje)'); }),
   delCh: guard(async () => { if (!confirm('¿Eliminar este canal? Sus videos ya hechos se conservan.')) return; await api('/api/channel/delete', { id: edit.id }); $('#modal').hidden = true; await refresh(true); }),
   toggleCh: guard(async el => { const c = S.channels.find(x => x.id === el.dataset.id); await api('/api/channel', { id: c.id, active: !c.active }); await refresh(true); }),
   quickJob: el => { store.set('lastCh', el.dataset.id); tab = 'crear'; store.set('tab', tab); render(); },
