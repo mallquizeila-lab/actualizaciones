@@ -77,7 +77,7 @@ async function refresh(force) {
   $('#worker').innerHTML = cur ? `<b>Produciendo${cur.inicio ? ' (' + Math.round((Date.now() - cur.inicio) / 60000) + ' min)' : ''}:</b><br>${esc(chName(cur.channelId))}<br><span style="opacity:.8">${esc(cur.log.at(-1) || '')}</span><br>${S.jobs.filter(j => j.status === 'cola').length} en cola` : '';
   const rev = S.jobs.filter(j => j.status === 'revisar' || j.status === 'elegir').length;
   $('#badge').textContent = rev || '';
-  const s2 = JSON.stringify([S.jobs.map(j => j.id + j.status + (j.result?.dir || '')), S.channels.length, S.worker.current]);
+  const s2 = JSON.stringify([S.jobs.map(j => j.id + j.status + (j.result?.dir || '') + (j.status === 'produciendo' ? j.progress || '' : '')), S.channels.length, S.worker.current]);
   if (force || (s2 !== sig && ['hoy', 'videos', 'calendario', 'virales'].includes(tab))) render();
   sig = s2;
   if (tab === 'desarmar' && Date.now() - DSt > 5000 && (DS || []).some(d => !['listo', 'error'].includes(d.estado))) loadDS().catch(() => {});
@@ -86,6 +86,7 @@ async function refresh(force) {
   if (tab === 'centroia' && Date.now() - CIt > 5000) cargarCI();
   if (tab === 'viral' && Date.now() - VSt > 5000 && document.activeElement?.tagName !== 'INPUT') loadViral().catch(() => {});
   if (tab === 'recop' && Date.now() - RPt > 20000) loadRecop().catch(() => {});
+  if (tab === 'virales' && Date.now() - VKt > 20000) { VKt = Date.now(); api('/api/virales/tick', {}).catch(() => {}); }
   if (Date.now() - CMt > (tab === 'comentarios' ? 15000 : 120000)) loadComments().catch(() => {});
   document.querySelectorAll('[data-log]').forEach(el => { const j = S.jobs.find(x => x.id === el.dataset.log); if (j) { el.innerHTML = j.log.map(esc).join('<br>'); el.scrollTop = 1e6; } });
 }
@@ -214,7 +215,7 @@ VIEWS.canales = () => {
 };
 
 // 🏭 Almacén de Virales + 🎞️ Recopilaciones
-let fVir = 'todos', RP = null, RPt = 0;
+let fVir = 'todos', RP = null, RPt = 0, VKt = 0;
 const fmtS = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const hue = s => { let h = 0; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
 function almacenEstado(j) {
@@ -226,6 +227,8 @@ function almacenEstado(j) {
   if (j.status === 'revisar') return { t: 'Por revisar', c: 'b-rev' };
   if (j.status === 'elegir') return { t: 'Elegir voz', c: 'b-rev' };
   if (j.status === 'error') return { t: 'Error', c: 'b-err' };
+  if (j.status === 'produciendo') return { t: '⚙ Creando ' + (j.progress || 1) + '%', c: 'b-prog', p: j.progress || 1 };
+  if (j.status === 'cola') return { t: '🕒 En cola', c: 'b-rev', p: 0 };
   return { t: 'Creándose…', c: 'b-rev' };
 }
 const NB = [['youtube', 'YT', '#dc2626'], ['facebook', 'FB', '#1d4ed8'], ['instagram', 'IG', '#db2777'], ['tiktok', 'TT', '#111827']];
@@ -241,7 +244,7 @@ VIEWS.virales = () => {
   <p class="sub"><b>Proyecto aparte</b> de la sección "Videos": aquí solo entran los shorts de tus <b>canales de entretenimiento viral</b>. Se rellena solo y <b>nunca se borran</b>.</p>
   ${vch.length ? `<div class="vribbon"><div class="vstep">🏭 Fábrica<small>crea shorts solos</small></div><span class="varrow">→</span><div class="vstep">📦 Almacén<small>${stock} listos en stock</small></div><span class="varrow">→</span><div class="vstep">📡 Canal listo<small>recibe en su horario</small></div></div>
   <div class="quick"><button class="b sm ${fVir === 'todos' ? '' : 'ghost'}" data-act="fvir" data-c="todos">Todos · ${shorts.length}</button>${vch.map(c => `<button class="b sm ${fVir === c.id ? '' : 'ghost'}" data-act="fvir" data-c="${c.id}">${esc(c.name)} · ${shorts.filter(j => j.channelId === c.id).length}</button>`).join('')}</div>
-  <div class="valm">${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span></div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>` : `<div class="card empty" style="flex:1">${vch.some(c => c.recibeVirales) ? '🏭 La fábrica ya está creando los primeros shorts de este proyecto… en unos minutos aparecerán aquí (se refresca solo).' : 'Pulsa Activar en un canal de la derecha y la fábrica empezará a crear shorts al instante.'}</div>`}${panel}</div>`
+  <div class="valm">${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span>${e.p != null ? `<div class="vprog"><i style="width:${Math.max(3, e.p)}%"></i></div>` : ''}</div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>` : `<div class="card empty" style="flex:1">${vch.some(c => c.recibeVirales) ? '🏭 La fábrica ya está creando los primeros shorts de este proyecto… en unos minutos aparecerán aquí (se refresca solo).' : 'Pulsa Activar en un canal de la derecha y la fábrica empezará a crear shorts al instante.'}</div>`}${panel}</div>`
     : '<div class="card empty">Aún no tienes canales de entretenimiento viral en este proyecto.<br>Ve a <b>Canales → Editar un canal</b> y pulsa <b>"🎬 Modo entretenimiento viral"</b> para que entre aquí.</div>'}`;
 };
 async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop', {}); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }

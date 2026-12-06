@@ -646,13 +646,15 @@ async function api(u, q, U, r) {
         facebook: fb || !!ch.autoPublish?.facebook,
         instagram: fb || !!ch.autoPublish?.instagram,
       });
-      // 🏭 Que la fábrica empiece de una buena vez y no pare: producción continua + un primer lote ya mismo.
-      db.settings.continuous = true; saveAll.settings();
-      try { worker.plan(require('./lib/util').day()); } catch (e) {}
+      ch.askVoices = false; // viral = automático, sin pausar por voces
+      // 🏭 Que la fábrica empiece de una buena vez: crea el primer short ya mismo.
+      try { worker.viralKeep(true); } catch (e) {}
     }
     saveAll.channels(); worker.loop();
     return { ok: 1 };
   }
+  // 🏭 Empujón de la fábrica viral cuando el usuario mira el Almacén (respeta el ritmo de 10 min).
+  if (u === '/api/virales/tick' && P) { let creado = false; try { creado = worker.viralKeep(); } catch (e) {} return { ok: 1, creado }; }
   if (u === '/api/chat/adjunto' && P) { // fotos, videos y textos para el asistente
     const nombre = decodeURIComponent(q.headers['x-name'] || 'archivo').slice(0, 120);
     return require('./lib/adjuntos').guardar(nombre, await body(q, 60e6));

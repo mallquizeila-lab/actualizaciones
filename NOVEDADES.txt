@@ -1,3 +1,10 @@
+9.93.6 · 🏭 Un video cada 10 min + % de avance visible + publica a la hora de cada canal
+- La fábrica viral crea UN short cada 10 minutos (ajustable), repartido por turnos entre los canales "listo para recibir". No se traba aunque haya otros trabajos en cola ni depende de la agenda general.
+- Cada video muestra su % de avance en el Almacén, con barra, mientras se crea (1% → 100%). Así ves que de verdad está trabajando.
+- Es 100% automático: no se pausa para elegir voces y se aprueba solo. Cada short se publica a la hora de su canal (7am/1pm/7pm u la que tenga).
+- Los shorts ya publicados siguen juntándose en 🎞️ Recopilaciones hasta 5 min y el video largo se publica en OTRO horario (21:00 por defecto).
+- Tope de seguridad: no acumula más de 60 shorts sin publicar por canal (no llena el disco).
+
 9.93.5 · 🏭 La fábrica viral produce siempre que haya un canal "listo"
 - Si un canal está "listo para recibir", la fábrica mantiene la cola llena aunque la producción continua general esté apagada o el canal se haya activado antes de esta actualización. Así "Contenido Viral" (y cualquier canal ya activado) empieza a crear shorts sin tener que reactivarlo.
 
