@@ -1,3 +1,8 @@
+9.93.8 · 🛠️ Arreglo grave: un video trabado ya no congela toda la fila
+- Si un video se cuelga (esperando a la voz, las imágenes o el render), antes bloqueaba la producción entera y se apilaban decenas sin hacerse. Ahora cada video tiene un límite de tiempo (20 min): si lo pasa, se salta y la fila sigue con el siguiente, y ese se reintenta solo.
+- La fábrica ya no apila: no crea más shorts si todavía hay en la cola esperando. Se auto-regula según lo que tarde cada video de verdad.
+- Al reiniciar, los videos que quedaron "produciendo" a medias (por un reinicio o un cuelgue) vuelven a la cola para terminarse, en vez de quedar atascados mostrando un % que no avanza.
+
 9.93.7 · 🏭 Ritmo de la fábrica viral a 15 minutos
 - Ahora la fábrica crea un short cada 15 minutos por defecto (antes 10). Si un video tarda más en renderizar, el siguiente entra apenas termine el anterior.
 
