@@ -1,3 +1,8 @@
+9.89.0 · 🎬 Videos virales de entretenimiento con voz ElevenLabs
+- Nuevo motor de voz ElevenLabs (las voces más expresivas) para los videos. Pon tu clave en Ajustes → claves → ElevenLabs; solo aparece en el selector cuando hay clave (es de pago: gasta tu saldo de narración). Si falta la clave o se acaba el saldo, el video usa una voz gratis parecida y nunca mezcla voces en un mismo video.
+- Modo entretenimiento viral en los canales: en Canales → Editar hay un botón por nicho (😱 Historias, 🤯 Datos curiosos, 🏆 Top/rankings, 🔥 Motivación). Un clic deja el canal listo: nicho, duración viral, la voz de ElevenLabs recomendada para ese nicho y autopublicación en YouTube, Facebook e Instagram. El guion de la IA se adapta a la estructura de cada nicho.
+- TikTok sigue siendo manual (deja el texto listo para pegar) hasta que apruebes su API; es un trámite externo tuyo en developers.tiktok.com.
+
 9.88.0 · 🎥 Fake Live: campo para el video principal del live (idle)
 - En el panel de Fake Live ahora hay un campo «Video principal del live (se ve siempre, en bucle)»: es el video base que ve el público todo el tiempo (el personaje «en espera»). Va en clips/idle.mp4. Cuando llega un regalo, su clip se reproduce encima y luego vuelve a este.
 
