@@ -1,3 +1,6 @@
+9.93.5 · 🏭 La fábrica viral produce siempre que haya un canal "listo"
+- Si un canal está "listo para recibir", la fábrica mantiene la cola llena aunque la producción continua general esté apagada o el canal se haya activado antes de esta actualización. Así "Contenido Viral" (y cualquier canal ya activado) empieza a crear shorts sin tener que reactivarlo.
+
 9.93.4 · 🏭 El Almacén solo muestra videos del proyecto viral + arranca al instante
 - Ahora cada short lleva una marca "viral": solo entran al Almacén los que crea la fábrica para un canal "listo para recibir". Los videos que hiciste antes en "Crear videos" (u otros apartados) ya NO aparecen aquí, aunque el canal sea de entretenimiento.
 - Las Recopilaciones (video largo) también juntan solo esos shorts del proyecto viral, nunca los de otros apartados.
