@@ -404,6 +404,10 @@ for (const [k, f] of Object.entries(horariosM.API)) API[k] = f;
 const tableroM = require('./tablero').crear({ q, q1, hoy, riesgo, aNum, letraDe, equipo: directorM.equipo });
 for (const [k, f] of Object.entries(tableroM.API)) API[k] = f;
 
+// 📝 Exámenes en línea: el alumno los rinde desde casa (temporizador, preguntas aleatorias, corrección automática — ver pruebas.js)
+const pruebasM = require('./pruebas').crear({ db, q, q1, run, limpio, hoy, alumnosVisibles, aulaDe, esStaff, avisar: (...a) => avisar(...a) });
+for (const [k, f] of Object.entries(pruebasM.API)) API[k] = f;
+
 // solo lectura cuando la membresía venció (los datos nunca se borran)
 const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
 
