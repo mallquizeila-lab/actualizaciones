@@ -1,3 +1,9 @@
+9.93.0 · 🏭 Almacén de Virales + 🎞️ Recopilaciones (video largo) + SEO con emojis
+- NUEVO apartado "🏭 Almacén de Virales": ves todos los shorts que crea la fábrica con su estado (en almacén, entregado a un canal, publicado o ya usado en una recopilación). Cada short va a un solo canal y nunca se borra.
+- NUEVO apartado "🎞️ Recopilaciones": los shorts ya publicados de cada canal se juntan hasta 5 minutos y se unen en un VIDEO LARGO (con una portada entre cada historia y capítulos) que se sube solo a YouTube. Así cada video rinde dos veces. Se arma solo al llegar a 5 min, o a mano con el botón.
+- En Canales, botón "📡 Listo para recibir": deja el canal activo, con autoaprobación y autopublicando en las redes que tengas conectadas, de un clic.
+- Los textos (SEO) de los canales de entretenimiento ahora salen con emojis llamativos en título, TikTok, Facebook y comentario fijado, para captar más y que las redes recomienden el video.
+
 9.92.0 · 🎭 Personaje narrador que cuenta la historia en las escenas (estilo videos virales)
 - En "Modo entretenimiento viral" (Canales → Editar) hay un botón nuevo: "Agregar personaje narrador". Deja el canal en estilo personaje con "Escena completa" (la IA dibuja al personaje dentro de cada escena, señalando, sorprendido, etc.) y crea un "Narrador" listo.
 - Un clic en "✨ Crear con IA" (sección Personajes) genera su carita con tus claves de Cloudflare y, desde ahí, cada video sale con el personaje contando la historia, con tu voz de ElevenLabs. Es el estilo de los videos virales que querías.

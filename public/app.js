@@ -78,13 +78,14 @@ async function refresh(force) {
   const rev = S.jobs.filter(j => j.status === 'revisar' || j.status === 'elegir').length;
   $('#badge').textContent = rev || '';
   const s2 = JSON.stringify([S.jobs.map(j => j.id + j.status + (j.result?.dir || '')), S.channels.length, S.worker.current]);
-  if (force || (s2 !== sig && ['hoy', 'videos', 'calendario'].includes(tab))) render();
+  if (force || (s2 !== sig && ['hoy', 'videos', 'calendario', 'virales'].includes(tab))) render();
   sig = s2;
   if (tab === 'desarmar' && Date.now() - DSt > 5000 && (DS || []).some(d => !['listo', 'error'].includes(d.estado))) loadDS().catch(() => {});
   if (tab === 'estadisticas' && Date.now() - BRt > 30000) loadBrain(true).catch(() => {});
   if (tab === 'mando' && Date.now() - MDt > 15000) loadMando().catch(() => {});
   if (tab === 'centroia' && Date.now() - CIt > 5000) cargarCI();
   if (tab === 'viral' && Date.now() - VSt > 5000 && document.activeElement?.tagName !== 'INPUT') loadViral().catch(() => {});
+  if (tab === 'recop' && Date.now() - RPt > 20000) loadRecop().catch(() => {});
   if (Date.now() - CMt > (tab === 'comentarios' ? 15000 : 120000)) loadComments().catch(() => {});
   document.querySelectorAll('[data-log]').forEach(el => { const j = S.jobs.find(x => x.id === el.dataset.log); if (j) { el.innerHTML = j.log.map(esc).join('<br>'); el.scrollTop = 1e6; } });
 }
@@ -206,10 +207,51 @@ VIEWS.canales = () => {
   return `<h1>Canales</h1><p class="sub">Cada canal es el mismo en YouTube, TikTok y Facebook. Aquí van su nombre, logo, voz, nicho y horarios.</p>
   <div class="btns" style="margin:0 0 16px"><button class="b" data-act="editCh">+ Nuevo canal</button>${missing ? '<button class="b ghost" data-act="presets">Cargar mis 10 canales sugeridos</button>' : ''}</div>
   ${S.channels.length ? `<div class="grid">${S.channels.map(c => `<div class="card ${c.active ? '' : 'off'}" style="margin:0"><div class="ch">${logoHtml(c)}<div><h3>${esc(c.name)}</h3><div class="hint">${esc(c.niche)}</div></div></div>
-    <p style="margin:10px 0 0">${c.active ? '<span class="chip st-aprobado">Activo</span>' : '<span class="chip">Pausado</span>'} <span class="chip">${c.style === 'personaje' ? 'Personajes que hablan' : 'Fotos + narración'}</span>${c.logo ? '' : ' <span class="chip st-error">Sin logo</span>'}</p>
+    <p style="margin:10px 0 0">${c.active ? '<span class="chip st-aprobado">Activo</span>' : '<span class="chip">Pausado</span>'} <span class="chip">${c.style === 'personaje' ? 'Personajes que hablan' : 'Fotos + narración'}</span>${c.logo ? '' : ' <span class="chip st-error">Sin logo</span>'}${c.recibeVirales ? ' <span class="chip st-aprobado">📡 Recibe videos</span>' : ''}</p>
     <div class="times" style="margin-top:8px">YT ${esc(c.times?.youtube)} · TT ${esc(c.times?.tiktok)} · FB ${esc(c.times?.facebook)}</div>
-    <div class="btns"><button class="b sm" data-act="editCh" data-id="${c.id}">Editar</button><button class="b ghost sm" data-act="quickJob" data-id="${c.id}">Crear video</button><button class="b ghost sm" data-act="toggleCh" data-id="${c.id}">${c.active ? 'Pausar' : 'Activar'}</button></div></div>`).join('')}</div>`
+    <div class="btns"><button class="b sm" data-act="editCh" data-id="${c.id}">Editar</button><button class="b ghost sm" data-act="quickJob" data-id="${c.id}">Crear video</button><button class="b ${c.recibeVirales ? 'ghost' : ''} sm" data-act="recibir" data-id="${c.id}" data-on="${c.recibeVirales ? '0' : '1'}">${c.recibeVirales ? '📡 Recibiendo ✓' : '📡 Listo para recibir'}</button><button class="b ghost sm" data-act="toggleCh" data-id="${c.id}">${c.active ? 'Pausar' : 'Activar'}</button></div></div>`).join('')}</div>`
     : '<div class="card empty">Todavía no tienes canales. Crea uno o carga los 10 sugeridos.</div>'}`;
+};
+
+// 🏭 Almacén de Virales + 🎞️ Recopilaciones
+let fVir = 'todos', RP = null, RPt = 0;
+const fmtS = s => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hue = s => { let h = 0; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; };
+function almacenEstado(j) {
+  const chn = chName(j.channelId);
+  if (j.recopId) return { t: '◆ En recopilación', c: 'b-comp' };
+  if (j.status === 'publicado') return { t: 'Publicado · ' + chn, c: 'b-pub' };
+  if (j.status === 'programado' || (j.pub && Object.values(j.pub).some(p => p && p.ok))) return { t: '→ ' + chn + (j.horas?.youtube ? ' · ' + j.horas.youtube : ''), c: 'b-sent' };
+  if (j.status === 'aprobado') return { t: '● En almacén', c: 'b-stock' };
+  if (j.status === 'revisar') return { t: 'Por revisar', c: 'b-rev' };
+  if (j.status === 'elegir') return { t: 'Elegir voz', c: 'b-rev' };
+  if (j.status === 'error') return { t: 'Error', c: 'b-err' };
+  return { t: 'Creándose…', c: 'b-rev' };
+}
+VIEWS.virales = () => {
+  const shorts = S.jobs.filter(j => j.kind !== 'recop');
+  const stock = shorts.filter(j => j.status === 'aprobado' && !j.recopId).length;
+  const vis = shorts.filter(j => fVir === 'todos' || j.channelId === fVir).slice().reverse();
+  return `<h1>🏭 Almacén de Virales</h1>
+  <p class="sub">Aquí se guardan todos los shorts que crea la fábrica. Cada uno va a un solo canal y <b>nunca se borran</b>: luego se unen en videos largos.</p>
+  <div class="stat" style="display:inline-block;margin:0 0 14px">📦 <b>${stock}</b> listos en almacén · se rellenan solos</div>
+  <div class="quick"><button class="b sm ${fVir === 'todos' ? '' : 'ghost'}" data-act="fvir" data-c="todos">Todos (${shorts.length})</button>${S.channels.map(c => `<button class="b sm ${fVir === c.id ? '' : 'ghost'}" data-act="fvir" data-c="${c.id}">${esc(c.name)} (${shorts.filter(j => j.channelId === c.id).length})</button>`).join('')}</div>
+  ${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span></div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>`
+    : '<div class="card empty">Todavía no hay videos. Crea canales y deja la producción encendida (Ajustes).</div>'}`;
+};
+async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop'); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }
+VIEWS.recop = () => {
+  if (!RP) { loadRecop(); return `<h1>🎞️ Recopilaciones</h1><div class="card">Cargando…</div>`; }
+  if (RP.error) return `<h1>🎞️ Recopilaciones</h1><div class="card empty">${esc(RP.error)}</div>`;
+  const C = (RP.canales || []).filter(c => c.count || c.recops.length);
+  return `<h1>🎞️ Recopilaciones — video largo</h1>
+  <p class="sub">Los shorts ya publicados se juntan por canal hasta <b>5 minutos</b> y se unen en un video largo (con portada entre cada historia) que se sube a YouTube. Así cada video rinde dos veces.</p>
+  ${C.length ? C.map(c => { const pct = Math.min(100, Math.round(c.totalSec / c.meta * 100)); return `<div class="card" style="margin:0 0 14px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin:0">${esc(c.name)}</h3><div class="prog2"><i style="width:${pct}%"></i></div><b style="white-space:nowrap;color:${c.listo ? 'var(--brand)' : 'var(--brand2)'}">${fmtS(c.totalSec)} / ${fmtS(c.meta)}${c.listo ? ' ✓' : ''}</b></div>
+    <div class="hint" style="margin:6px 0 10px">${c.count} shorts en el montón${c.shorts.length ? ': ' + c.shorts.map(s => esc(s.t)).slice(0, 6).join(' · ') : ''}</div>
+    <button class="b sm ${c.listo ? '' : 'ghost'}" data-act="recopBuild" data-id="${c.id}" ${c.listo ? '' : 'disabled'}>${c.listo ? 'Unir y publicar video largo ▶' : 'Falta ' + fmtS(Math.max(0, c.meta - c.totalSec))}</button>
+    ${c.recops.length ? `<div style="margin-top:4px">${c.recops.map(r => `<div class="done2"><b>Recopilación #${r.n}</b> · ${fmtS(r.dur)} · ${r.count} shorts <span class="chip ${r.yt ? 'st-aprobado' : 'st-programado'}">${r.yt ? 'Publicada en YouTube ✓' : 'En cola de publicación'}</span></div>`).join('')}</div>` : ''}
+  </div>`; }).join('') : '<div class="card empty">Aún no hay shorts publicados. Cuando tus canales publiquen, se irán juntando aquí para el video largo.</div>'}`;
 };
 
 VIEWS.crear = () => {
@@ -1441,6 +1483,9 @@ const ACT = {
   mdShort: guard(async () => { MD = await api('/api/mando/short', {}); toast('🎬 Short de Yupitok en producción: míralo en Videos'); render(); }),
   mdIngBorrar: guard(async el => { if (!confirm('¿Borrar este ingreso?')) return; MD = await api('/api/mando/ingreso', { borrar: el.dataset.id }); render(); }),
   go: el => { tab = el.dataset.tab; store.set('tab', tab); render(); },
+  fvir: el => { fVir = el.dataset.c; render(); },
+  recibir: guard(async el => { const on = el.dataset.on === '1'; await api('/api/channel/recibir', { channelId: el.dataset.id, on }); await refresh(true); toast(on ? 'Canal listo para recibir videos 📡' : 'El canal ya no recibe'); }),
+  recopBuild: guard(async el => { toast('Uniendo videos… puede tardar un par de minutos'); const r = await api('/api/recop/build', { channelId: el.dataset.id }); await loadRecop(); toast('🎞️ Recopilación #' + r.n + ' lista (' + fmtS(r.dur) + ') ✓'); }),
   filter: el => { filter = el.dataset.f; store.set('filter', filter); render(); },
   plan: guard(async el => { const r = await api('/api/plan', { date: el.dataset.date }); toast(r.n ? `${r.n} videos agregados a la cola` : 'Ya hay videos para ese día (o no hay canales activos)'); await refresh(true); }),
   presets: guard(async () => { const r = await api('/api/channel/presets', {}); toast(`${r.n} canales creados. Activé 3 para empezar.`); await refresh(true); }),

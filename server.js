@@ -621,6 +621,35 @@ async function api(u, q, U, r) {
   }
   if (u === '/api/plan') { const o = await json(q); const n = worker.plan(o.date); worker.loop(); return { ok: 1, n }; }
   if (u === '/api/worker/start') { worker.loop(); return { ok: 1 }; }
+  // 🎞️ Recopilaciones (video largo)
+  if (u === '/api/recop') return { canales: require('./lib/recop').panel() };
+  if (u === '/api/recop/build' && P) {
+    const o = await json(q), ch = channel(o.channelId);
+    if (!ch) throw new Error('Elige un canal');
+    const j = await require('./lib/recop').build(ch, { log: () => {} });
+    if (!j) throw new Error('Todavía no hay 5 minutos de shorts publicados para unir');
+    publish.tick();
+    return { ok: 1, n: j.recopN, dur: j.recopDur };
+  }
+  // 🏭 Canal "listo para recibir" videos del almacén (un clic: activo + autoaprobar + autopublicar en lo conectado)
+  if (u === '/api/channel/recibir' && P) {
+    const o = await json(q), ch = channel(o.channelId);
+    if (!ch) throw new Error('Canal no encontrado');
+    ch.recibeVirales = o.on !== false;
+    if (ch.recibeVirales) {
+      ch.active = true; ch.autoApprove = true;
+      ch.perDay = Math.max(1, Math.min(3, +ch.perDay || 3));
+      const t = publish.tokens || {};
+      const fb = !!(ch.fbPageId && t.facebook?.pages?.length);
+      ch.autoPublish = Object.assign({}, ch.autoPublish, {
+        youtube: !!(t.google && t.google[ch.id]) || !!ch.autoPublish?.youtube,
+        facebook: fb || !!ch.autoPublish?.facebook,
+        instagram: fb || !!ch.autoPublish?.instagram,
+      });
+    }
+    saveAll.channels(); worker.loop();
+    return { ok: 1 };
+  }
   if (u === '/api/chat/adjunto' && P) { // fotos, videos y textos para el asistente
     const nombre = decodeURIComponent(q.headers['x-name'] || 'archivo').slice(0, 120);
     return require('./lib/adjuntos').guardar(nombre, await body(q, 60e6));
