@@ -646,6 +646,9 @@ async function api(u, q, U, r) {
         facebook: fb || !!ch.autoPublish?.facebook,
         instagram: fb || !!ch.autoPublish?.instagram,
       });
+      // 🏭 Que la fábrica empiece de una buena vez y no pare: producción continua + un primer lote ya mismo.
+      db.settings.continuous = true; saveAll.settings();
+      try { worker.plan(require('./lib/util').day()); } catch (e) {}
     }
     saveAll.channels(); worker.loop();
     return { ok: 1 };

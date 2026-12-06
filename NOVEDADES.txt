@@ -1,3 +1,8 @@
+9.93.4 · 🏭 El Almacén solo muestra videos del proyecto viral + arranca al instante
+- Ahora cada short lleva una marca "viral": solo entran al Almacén los que crea la fábrica para un canal "listo para recibir". Los videos que hiciste antes en "Crear videos" (u otros apartados) ya NO aparecen aquí, aunque el canal sea de entretenimiento.
+- Las Recopilaciones (video largo) también juntan solo esos shorts del proyecto viral, nunca los de otros apartados.
+- Al pulsar "Activar" en un canal, la fábrica enciende la producción continua y crea el primer lote de shorts de una vez (ya no hay que esperar a la madrugada).
+
 9.93.3 · 🏭 Almacén de Virales = proyecto APARTE + recuadro de canales listos
 - El Almacén de Virales ahora SOLO muestra los shorts de tus canales de entretenimiento viral (los que tienen el "Modo entretenimiento viral"). Ya no se mezcla con Yupitok ni con el resto de "Videos".
 - Se agregó la barra de flujo (Fábrica → Almacén → Canal listo) y el recuadro lateral "Canales listos para recibir" con el estado de cada canal y sus redes, igual que el diseño.
