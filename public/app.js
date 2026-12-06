@@ -239,7 +239,7 @@ VIEWS.virales = () => {
   ${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span></div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>`
     : '<div class="card empty">Todavía no hay videos. Crea canales y deja la producción encendida (Ajustes).</div>'}`;
 };
-async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop'); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }
+async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop', {}); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }
 VIEWS.recop = () => {
   if (!RP) { loadRecop(); return `<h1>🎞️ Recopilaciones</h1><div class="card">Cargando…</div>`; }
   if (RP.error) return `<h1>🎞️ Recopilaciones</h1><div class="card empty">${esc(RP.error)}</div>`;

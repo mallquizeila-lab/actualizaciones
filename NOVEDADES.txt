@@ -1,3 +1,6 @@
+9.93.2 · 🔧 Arreglo: Recopilaciones daba "Error 404"
+- El apartado Recopilaciones pedía sus datos al servidor por GET y el servidor solo aceptaba esa ruta por POST. Ahora el panel la pide por POST y carga bien.
+
 9.93.1 · 🎞️ La recopilación (video largo) se publica en TODAS tus redes
 - El video largo ahora se publica en todas las redes conectadas del canal (YouTube, Facebook e Instagram), no solo YouTube. TikTok sigue siendo manual (sin API). A medida que conectes cada red, el video largo también saldrá ahí.
 - La recopilación trae textos con emojis también para Facebook, Instagram y TikTok.
