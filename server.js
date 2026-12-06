@@ -655,6 +655,8 @@ async function api(u, q, U, r) {
   }
   // 🏭 Empujón de la fábrica viral cuando el usuario mira el Almacén (respeta el ritmo de 10 min).
   if (u === '/api/virales/tick' && P) { let creado = false; try { creado = worker.viralKeep(); } catch (e) {} return { ok: 1, creado }; }
+  // 🛑 Interruptor de la fábrica viral (apagada por defecto para no gastar crédito mientras se arma el motor nuevo).
+  if (u === '/api/virales/activar' && P) { const o = await json(q); db.settings.viralActivo = o.on === true; saveAll.settings(); if (db.settings.viralActivo) { try { worker.viralKeep(true); } catch (e) {} } return { ok: 1, activo: db.settings.viralActivo }; }
   if (u === '/api/chat/adjunto' && P) { // fotos, videos y textos para el asistente
     const nombre = decodeURIComponent(q.headers['x-name'] || 'archivo').slice(0, 120);
     return require('./lib/adjuntos').guardar(nombre, await body(q, 60e6));

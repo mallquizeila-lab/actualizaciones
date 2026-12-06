@@ -1,3 +1,8 @@
+9.94.0 · 🛑 Fábrica viral EN PAUSA para no gastar crédito (reconstruyendo el motor ilustrado)
+- La fábrica viral queda apagada por defecto: no crea shorts ni gasta ElevenLabs/imágenes hasta reactivarla a propósito.
+- Al actualizar, los shorts virales que estaban en cola se cancelan (sin gastar más crédito) con un aviso claro.
+- Motivo: los videos salían en estilo "diapositiva" equivocado y con errores. Se está rehaciendo el motor para que sean animación ILUSTRADA (estilo del video de referencia), y recién ahí se reactiva.
+
 9.93.8 · 🛠️ Arreglo grave: un video trabado ya no congela toda la fila
 - Si un video se cuelga (esperando a la voz, las imágenes o el render), antes bloqueaba la producción entera y se apilaban decenas sin hacerse. Ahora cada video tiene un límite de tiempo (20 min): si lo pasa, se salta y la fila sigue con el siguiente, y ese se reintenta solo.
 - La fábrica ya no apila: no crea más shorts si todavía hay en la cola esperando. Se auto-regula según lo que tarde cada video de verdad.
