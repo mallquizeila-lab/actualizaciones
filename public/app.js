@@ -1023,7 +1023,10 @@ let edit = null;
 function voiceOptions(sel) {
   const by = {};
   S.voices.forEach(v => (by[v.group] = by[v.group] || []).push(v));
-  return Object.entries(by).map(([c, vs]) => `<optgroup label="${esc(c)}">${vs.map(v => `<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${esc(v.name)} (${v.gender === 'F' ? 'Mujer' : 'Hombre'})</option>`).join('')}</optgroup>`).join('');
+  let out = Object.entries(by).map(([c, vs]) => `<optgroup label="${esc(c)}">${vs.map(v => `<option value="${v.id}" ${v.id === sel ? 'selected' : ''}>${esc(v.name)} (${v.gender === 'F' ? 'Mujer' : 'Hombre'})</option>`).join('')}</optgroup>`).join('');
+  // Si la voz elegida aún no está en la lista cargada (p. ej. ElevenLabs con clave recién puesta), la conservamos.
+  if (sel && !S.voices.some(v => v.id === sel)) out = `<optgroup label="Voz elegida"><option value="${esc(sel)}" selected>${esc(sel)}</option></optgroup>` + out;
+  return out;
 }
 function openChannel(id) {
   const c = S.channels.find(x => x.id === id);
@@ -1038,6 +1041,12 @@ function drawChannel() {
   <label>¿Cómo se llama tu canal?<input id="e-name" value="${esc(e.name)}" placeholder="Ej: Plata Clara"></label>
   <label>Sube tu logo <small>(PNG con fondo transparente, cuadrado; aparece en todos los videos)</small></label>
   <div class="ch">${e.id ? logoHtml(e) : ''}<input type="file" id="e-logo" accept="image/*"></div>
+  <div class="card" style="background:#faf5ff;border:1px solid #e9d5ff;margin:8px 0;padding:10px 12px">
+    <b>🎬 Modo entretenimiento viral</b> <span class="hint">(solo gasta tu saldo de narración ElevenLabs)</span>
+    <p class="hint" style="margin:4px 0 8px">Un clic deja el canal listo: nicho, longitud viral, la voz ElevenLabs que elijo por ti y autopublicación en YouTube, Facebook e Instagram.${S.keys && S.keys.ELEVENLABS_API_KEY ? '' : ' <b style="color:#b45309">Falta tu clave de ElevenLabs (Ajustes → claves): por ahora usará una voz gratis parecida.</b>'}</p>
+    <div class="quick">${[['historias', '😱 Historias y relatos'], ['datos', '🤯 Datos curiosos'], ['top', '🏆 Top y rankings'], ['motivacion', '🔥 Motivación']].map(([k, l]) => `<button class="b ${e.entretenimiento === k ? '' : 'ghost'} sm" data-act="entret" data-k="${k}">${l}</button>`).join('')}</div>
+    ${e.entretenimiento ? `<p class="hint" style="margin:6px 0 0">Activo: <b>${esc({ historias: 'Historias y relatos', datos: 'Datos curiosos', top: 'Top y rankings', motivacion: 'Motivación' }[e.entretenimiento] || e.entretenimiento)}</b>. Puedes ajustar el nicho y la voz abajo.</p>` : ''}
+  </div>
   <label>Nicho<input id="e-niche" value="${esc(e.niche)}" placeholder="Ej: Finanzas personales y ahorro"></label>
   <div class="row"><label>Estilo de video<select id="e-style"><option value="fotos" ${e.style !== 'personaje' ? 'selected' : ''}>Fotos + narración</option><option value="personaje" ${e.style === 'personaje' ? 'selected' : ''}>Personajes que hablan (frutas, etc.)</option></select></label>
   <label>Imágenes<select id="e-images">${[['mixto', 'Mixto: IA en las 3 primeras escenas (recomendado)'], ['ia', 'Todo con IA (gasta más cupo)'], ['stock', 'Solo fotos de Pexels/Pixabay']].map(([k, l]) => `<option value="${k}" ${(e.images || 'mixto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -1141,6 +1150,27 @@ function charEditor() {
     <label>Descripción para crearlo con IA <small>(en inglés o español)</small><input data-cdesc="${i}" value="${esc(c.description || '')}" placeholder="Ej: lemon with green leaf hat"></label>
     <div class="btns" style="margin:0;align-items:end"><button class="b sm" data-act="aiChar" data-cid="${c.id}" data-i="${i}" ${S.cf.ready ? '' : 'disabled title="Pon tus claves de Cloudflare en Ajustes"'}>✨ Crear con IA</button><button class="b ghost sm" data-act="delChar" data-i="${i}">Quitar</button></div></div>`).join('') + '<div class="btns"><button class="b ghost sm" data-act="addChar">+ Agregar personaje</button></div>'
     : '<p class="hint">Guarda el canal primero para agregar personajes.</p>'}`;
+}
+// 🎬 Deja un canal listo para un nicho de entretenimiento viral (yo elijo la voz ElevenLabs).
+function aplicarEntret(e, k) {
+  const VOZ = { historias: 'eleven:VR6AewLTigWG4xSOukaG', datos: 'eleven:pNInz6obpgDQGcFmaJgB', top: 'eleven:TxGEqnHWrfWFTfGW9XjX', motivacion: 'eleven:21m00Tcm4TlvDq8ikWAM' };
+  const CFG = {
+    historias: { niche: 'Historias y relatos virales (suspenso, misterio, historias reales con giro)', tone: 'intrigante y envolvente, de contador de historias', vpreset: 'misterio' },
+    datos: { niche: 'Datos curiosos sorprendentes (ciencia, espacio, historia, animales, cuerpo humano)', tone: 'claro, enérgico y asombroso', vpreset: '' },
+    top: { niche: 'Top y rankings ("los 5 más…", conteos impactantes)', tone: 'enérgico y de conteo, que mantiene la intriga', vpreset: '' },
+    motivacion: { niche: 'Motivación y reflexión (mentalidad, superación, estoicismo)', tone: 'grave, pausado y firme, como un maestro', vpreset: 'epico' },
+  }[k];
+  if (!CFG) return;
+  e.entretenimiento = k;
+  e.niche = CFG.niche;
+  e.tone = CFG.tone;
+  e.length = 'viral';
+  e.style = 'fotos';
+  e.images = e.images || 'mixto';
+  e.voicePreset = CFG.vpreset;
+  // Voz premium ElevenLabs solo si hay clave; si no, se deja la que tenga (caerá a una gratis parecida).
+  if (S.keys && S.keys.ELEVENLABS_API_KEY) e.voice = VOZ[k];
+  e.autoPublish = Object.assign({}, e.autoPublish, { youtube: true, facebook: true, instagram: true });
 }
 function readChannel() {
   const e = edit, v = id => $('#' + id)?.value;
@@ -1395,6 +1425,7 @@ const ACT = {
   editCh: el => openChannel(el.dataset.id),
   closeModal: () => { $('#modal').hidden = true; edit = null; },
   saveCh: guard(() => saveChannel(true)),
+  entret: guard(async el => { readChannel(); aplicarEntret(edit, el.dataset.k); drawChannel(); await saveChannel(false); toast('Canal listo para entretenimiento viral ✓'); }),
   delCh: guard(async () => { if (!confirm('¿Eliminar este canal? Sus videos ya hechos se conservan.')) return; await api('/api/channel/delete', { id: edit.id }); $('#modal').hidden = true; await refresh(true); }),
   toggleCh: guard(async el => { const c = S.channels.find(x => x.id === el.dataset.id); await api('/api/channel', { id: c.id, active: !c.active }); await refresh(true); }),
   quickJob: el => { store.set('lastCh', el.dataset.id); tab = 'crear'; store.set('tab', tab); render(); },
