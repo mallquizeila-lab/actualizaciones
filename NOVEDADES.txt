@@ -1,3 +1,6 @@
+9.93.7 · 🏭 Ritmo de la fábrica viral a 15 minutos
+- Ahora la fábrica crea un short cada 15 minutos por defecto (antes 10). Si un video tarda más en renderizar, el siguiente entra apenas termine el anterior.
+
 9.93.6 · 🏭 Un video cada 10 min + % de avance visible + publica a la hora de cada canal
 - La fábrica viral crea UN short cada 10 minutos (ajustable), repartido por turnos entre los canales "listo para recibir". No se traba aunque haya otros trabajos en cola ni depende de la agenda general.
 - Cada video muestra su % de avance en el Almacén, con barra, mientras se crea (1% → 100%). Así ves que de verdad está trabajando.
