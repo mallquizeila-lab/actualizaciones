@@ -121,3 +121,24 @@ a { color: var(--brand2); }
 .prog2 { flex: 1; min-width: 140px; height: 12px; background: #eceeeb; border-radius: 20px; overflow: hidden; }
 .prog2 i { display: block; height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--brand), #4ade80); }
 .done2 { font-size: 13.5px; padding: 7px 0; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Almacén: barra de flujo + panel de canales listos (igual al diseño) */
+.vribbon { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; flex-wrap: wrap; }
+.vstep { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 15px; font-size: 13px; font-weight: 700; box-shadow: 0 1px 6px #0000000a; }
+.vstep small { display: block; font-weight: 600; color: var(--mute); font-size: 11px; }
+.varrow { color: var(--brand2); font-weight: 800; font-size: 18px; }
+.valm { display: flex; gap: 18px; align-items: flex-start; }
+.valm .vgrid { flex: 1; }
+.vpanel { width: 300px; flex-shrink: 0; background: var(--card); border-radius: 13px; padding: 15px; box-shadow: 0 1px 10px #0000000d; }
+.vpanel h3 { margin: 0 0 10px; font-size: 15px; }
+.chrow2 { display: flex; align-items: center; gap: 9px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.chrow2:last-child { border-bottom: 0; }
+.av2 { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; color: #fff; font-weight: 800; }
+.chn2 { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.chm2 { font-size: 11.5px; color: var(--mute); }
+.nets2 { display: flex; gap: 4px; margin-top: 3px; }
+.net2 { font-size: 9.5px; font-weight: 800; color: #fff; padding: 1px 5px; border-radius: 4px; }
+.pill2 { margin-left: auto; font-size: 11.5px; font-weight: 800; padding: 6px 11px; border-radius: 20px; white-space: nowrap; border: 0; cursor: pointer; }
+.pill2.on { background: #e7f3ec; color: var(--brand); cursor: default; }
+.pill2.off { background: var(--brand); color: #fff; }
+@media (max-width: 900px) { .valm { flex-direction: column; } .vpanel { width: 100%; } }

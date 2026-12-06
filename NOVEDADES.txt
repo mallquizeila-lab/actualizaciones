@@ -1,3 +1,8 @@
+9.93.3 · 🏭 Almacén de Virales = proyecto APARTE + recuadro de canales listos
+- El Almacén de Virales ahora SOLO muestra los shorts de tus canales de entretenimiento viral (los que tienen el "Modo entretenimiento viral"). Ya no se mezcla con Yupitok ni con el resto de "Videos".
+- Se agregó la barra de flujo (Fábrica → Almacén → Canal listo) y el recuadro lateral "Canales listos para recibir" con el estado de cada canal y sus redes, igual que el diseño.
+- Las Recopilaciones también se limitan a los canales de entretenimiento viral.
+
 9.93.2 · 🔧 Arreglo: Recopilaciones daba "Error 404"
 - El apartado Recopilaciones pedía sus datos al servidor por GET y el servidor solo aceptaba esa ruta por POST. Ahora el panel la pide por POST y carga bien.
 

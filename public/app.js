@@ -228,16 +228,21 @@ function almacenEstado(j) {
   if (j.status === 'error') return { t: 'Error', c: 'b-err' };
   return { t: 'Creándose…', c: 'b-rev' };
 }
+const NB = [['youtube', 'YT', '#dc2626'], ['facebook', 'FB', '#1d4ed8'], ['instagram', 'IG', '#db2777'], ['tiktok', 'TT', '#111827']];
+const netBadges = c => NB.filter(([p]) => c.autoPublish?.[p]).map(([p, l, col]) => `<span class="net2" style="background:${col}">${l}</span>`).join('') || '<span class="net2" style="background:#9aa29c">sin red</span>';
+const esViral = c => !!(c.entretenimiento || c.recibeVirales); // canal del proyecto viral (aparte de los demás)
 VIEWS.virales = () => {
-  const shorts = S.jobs.filter(j => j.kind !== 'recop');
+  const vch = S.channels.filter(esViral), vids = new Set(vch.map(c => c.id));
+  const shorts = S.jobs.filter(j => j.kind !== 'recop' && vids.has(j.channelId));
   const stock = shorts.filter(j => j.status === 'aprobado' && !j.recopId).length;
   const vis = shorts.filter(j => fVir === 'todos' || j.channelId === fVir).slice().reverse();
+  const panel = `<div class="vpanel"><h3>Canales listos para recibir</h3>${vch.length ? vch.map(c => `<div class="chrow2"><div class="av2" style="background:hsl(${hue(c.name || '?')},48%,45%)">${esc(String(c.name || '?').trim().charAt(0).toUpperCase() || '?')}</div><div style="flex:1;min-width:0"><div class="chn2">${esc(c.name)}</div><div class="chm2">${c.recibeVirales ? 'Próximo envío ' + esc(c.times?.youtube || '—') : 'Actívalo para recibir'}</div><div class="nets2">${netBadges(c)}</div></div>${c.recibeVirales ? '<span class="pill2 on">Listo ✓</span>' : `<button class="pill2 off" data-act="recibir" data-id="${c.id}" data-on="1">Activar</button>`}</div>`).join('') : '<p class="hint">Aún no hay canales de entretenimiento aquí.</p>'}</div>`;
   return `<h1>🏭 Almacén de Virales</h1>
-  <p class="sub">Aquí se guardan todos los shorts que crea la fábrica. Cada uno va a un solo canal y <b>nunca se borran</b>: luego se unen en videos largos.</p>
-  <div class="stat" style="display:inline-block;margin:0 0 14px">📦 <b>${stock}</b> listos en almacén · se rellenan solos</div>
-  <div class="quick"><button class="b sm ${fVir === 'todos' ? '' : 'ghost'}" data-act="fvir" data-c="todos">Todos (${shorts.length})</button>${S.channels.map(c => `<button class="b sm ${fVir === c.id ? '' : 'ghost'}" data-act="fvir" data-c="${c.id}">${esc(c.name)} (${shorts.filter(j => j.channelId === c.id).length})</button>`).join('')}</div>
-  ${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span></div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>`
-    : '<div class="card empty">Todavía no hay videos. Crea canales y deja la producción encendida (Ajustes).</div>'}`;
+  <p class="sub"><b>Proyecto aparte</b> de la sección "Videos": aquí solo entran los shorts de tus <b>canales de entretenimiento viral</b>. Se rellena solo y <b>nunca se borran</b>.</p>
+  ${vch.length ? `<div class="vribbon"><div class="vstep">🏭 Fábrica<small>crea shorts solos</small></div><span class="varrow">→</span><div class="vstep">📦 Almacén<small>${stock} listos en stock</small></div><span class="varrow">→</span><div class="vstep">📡 Canal listo<small>recibe en su horario</small></div></div>
+  <div class="quick"><button class="b sm ${fVir === 'todos' ? '' : 'ghost'}" data-act="fvir" data-c="todos">Todos · ${shorts.length}</button>${vch.map(c => `<button class="b sm ${fVir === c.id ? '' : 'ghost'}" data-act="fvir" data-c="${c.id}">${esc(c.name)} · ${shorts.filter(j => j.channelId === c.id).length}</button>`).join('')}</div>
+  <div class="valm">${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span></div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>` : '<div class="card empty" style="flex:1">Estos canales aún no tienen shorts. Deja la producción encendida (Ajustes).</div>'}${panel}</div>`
+    : '<div class="card empty">Aún no tienes canales de entretenimiento viral en este proyecto.<br>Ve a <b>Canales → Editar un canal</b> y pulsa <b>"🎬 Modo entretenimiento viral"</b> para que entre aquí.</div>'}`;
 };
 async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop', {}); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }
 VIEWS.recop = () => {
