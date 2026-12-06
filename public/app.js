@@ -1043,7 +1043,7 @@ function drawChannel() {
   <div class="ch">${e.id ? logoHtml(e) : ''}<input type="file" id="e-logo" accept="image/*"></div>
   <div class="card" style="background:#faf5ff;border:1px solid #e9d5ff;margin:8px 0;padding:10px 12px">
     <b>🎬 Modo entretenimiento viral</b> <span class="hint">(solo gasta tu saldo de narración ElevenLabs)</span>
-    <p class="hint" style="margin:4px 0 8px">Un clic deja el canal listo: nicho, longitud viral, la voz ElevenLabs que elijo por ti y autopublicación en YouTube, Facebook e Instagram.${S.keys && S.keys.ELEVENLABS_API_KEY ? '' : ' <b style="color:#b45309">Falta tu clave de ElevenLabs (Ajustes → claves): por ahora usará una voz gratis parecida.</b>'}</p>
+    <p class="hint" style="margin:4px 0 8px">Un clic deja el canal listo: nicho, longitud viral, la voz ElevenLabs que elijo por ti, <b>3 videos al día en automático (7:00, 13:00 y 19:00, hora de Perú)</b> y autopublicación en YouTube, Facebook e Instagram.${S.keys && S.keys.ELEVENLABS_API_KEY ? '' : ' <b style="color:#b45309">Falta tu clave de ElevenLabs (Ajustes → claves): por ahora usará una voz gratis parecida.</b>'}</p>
     <div class="quick">${[['historias', '😱 Historias y relatos'], ['datos', '🤯 Datos curiosos'], ['top', '🏆 Top y rankings'], ['motivacion', '🔥 Motivación']].map(([k, l]) => `<button class="b ${e.entretenimiento === k ? '' : 'ghost'} sm" data-act="entret" data-k="${k}">${l}</button>`).join('')}</div>
     ${e.entretenimiento ? `<p class="hint" style="margin:6px 0 0">Activo: <b>${esc({ historias: 'Historias y relatos', datos: 'Datos curiosos', top: 'Top y rankings', motivacion: 'Motivación' }[e.entretenimiento] || e.entretenimiento)}</b>. Puedes ajustar el nicho y la voz abajo.</p>` : ''}
   </div>
@@ -1171,6 +1171,15 @@ function aplicarEntret(e, k) {
   // Voz premium ElevenLabs solo si hay clave; si no, se deja la que tenga (caerá a una gratis parecida).
   if (S.keys && S.keys.ELEVENLABS_API_KEY) e.voice = VOZ[k];
   e.autoPublish = Object.assign({}, e.autoPublish, { youtube: true, facebook: true, instagram: true });
+  // 3 videos al día, en automático, a las 7:00, 13:00 y 19:00 (hora de Perú).
+  e.perDay = 3;
+  e.autoApprove = true;
+  e.active = true;
+  e.times = Object.assign({}, e.times, {
+    youtube: '07:00', youtube2: '13:00', youtube3: '19:00',
+    tiktok: '07:00', tiktok2: '13:00', tiktok3: '19:00',
+    facebook: '07:00', facebook2: '13:00', facebook3: '19:00',
+  });
 }
 function readChannel() {
   const e = edit, v = id => $('#' + id)?.value;

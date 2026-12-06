@@ -1,3 +1,7 @@
+9.90.0 · 🎬 Entretenimiento viral: deja el canal en 3 videos al día automático
+- El botón "Modo entretenimiento viral" (Canales → Editar) ahora también deja el canal en 3 publicaciones al día, en automático, a las 7:00, 13:00 y 19:00 (hora de Perú), con aprobación automática y canal activo. Un solo clic y queda todo listo.
+- Si no ves 3 por día, revisa Ajustes → Producción (el total diario entre todos tus canales).
+
 9.89.0 · 🎬 Videos virales de entretenimiento con voz ElevenLabs
 - Nuevo motor de voz ElevenLabs (las voces más expresivas) para los videos. Pon tu clave en Ajustes → claves → ElevenLabs; solo aparece en el selector cuando hay clave (es de pago: gasta tu saldo de narración). Si falta la clave o se acaba el saldo, el video usa una voz gratis parecida y nunca mezcla voces en un mismo video.
 - Modo entretenimiento viral en los canales: en Canales → Editar hay un botón por nicho (😱 Historias, 🤯 Datos curiosos, 🏆 Top/rankings, 🔥 Motivación). Un clic deja el canal listo: nicho, duración viral, la voz de ElevenLabs recomendada para ese nicho y autopublicación en YouTube, Facebook e Instagram. El guion de la IA se adapta a la estructura de cada nicho.
