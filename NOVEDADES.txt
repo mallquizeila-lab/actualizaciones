@@ -1,3 +1,7 @@
+9.91.0 · 🪝 Ganchos más potentes (los que hacen que las redes recomienden el video)
+- El guion ahora exige un gancho fuerte en los primeros 2 segundos, con fórmulas probadas (afirmación audaz, vacío de curiosidad, pregunta directa, advertencia, promesa con pago al final, contraste contraintuitivo) y prohíbe saludos o "en este video".
+- Cada nicho de entretenimiento trae sus propios ganchos de ejemplo (historias, datos curiosos, top/rankings, motivación) para que el inicio enganche de una.
+
 9.90.0 · 🎬 Entretenimiento viral: deja el canal en 3 videos al día automático
 - El botón "Modo entretenimiento viral" (Canales → Editar) ahora también deja el canal en 3 publicaciones al día, en automático, a las 7:00, 13:00 y 19:00 (hora de Perú), con aprobación automática y canal activo. Un solo clic y queda todo listo.
 - Si no ves 3 por día, revisa Ajustes → Producción (el total diario entre todos tus canales).
