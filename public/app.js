@@ -877,6 +877,7 @@ const KEYINFO = [
   ['GROQ_API_KEY', 'Groq', 'IA de respaldo (gratis)', 'https://console.groq.com/keys'],
   ['NVIDIA_API_KEY', 'NVIDIA', 'IA de respaldo (gratis)', 'https://build.nvidia.com/'],
   ['ANTHROPIC_API_KEY', 'Claude', 'IA de pago (opcional, la mejor en español)', 'https://console.anthropic.com/'],
+  ['ELEVENLABS_API_KEY', 'ElevenLabs', 'Voz premium para videos virales (de pago: gasta tu saldo). Sin clave no aparece.', 'https://elevenlabs.io/app/settings/api-keys'],
   ['CF_ACCOUNT_ID', 'Cloudflare: Account ID', 'Imágenes con IA (gratis, 1 cuenta). Está en dash.cloudflare.com → Workers AI', 'https://dash.cloudflare.com/'],
   ['CF_API_TOKEN', 'Cloudflare: API Token', 'Crea un token con permiso "Workers AI"', 'https://dash.cloudflare.com/profile/api-tokens'],
   ['YOUTUBE_API_KEY', 'YouTube Data API', 'El Cerebro: analiza a la competencia de tu nicho', 'https://console.cloud.google.com/'],
