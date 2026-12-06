@@ -1,3 +1,7 @@
+9.93.1 · 🎞️ La recopilación (video largo) se publica en TODAS tus redes
+- El video largo ahora se publica en todas las redes conectadas del canal (YouTube, Facebook e Instagram), no solo YouTube. TikTok sigue siendo manual (sin API). A medida que conectes cada red, el video largo también saldrá ahí.
+- La recopilación trae textos con emojis también para Facebook, Instagram y TikTok.
+
 9.93.0 · 🏭 Almacén de Virales + 🎞️ Recopilaciones (video largo) + SEO con emojis
 - NUEVO apartado "🏭 Almacén de Virales": ves todos los shorts que crea la fábrica con su estado (en almacén, entregado a un canal, publicado o ya usado en una recopilación). Cada short va a un solo canal y nunca se borra.
 - NUEVO apartado "🎞️ Recopilaciones": los shorts ya publicados de cada canal se juntan hasta 5 minutos y se unen en un VIDEO LARGO (con una portada entre cada historia y capítulos) que se sube solo a YouTube. Así cada video rinde dos veces. Se arma solo al llegar a 5 min, o a mano con el botón.
