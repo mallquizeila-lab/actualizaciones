@@ -44,6 +44,8 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
     creado text
   )`);
   try { db.exec('create index if not exists ix_intmuro_user on int_muros(usuario_id)'); db.exec('create index if not exists ix_intpost_muro on int_posts(muro_id)'); } catch (e) {}
+  // 🎨 Brand Kit por docente: colores, fuentes y logo propios para aplicar con un clic en los diseños.
+  db.exec(`create table if not exists int_marcakit(usuario_id integer primary key, datos text not null default '{}', creado text, actualizado text)`);
 
   const API = {};
   const puede = u => ['docente', 'director', 'dueno'].includes(u.rol);
@@ -190,6 +192,57 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
         emoji: (String(d.emoji || '📌').match(/\p{Extended_Pictographic}/u) || ['📌'])[0]
       }
     };
+  };
+
+  // 💬 Editor conversacional: el docente da una instrucción y la IA devuelve OPERACIONES de edición (vocabulario fijo,
+  // no código). El cliente las valida y aplica sobre el diseño actual. Gratis (usa la IA de Libretín).
+  API['POST /api/tic/diseno-chat'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    if (tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    const instr = limpio(b.instruccion, 300);
+    if (!instr) throw 'Escribe qué quieres cambiar.';
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { ops: [], aviso: 'El editor con IA aún no está activado. Puedes editar a mano; todo lo demás funciona.' };
+    const estado = Array.isArray(b.estado) ? b.estado.slice(0, 60) : [];
+    const W = Math.max(100, Math.min(5000, +b.w || 1080)), H = Math.max(100, Math.min(5000, +b.h || 1080));
+    const lista = estado.map(o => `#${o.i} ${o.t}${o.texto ? ' "' + String(o.texto).slice(0, 30) + '"' : ''} color=${o.color || '-'} pos=(${Math.round(o.x || 0)},${Math.round(o.y || 0)})${o.tam ? ' tam=' + o.tam : ''}`).join('\n') || '(lienzo vacío)';
+    const sistema = `Eres el editor gráfico de ProfeTok (ProfeCrea). El docente te da una instrucción y devuelves SOLO JSON con las operaciones a aplicar sobre el diseño actual.
+Lienzo: ${W}x${H}. Objetos actuales (con su índice #):
+${lista}
+
+Responde ÚNICAMENTE un objeto JSON: {"ops":[...],"mensaje":"confirmación breve en español"}.
+Cada op es UNO de:
+{"op":"add","tipo":"texto|rect|elipse|triangulo|linea|nota","texto":"...","color":"#rrggbb","x":0,"y":0,"w":200,"h":120,"tam":48,"relleno":true}
+{"op":"editar","i":0,"color":"#rrggbb","texto":"...","tam":48,"x":0,"y":0,"w":0,"h":0,"opacidad":1,"negrita":true}
+{"op":"borrar","i":0}
+{"op":"fondo","fondo":"blanco|negro|grad1|grad2|grad3|grad4|grad5|grad6|color","color":"#rrggbb"}
+{"op":"mover","i":0,"dx":0,"dy":0}
+{"op":"formato","w":1080,"h":1920}
+Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en hex; textos en español del Perú; no inventes datos de alumnos. Solo el JSON, nada más.`;
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: instr }], 1200, { rapido: true });
+    let out = { ops: [], mensaje: '' };
+    try { const m = String(txt || '').match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null; if (j && Array.isArray(j.ops)) out = { ops: j.ops.slice(0, 40), mensaje: limpio(j.mensaje, 140) }; } catch (e) {}
+    return out;
+  };
+
+  // 🎨 Brand Kit (colores, fuentes y logo del docente)
+  API['GET /api/tic/marca-kit'] = async ({ u }) => {
+    if (!puede(u)) throw 403;
+    const r = q1('select datos from int_marcakit where usuario_id=?', u.id);
+    let kit = { colores: [], fuentes: [], logo: '' };
+    if (r) { try { kit = JSON.parse(r.datos); } catch (e) {} }
+    return { kit };
+  };
+  API['POST /api/tic/marca-kit'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    const kit = {
+      colores: (Array.isArray(b.colores) ? b.colores : []).filter(c => /^#[0-9a-f]{3,8}$/i.test(String(c))).slice(0, 16),
+      fuentes: (Array.isArray(b.fuentes) ? b.fuentes : []).map(f => limpio(f, 40)).filter(Boolean).slice(0, 8),
+      logo: (typeof b.logo === 'string' && b.logo.startsWith('data:image/') && b.logo.length < 7e5) ? b.logo : ''
+    };
+    const datos = JSON.stringify(kit), t = new Date().toISOString();
+    if (q1('select usuario_id from int_marcakit where usuario_id=?', u.id)) run('update int_marcakit set datos=?, actualizado=? where usuario_id=?', datos, t, u.id);
+    else run('insert into int_marcakit(usuario_id, datos, creado, actualizado) values(?,?,?,?)', u.id, datos, t, t);
+    return { ok: 1 };
   };
 
   // ===== 📌 Muro Digital (estilo Padlet): tarjetas con texto, color e imagen; enlace público para compartir =====
@@ -406,7 +459,7 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     return { audio: j.audio };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
   return { API, SINPLAN };
 }
 module.exports = { crear };
