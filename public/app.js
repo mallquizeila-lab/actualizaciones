@@ -245,7 +245,10 @@ VIEWS.virales = () => {
   const miaud = shorts.filter(j => j.kind === 'anim').slice().reverse();
   const haciendo = miaud.filter(j => ['cola', 'produciendo'].includes(j.status)).length;
   const listaAudios = miaud.length ? `<div class="aulist">${miaud.slice(0, 15).map(j => { const e = almacenEstado(j), done = j.result?.files?.youtube;
-    return `<div class="aurow"><span class="aun" title="${esc(j.title || j.topic || '')}">🎵 ${esc(String(j.title || j.topic || 'Audio').slice(0, 24))}</span>${done ? `<button class="b sm" style="padding:3px 10px" data-act="playVir" data-id="${j.id}">▶ Ver</button>` : `<span class="vbadge ${e.c}">${esc(e.t)}</span>`}</div>`; }).join('')}</div>` : '';
+    const vid = done ? `/files/videos/${j.result.dir}/${j.result.files.youtube}` : '';
+    return `<div class="aurow"><span class="aun" title="${esc(j.title || j.topic || '')}">🎵 ${esc(String(j.title || j.topic || 'Audio').slice(0, 22))}</span><span class="auact">${done
+      ? `<button class="b sm" title="Ver" data-act="playVir" data-id="${j.id}">▶</button><a class="b ghost sm" href="${vid}" download="${esc(fname(j, 'video'))}" title="Descargar video">⬇</a>`
+      : `<span class="vbadge ${e.c}">${esc(e.t)}</span>`}${j.status !== 'produciendo' ? `<button class="b ghost sm" title="Eliminar" data-act="job" data-a="delete" data-id="${j.id}">🗑️</button>` : ''}</span></div>`; }).join('')}</div>` : '';
   const panelSubir = `<div class="vpanel"><h3>🎤 Subir audios</h3>
     <p class="hint">Sube tus voces (de ElevenLabs o Suno). Le dibujo un video a cada audio con el personaje narrando, <b>sin gastar créditos</b>. Puedes subir uno por uno o una carpeta entera.</p>
     ${vch.length > 1 ? `<label class="hint">Canal donde entran<select id="au-ch" style="width:100%;margin:4px 0 8px">${vch.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>` : ''}

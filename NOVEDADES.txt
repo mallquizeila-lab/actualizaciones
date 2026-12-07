@@ -1,3 +1,7 @@
+9.98.1 · 🗑️⬇ Eliminar y descargar en "Subir audios"
+- En la lista "Tus audios" cada fila tiene ahora: ▶ (ver), ⬇ (descargar el video) y 🗑️ (eliminar). Así quitas al toque los que subiste por error.
+- Al eliminar un audio dibujado se borra también el audio subido y su video (libera espacio en disco).
+
 9.98.0 · 🩹 ARREGLO de raíz: "El navegador se cerró (código 1002)" + no llena el disco
 - La causa real de que TODOS los videos dibujados salieran en "Error": el navegador headless (Edge/Chrome) que uso para dibujar NO arrancaba en tu PC (se cerraba al instante). Ahora el arranque es mucho más robusto: pruebo Chrome Y Edge, dos modos headless, uso el enlace fiable DevToolsActivePort (ya no dependo de leer la salida de texto), permito el origen del WebSocket (--remote-allow-origins) y, si falla, el error te dice el detalle REAL del navegador para diagnosticar al toque.
 - Además, los cuadros ya NO se guardan en disco: se transmiten directo a ffmpeg. Importante porque tu disco está casi lleno (tenías ~1 GB libre de 64 GB); antes un video largo igual habría fallado por falta de espacio. Aun así, conviene liberar espacio (Ajustes → Mantenimiento → Limpiar, o borra videos viejos).

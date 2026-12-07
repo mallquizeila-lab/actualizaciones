@@ -207,6 +207,8 @@ async function jobAction(o) {
   else if (o.action === 'delete') {
     if (j.status === 'produciendo') throw new Error('Espera a que termine de producirse');
     if (j.result?.dir) fs.rmSync(path.join(DATA, 'videos', j.result.dir), { recursive: true, force: true });
+    // Videos dibujados: borra también el audio subido (así "me equivoqué" lo quita de verdad y libera disco).
+    if (j.kind === 'anim' && j.audio) try { fs.rmSync(path.join(DATA, 'virales', 'audios', j.audio), { force: true }); } catch (e) {}
     db.jobs.splice(db.jobs.indexOf(j), 1);
   } else if (o.action === 'date' || o.action === 'hora') {
     const ya = Object.entries(j.pub || {}).filter(([, p]) => p.ok).map(([k]) => k === 'youtube' ? 'YouTube' : 'Facebook');
