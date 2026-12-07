@@ -1,3 +1,8 @@
+9.100.0 · 🔥😱 Emojis virales + efectos
+- Emojis que SALTAN según lo que se dice: 👑 rey, ⚔️ guerra, 💰 oro/tesoro, 😱 terror, 🚀 espacio, 🧪 ciencia, 🦁 animales… (salen en el cielo, lejos de la cara y los subtítulos). Se eligen por el contenido del audio, sin IA ni créditos.
+- Efectos: golpe de zoom al cambiar de escena (con leve sacudida) y los subtítulos "rebotan" al aparecer. Todo se siente más dinámico/viral.
+- Si hay transcripción (Groq), los emojis van con lo que se narra; sin ella, igual salen emojis de énfasis al cambiar de escena.
+
 9.99.0 · 👂 El video SIGUE lo que dice la voz (subtítulos + escena por contenido)
 - Ahora ShortForge "escucha" tu audio: lo transcribe con Groq (Whisper, gratis con tu clave de Groq) y usa eso para que el video vaya con la narración.
 - SUBTÍTULOS sincronizados en pantalla (estilo TikTok/YouTube: blancos con borde negro), palabra a palabra con lo que se dice.
