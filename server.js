@@ -381,7 +381,7 @@ async function api(u, q, U, r) {
     if (u === '/api/libretin/prueba' && P) { await L.enlacePrueba(!!o.on); await new Promise(r => setTimeout(r, o.on ? 6000 : 0)); return L.estado(); }
     return L.estado();
   }
-  if (u.startsWith('/api/viral')) {
+  if (/^\/api\/viral(\/|$)/.test(u)) { // ⚠ solo /api/viral y /api/viral/… ; NO /api/virales/… (ese es el Almacén de Virales, más abajo)
     const V = require('./lib/viral'), o = P ? (u === '/api/viral/apoyo' ? JSON.parse((await body(q, 8e6)).toString() || '{}') : await json(q)) : {};
     if (u === '/api/viral') return V.estado();
     if (u === '/api/viral/encender' && P) { await V.encender(); return V.estado(); }

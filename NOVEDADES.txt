@@ -1,3 +1,7 @@
+9.95.1 · 🔧 Arreglo: subir audios ahora funciona y se ven en el panel
+- Se corrige un choque de rutas: la subida de audios (y el tick de la fábrica) quedaban tapados por otra ruta parecida y fallaban sin avisar. Ya responde bien.
+- En el panel "Subir audios" aparece la lista de tus audios con su estado en vivo (🕒 En cola → ⚙ Creando % → ▶ Ver), así ves al instante si subió y cómo va.
+
 9.95.0 · 🎤 Subir audios → videos dibujados (tú pones la voz, yo hago el video)
 - Nuevo apartado "Subir audios" en el Almacén de Virales (columna derecha): sube tus voces de ElevenLabs o Suno, uno por uno o una carpeta entera.
 - Por cada audio, la fábrica DIBUJA un video con el personaje narrando (boca que habla, gestos, cámara y fondos que cambian en las pausas de la voz). No gasta créditos: todo es dibujo por código.

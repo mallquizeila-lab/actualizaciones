@@ -241,14 +241,18 @@ VIEWS.virales = () => {
   const vis = shorts.filter(j => fVir === 'todos' || j.channelId === fVir).slice().reverse();
   const panel = `<div class="vpanel"><h3>Canales listos para recibir</h3>${vch.length ? vch.map(c => `<div class="chrow2"><div class="av2" style="background:hsl(${hue(c.name || '?')},48%,45%)">${esc(String(c.name || '?').trim().charAt(0).toUpperCase() || '?')}</div><div style="flex:1;min-width:0"><div class="chn2">${esc(c.name)}</div><div class="chm2">${c.recibeVirales ? 'Próximo envío ' + esc(c.times?.youtube || '—') : 'Actívalo para recibir'}</div><div class="nets2">${netBadges(c)}</div></div>${c.recibeVirales ? '<span class="pill2 on">Listo ✓</span>' : `<button class="pill2 off" data-act="recibir" data-id="${c.id}" data-on="1">Activar</button>`}</div>`).join('') : '<p class="hint">Aún no hay canales de entretenimiento aquí.</p>'}</div>`;
   // 🎤 Subir audios: tú pones la voz (ElevenLabs/Suno) y la fábrica le dibuja un video a cada audio (sin gastar créditos).
-  const haciendo = shorts.filter(j => j.kind === 'anim' && ['cola', 'produciendo'].includes(j.status)).length;
+  const miaud = shorts.filter(j => j.kind === 'anim').slice().reverse();
+  const haciendo = miaud.filter(j => ['cola', 'produciendo'].includes(j.status)).length;
+  const listaAudios = miaud.length ? `<div class="aulist">${miaud.slice(0, 15).map(j => { const e = almacenEstado(j), done = j.result?.files?.youtube;
+    return `<div class="aurow"><span class="aun" title="${esc(j.title || j.topic || '')}">🎵 ${esc(String(j.title || j.topic || 'Audio').slice(0, 24))}</span>${done ? `<button class="b sm" style="padding:3px 10px" data-act="playVir" data-id="${j.id}">▶ Ver</button>` : `<span class="vbadge ${e.c}">${esc(e.t)}</span>`}</div>`; }).join('')}</div>` : '';
   const panelSubir = `<div class="vpanel"><h3>🎤 Subir audios</h3>
     <p class="hint">Sube tus voces (de ElevenLabs o Suno). Le dibujo un video a cada audio con el personaje narrando, <b>sin gastar créditos</b>. Puedes subir uno por uno o una carpeta entera.</p>
     ${vch.length > 1 ? `<label class="hint">Canal donde entran<select id="au-ch" style="width:100%;margin:4px 0 8px">${vch.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>` : ''}
     <div id="au-drop" class="audrop">Arrastra aquí tus audios<br><small>mp3, wav, m4a, ogg…</small></div>
     <div class="aubtns"><label class="b sm" style="cursor:pointer">📄 Elegir audios<input type="file" id="au-files" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac" multiple hidden></label>
       <label class="b sm ghost" style="cursor:pointer">📁 Subir carpeta<input type="file" id="au-dir" accept="audio/*" webkitdirectory multiple hidden></label></div>
-    <p class="hint" id="au-prog">${haciendo ? `🎨 Dibujando ${haciendo} video(s) de tus audios…` : ''}</p></div>`;
+    <p class="hint" id="au-prog">${haciendo ? `🎨 Dibujando ${haciendo} video(s) de tus audios…` : ''}</p>
+    ${miaud.length ? `<div class="auhd">Tus audios (${miaud.length})</div>${listaAudios}` : ''}</div>`;
   return `<h1>🏭 Almacén de Virales</h1>
   <p class="sub"><b>Proyecto aparte</b> de la sección "Videos": aquí solo entran los shorts de tus <b>canales de entretenimiento viral</b>. Se rellena solo y <b>nunca se borran</b>.</p>
   ${vch.length ? `<div class="vribbon"><div class="vstep">🏭 Fábrica<small>crea shorts solos</small></div><span class="varrow">→</span><div class="vstep">📦 Almacén<small>${stock} listos en stock</small></div><span class="varrow">→</span><div class="vstep">📡 Canal listo<small>recibe en su horario</small></div></div>
