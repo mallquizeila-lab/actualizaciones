@@ -1,3 +1,8 @@
+9.97.0 · 🏞️ Escenarios con profundidad (2.5D) + render más rápido (arregla los "Error")
+- ARREGLO IMPORTANTE para los audios que salían en "Error": el render de las narraciones largas tardaba demasiado y se cortaba por tiempo. Ahora es ~2.5x más rápido (cuadros en JPEG de alta calidad + 24 fps) y los videos dibujados tienen hasta 60 min de margen (es trabajo local y gratis). Vuelve a subir tus audios o pulsa "Rehacer" en los que fallaron.
+- Escenografía con sensación 3D (2.5D): el fondo, el personaje y un primer plano nuevo se mueven a distinta velocidad con la cámara (parallax), más neblina de profundidad, sombra del personaje en el piso y viñeta de cine. Cada escenario tiene su primer plano (columnas y dosel en el trono, juncos al atardecer, troncos en el bosque, asteroide en el espacio, matraces en el laboratorio, planta y libros en la biblioteca).
+- Misma calidad de dibujo, se ve con más volumen y profundidad, y sigue sin gastar créditos.
+
 9.96.0 · 🎭 Variedad: personajes y escenarios según el tema del audio
 - Ahora el video elige el PERSONAJE y los ESCENARIOS según el tema del audio (por el título que le pongas al archivo y el nicho del canal), sin gastar créditos.
 - Personajes nuevos: rey (historia/mitos), científico/sabio (ciencia/datos/salud), astronauta (espacio), figura de misterio (terror/leyendas), criatura (animales/naturaleza), reportera (curiosidades/top) y narrador joven (general).
