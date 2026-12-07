@@ -1,3 +1,10 @@
+9.103.0 · 🤖 ProfeCrea Studio Etapa 1: IA que edita, redimensiona y quita fondos (gratis)
+- 💬 Edita hablando: dile a la IA qué cambiar en tu diseño y lo hace: «fondo azul», «agranda el título», «agrega un subtítulo», «conviértelo en historia de Instagram». Gratis (con tu IA de Libretín).
+- 🔄 Magic Resize: convierte UN diseño a otro formato (Post, Historia, 16:9, A4…) REACOMODANDO los elementos, no solo estirándolos.
+- ✂️ Quitar fondo: borra el fondo de una imagen dentro de ProfeCrea, local y gratis (sin API, sin costo). Mejor con fondos lisos.
+- 🎨 Mi marca (Brand Kit): guarda tus colores, tipografías y logo del colegio y aplícalos con un clic en cualquier diseño.
+- Todo gratis, sin dependencias nuevas y sin tocar lo que ya tenías. Las funciones que cuestan dinero (generar imágenes/video con IA) quedan para cuando definas presupuesto.
+
 9.102.0 · 🎨 ProfeCrea Studio: tu estudio de diseño sube de nivel (Herramientas TIC)
 - 🏷️ Marca de agua PROFETOK configurable: va en tus descargas (PNG, SVG y PDF). La mueves (6 posiciones o repetida), le cambias tamaño y opacidad, o la quitas. Activada por defecto en diseños.
 - 🗂️ Panel de Capas: ordena (traer al frente / enviar atrás), oculta 👁️, bloquea 🔒, renombra y elimina cada objeto. Mucho más fácil manejar diseños con muchos elementos.

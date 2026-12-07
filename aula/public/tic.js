@@ -235,6 +235,9 @@
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
     if (diseno) bar.appendChild(btn2('🗂️ Capas', () => togglePanel('capas'), 'Capas'));
     if (diseno) bar.appendChild(btn2('🏷️ Marca', () => togglePanel('marca'), 'Marca de agua PROFETOK'));
+    if (diseno && !esInvitado) bar.appendChild(btn2('💬 Edita hablando', () => togglePanel('chat'), 'Dile a la IA qué cambiar'));
+    if (diseno && !esInvitado) bar.appendChild(btn2('🎨 Mi marca', () => togglePanel('kit'), 'Tu Brand Kit: colores, fuentes y logo'));
+    if (diseno) bar.appendChild(btn2('✂️ Quitar fondo', () => abrirQuitarFondo(), 'Quitar el fondo de la imagen seleccionada'));
     if (!esInvitado) bar.appendChild(btn2(diseno ? '✨ Diseña con IA' : '🤖 Asistente', () => togglePanel('asistente')));
     bar.appendChild(sep());
     bar.appendChild(btn2('⬇ PNG', () => exportar('png'), 'Descargar PNG'));
@@ -397,12 +400,12 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : panelAsistente)(side);
     }
     const CLIPART = ['⭐', '🌟', '🏅', '🏆', '🎖️', '🎓', '📚', '📖', '✏️', '✒️', '🖍️', '📌', '📍', '✅', '❌', '➡️', '⬅️', '🔴', '🟢', '🟡', '🔵', '❤️', '💡', '🔔', '🎉', '🎈', '🌈', '☀️', '🍎', '🧠', '👏', '👍', '😀', '🤔', '📝', '🔢', '🧮', '🌍', '🧪', '🎨', '🎵', '⚽', '🏫', '👩‍🏫'];
     function panelClipart(c) {
@@ -429,8 +432,15 @@
       if (diseno) {
         c.appendChild(el('p', { className: 'small muted', style: 'margin:2px 0 4px', textContent: '📐 Lienzo en blanco por tamaño' }));
         const tg = el('div', { className: 'tic-grid' });
-        for (const [t, w, h] of [['⬛ Post 1:1', 1080, 1080], ['📱 Historia 9:16', 1080, 1920], ['📷 Post 4:5', 1080, 1350], ['🖥️ Presentación 16:9', 1280, 720], ['📄 A4 vertical', 1240, 1754], ['📄 A4 horizontal', 1754, 1240]]) { const ch = el('div', { className: 'tic-chip', textContent: t }); ch.onclick = () => preset(w, h, 'blanco', '#ffffff', []); tg.appendChild(ch); }
+        const SIZES = [['⬛ Post 1:1', 1080, 1080], ['📱 Historia 9:16', 1080, 1920], ['📷 Post 4:5', 1080, 1350], ['🖥️ Presentación 16:9', 1280, 720], ['📄 A4 vertical', 1240, 1754], ['📄 A4 horizontal', 1754, 1240]];
+        for (const [t, w, h] of SIZES) { const ch = el('div', { className: 'tic-chip', textContent: t }); ch.onclick = () => preset(w, h, 'blanco', '#ffffff', []); tg.appendChild(ch); }
         c.appendChild(tg);
+        if (S.objs.length) {
+          c.appendChild(el('p', { className: 'small muted', style: 'margin:10px 0 4px', textContent: '🔄 Convertir ESTE diseño a otro tamaño (reacomoda los elementos):' }));
+          const cg = el('div', { className: 'tic-grid' });
+          for (const [t, w, h] of SIZES) { const ch = el('div', { className: 'tic-chip', textContent: t }); ch.onclick = () => { magicResize(w, h); toast('🔄 Redimensionado a ' + w + '×' + h); }; cg.appendChild(ch); }
+          c.appendChild(cg);
+        }
         c.appendChild(el('p', { className: 'small muted', style: 'margin:10px 0 4px', textContent: 'O una plantilla lista:' }));
       }
       const grid = el('div', { className: 'tic-grid' });
@@ -469,6 +479,135 @@
       else if (d.tipo === 'diploma') preset(1350, 1000, 'bgcolor', '#fffdf7', [{ t: 'rect', x: 45, y: 45, w: 1260, h: 910, color: '#b45309', width: 10 }, { t: 'rect', x: 68, y: 68, w: 1214, h: 864, color: '#d4a017', width: 3 }, T(emoji, 650, 120, 90, '#000'), T(ti.toUpperCase(), 300, 300, 58, '#92400e', true), su ? T(su, 300, 440, 36, '#334155') : null, { t: 'line', x1: 300, y1: 600, x2: 1050, y2: 600, color: '#cbd5e1', width: 2 }].filter(Boolean));
       else preset(1080, 1350, 'grad1', '#0ea5e9', [T(emoji, 90, 150, 130), T(ti.toUpperCase(), 90, 360, 76, '#fff', true), su ? T(su, 90, 640, 46) : null, cu ? T(cu, 90, 760, 36) : null].filter(Boolean));
     }
+    // ---------- Magic Resize: cambia el tamaño reacomodando los objetos (no estira) ----------
+    function magicResize(w2, h2, noSnap) {
+      if (!noSnap) snap();
+      const sx = w2 / S.W, sy = h2 / S.H, s = Math.min(sx, sy);
+      for (const o of S.objs) {
+        if (o.t === 'line' || o.t === 'arrow') { o.x1 *= sx; o.y1 *= sy; o.x2 *= sx; o.y2 *= sy; }
+        else if (o.t === 'path') { o.pts = (o.pts || []).map(p => ({ x: p.x * sx, y: p.y * sy })); }
+        else { o.x = (o.x || 0) * sx; o.y = (o.y || 0) * sy; if (o.w != null) o.w *= s; if (o.h != null) o.h *= s; if (o.size != null) o.size *= s; }
+      }
+      S.W = w2; S.H = h2; S.sel = -1; S.dirty = true; ajustar();
+    }
+
+    // ---------- aplicar operaciones de la IA (vocabulario fijo, todo validado) ----------
+    function aplicarOps(ops) {
+      if (!Array.isArray(ops) || !ops.length) return 0;
+      const hex = c => /^#[0-9a-f]{3,8}$/i.test(String(c)) ? c : null;
+      const num = (v, d) => { v = +v; return isFinite(v) ? v : d; };
+      const cx = v => Math.max(-2000, Math.min(S.W + 2000, num(v, 0))), cy = v => Math.max(-2000, Math.min(S.H + 2000, num(v, 0)));
+      const TIPO = { texto: 'text', rect: 'rect', elipse: 'ellipse', triangulo: 'triangle', linea: 'line', nota: 'note' };
+      snap(); let n = 0; const borrar = [];
+      for (const op of ops) {
+        if (!op || typeof op !== 'object') continue;
+        if (op.op === 'add') {
+          const t = TIPO[op.tipo]; if (!t) continue;
+          const o = { t, color: hex(op.color) || '#0f172a', alpha: 1 };
+          if (t === 'text') { o.text = String(op.texto || 'Texto').slice(0, 400); o.x = cx(op.x != null ? op.x : 60); o.y = cy(op.y != null ? op.y : 60); o.size = Math.max(8, Math.min(400, num(op.tam, 48))); o.bold = !!op.negrita; o.font = 'Arial, sans-serif'; }
+          else if (t === 'note') { o.text = String(op.texto || '').slice(0, 300); o.x = cx(op.x != null ? op.x : 60); o.y = cy(op.y != null ? op.y : 60); o.w = Math.max(60, num(op.w, 220)); o.h = Math.max(60, num(op.h, 160)); o.color = hex(op.color) || '#fde68a'; }
+          else if (t === 'line') { const bx = cx(op.x != null ? op.x : 60), by = cy(op.y != null ? op.y : 60); o.x1 = bx; o.y1 = by; o.x2 = cx(bx + num(op.w, 300)); o.y2 = by; o.width = Math.max(1, num(op.tam, 6)); }
+          else { o.x = cx(op.x != null ? op.x : 60); o.y = cy(op.y != null ? op.y : 60); o.w = Math.max(10, num(op.w, 220)); o.h = Math.max(10, num(op.h, 160)); o.fill = op.relleno !== false; o.width = 3; }
+          S.objs.push(o); n++;
+        } else if (op.op === 'editar') { const o = S.objs[op.i]; if (!o || o.bloq) continue;
+          if (hex(op.color) && o.t !== 'image') o.color = hex(op.color);
+          if (op.texto != null && (o.t === 'text' || o.t === 'note')) o.text = String(op.texto).slice(0, 400);
+          if (op.tam != null && o.t === 'text') o.size = Math.max(8, Math.min(400, num(op.tam, o.size)));
+          if (op.x != null) o.x = cx(op.x); if (op.y != null) o.y = cy(op.y);
+          if (op.w != null && o.w != null) o.w = Math.max(10, num(op.w, o.w)); if (op.h != null && o.h != null) o.h = Math.max(10, num(op.h, o.h));
+          if (op.opacidad != null) o.alpha = Math.max(0.05, Math.min(1, num(op.opacidad, 1)));
+          if (op.negrita != null && o.t === 'text') o.bold = !!op.negrita;
+          n++;
+        } else if (op.op === 'borrar') { if (S.objs[op.i]) { borrar.push(+op.i); n++; } }
+        else if (op.op === 'mover') { const o = S.objs[op.i]; if (!o || o.bloq) continue; const dx = num(op.dx, 0), dy = num(op.dy, 0); if (o.t === 'line' || o.t === 'arrow') { o.x1 += dx; o.y1 += dy; o.x2 += dx; o.y2 += dy; } else if (o.t === 'path') { o.pts = (o.pts || []).map(p => ({ x: p.x + dx, y: p.y + dy })); } else { o.x = (o.x || 0) + dx; o.y = (o.y || 0) + dy; } n++; }
+        else if (op.op === 'fondo') { const f = op.fondo; if (f === 'color' || (!f && hex(op.color))) { if (hex(op.color)) { S.bg = 'bgcolor'; S.bgColor = hex(op.color); n++; } } else if (['blanco', 'negro', 'grad1', 'grad2', 'grad3', 'grad4', 'grad5', 'grad6'].includes(f)) { S.bg = f; n++; } }
+        else if (op.op === 'formato') { magicResize(Math.max(100, Math.min(5000, num(op.w, S.W))), Math.max(100, Math.min(5000, num(op.h, S.H))), true); n++; }
+      }
+      for (const i of borrar.sort((a, b) => b - a)) S.objs.splice(i, 1);
+      S.sel = -1; S.dirty = true; draw(); return n;
+    }
+
+    // ---------- panel: editar hablando con la IA ----------
+    function panelChat(c) {
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 8px">Dime qué cambiar y lo hago. Ej.: «fondo azul», «agranda el título», «agrega un subtítulo», «conviértelo en historia de Instagram».</p>');
+      const log = el('div', { style: 'max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px' }); c.appendChild(log);
+      const linea = (txt, mio) => { const d = el('div', { textContent: txt, style: 'font-size:13px;padding:7px 10px;border-radius:12px;max-width:92%;' + (mio ? 'align-self:flex-end;background:#0284c7;color:#fff' : 'align-self:flex-start;background:#f1f5f9;color:#0f172a') }); log.appendChild(d); log.scrollTop = log.scrollHeight; };
+      const ta = el('textarea', { placeholder: 'Escribe tu instrucción…', style: 'width:100%;min-height:52px' }); c.appendChild(ta);
+      const b = el('button', { className: 'btn2 pri', textContent: '✨ Aplicar', style: 'width:100%;margin-top:6px' });
+      const enviar = async () => {
+        const instruccion = ta.value.trim(); if (!instruccion) return; linea(instruccion, true); ta.value = ''; b.disabled = true; b.textContent = 'Pensando…';
+        const estado = S.objs.map((o, i) => ({ i, t: o.t, texto: (o.t === 'text' || o.t === 'note') ? o.text : undefined, color: o.color, x: Math.round(o.x || o.x1 || 0), y: Math.round(o.y || o.y1 || 0), tam: o.size }));
+        try { const r = await api('tic/diseno-chat', { instruccion, estado, w: S.W, h: S.H, bg: S.bg });
+          if (r.aviso) { linea('⚠️ ' + r.aviso); } else { const n = aplicarOps(r.ops); linea((r.mensaje || 'Listo') + (n ? ' ✓ (' + n + ')' : ' (sin cambios)')); }
+        } catch (e) { linea('⚠️ ' + e.message); } finally { b.disabled = false; b.textContent = '✨ Aplicar'; }
+      };
+      b.onclick = enviar; ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } };
+      c.appendChild(b);
+      const ej = el('div', { style: 'display:flex;flex-wrap:wrap;gap:5px;margin-top:8px' });
+      for (const s of ['Fondo azul', 'Agranda el título', 'Centra el texto', 'Agrega un subtítulo', 'Más colorido']) { const ch = el('button', { textContent: s, className: 'tic-chip', style: 'font-size:12px' }); ch.onclick = () => { ta.value = s; enviar(); }; ej.appendChild(ch); }
+      c.appendChild(ej);
+    }
+
+    // ---------- panel: Brand Kit (colores, fuentes y logo del docente) ----------
+    let KIT = null;
+    async function panelKit(c) {
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 8px">Tu identidad: colores, tipografías y logo. Un clic para usarlos en cualquier diseño.</p>');
+      const cont = el('div'); c.appendChild(cont);
+      const guardar = async () => { try { await api('tic/marca-kit', { colores: KIT.colores, fuentes: KIT.fuentes, logo: KIT.logo }); } catch (e) { toast('⚠️ ' + e.message); } };
+      const pinta = () => {
+        cont.innerHTML = '<h4 style="margin:6px 0 4px">🎨 Colores</h4>';
+        const cg = el('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center' });
+        for (const col of KIT.colores) { const sw = el('button', { title: col + ' · clic para usar', style: 'width:30px;height:30px;border-radius:8px;border:1px solid #e2e8f0;cursor:pointer;background:' + col }); sw.onclick = () => { S.color = col; if (typeof colorIn !== 'undefined') colorIn.value = col; applySel('color'); toast('Color aplicado'); }; sw.oncontextmenu = e => { e.preventDefault(); KIT.colores = KIT.colores.filter(x => x !== col); guardar(); pinta(); }; cg.appendChild(sw); }
+        const addc = el('button', { textContent: '＋', title: 'Guardar el color actual', className: 'tic-tool' }); addc.onclick = () => { if (!KIT.colores.includes(S.color)) { KIT.colores.unshift(S.color); KIT.colores = KIT.colores.slice(0, 16); guardar(); pinta(); } }; cg.appendChild(addc);
+        cont.appendChild(cg); cont.appendChild(el('p', { className: 'small muted', style: 'margin:2px 0 0', textContent: 'Clic: usar · clic derecho: quitar' }));
+        cont.appendChild(el('h4', { style: 'margin:12px 0 4px', textContent: '🔤 Tipografías' }));
+        const fg = el('div', { className: 'tic-grid' });
+        for (const f of KIT.fuentes) { const ch = el('div', { className: 'tic-chip', textContent: f.split(',')[0], style: 'font-family:' + f }); ch.onclick = () => { S.font = f; applySel('font'); toast('Tipografía aplicada'); }; ch.oncontextmenu = e => { e.preventDefault(); KIT.fuentes = KIT.fuentes.filter(x => x !== f); guardar(); pinta(); }; fg.appendChild(ch); }
+        cont.appendChild(fg);
+        const addf = el('button', { className: 'btn2', textContent: '＋ Guardar tipografía actual', style: 'margin-top:4px' }); addf.onclick = () => { if (!KIT.fuentes.includes(S.font)) { KIT.fuentes.unshift(S.font); KIT.fuentes = KIT.fuentes.slice(0, 8); guardar(); pinta(); } }; cont.appendChild(addf);
+        cont.appendChild(el('h4', { style: 'margin:12px 0 4px', textContent: '🖼️ Logo' }));
+        if (KIT.logo) { const im = el('img', { src: KIT.logo, style: 'max-width:120px;max-height:80px;border:1px solid #e2e8f0;border-radius:8px;display:block;margin-bottom:6px' }); cont.appendChild(im); const ins = el('button', { className: 'btn2 pri', textContent: '➕ Poner logo en el diseño' }); ins.onclick = () => { const img = new Image(); img.onload = () => { snap(); const w = Math.min(S.W * .4, img.width), h = w * img.height / img.width; S.objs.push({ t: 'image', x: 40, y: 40, w, h, src: KIT.logo, _img: img }); S.sel = S.objs.length - 1; draw(); toast('Logo agregado'); }; img.src = KIT.logo; }; cont.appendChild(ins); }
+        const up = el('button', { className: 'btn2', textContent: KIT.logo ? 'Cambiar logo' : 'Subir logo', style: 'margin-left:6px' }); up.onclick = () => { const inp = el('input', { type: 'file', accept: 'image/*' }); inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const mx = 400, sc = Math.min(1, mx / Math.max(img.width, img.height)); const c2 = el('canvas', { width: Math.round(img.width * sc), height: Math.round(img.height * sc) }); c2.getContext('2d').drawImage(img, 0, 0, c2.width, c2.height); KIT.logo = c2.toDataURL('image/png'); guardar(); pinta(); }; img.src = rd.result; }; rd.readAsDataURL(f); }; inp.click(); }; cont.appendChild(up);
+      };
+      try { const r = await api('tic/marca-kit'); KIT = r.kit || { colores: [], fuentes: [], logo: '' }; } catch (e) { KIT = { colores: [], fuentes: [], logo: '' }; }
+      KIT.colores = KIT.colores || []; KIT.fuentes = KIT.fuentes || []; KIT.logo = KIT.logo || '';
+      pinta();
+    }
+
+    // ---------- quitar fondo de imagen (local, gratis): relleno por contigüidad desde los bordes ----------
+    function removeBG(imgEl, tol) {
+      const mx = 1200, sc = Math.min(1, mx / Math.max(imgEl.width, imgEl.height));
+      const w = Math.max(1, Math.round(imgEl.width * sc)), h = Math.max(1, Math.round(imgEl.height * sc));
+      const cv = el('canvas', { width: w, height: h }), cg = cv.getContext('2d'); cg.drawImage(imgEl, 0, 0, w, h);
+      const id = cg.getImageData(0, 0, w, h), d = id.data;
+      let sr = 0, sg = 0, sb = 0; for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) { const p = (y * w + x) * 4; sr += d[p]; sg += d[p + 1]; sb += d[p + 2]; }
+      sr /= 4; sg /= 4; sb /= 4;
+      const t2 = tol * tol * 3, visited = new Uint8Array(w * h), st = [];
+      for (let x = 0; x < w; x++) { st.push(x, (h - 1) * w + x); } for (let y = 0; y < h; y++) { st.push(y * w, y * w + w - 1); }
+      while (st.length) { const idx = st.pop(); if (visited[idx]) continue; visited[idx] = 1; const p = idx * 4; const dr = d[p] - sr, dg = d[p + 1] - sg, db = d[p + 2] - sb; if (dr * dr + dg * dg + db * db > t2) continue; d[p + 3] = 0; const x = idx % w, y = (idx / w) | 0; if (x > 0) st.push(idx - 1); if (x < w - 1) st.push(idx + 1); if (y > 0) st.push(idx - w); if (y < h - 1) st.push(idx + w); }
+      cg.putImageData(id, 0, 0); return cv.toDataURL('image/png');
+    }
+    function abrirQuitarFondo() {
+      if (S.sel < 0 || S.objs[S.sel].t !== 'image') return toast('Primero selecciona una imagen (herramienta ➚).');
+      const o = S.objs[S.sel], src = o.src;
+      const ov = el('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.6);display:grid;place-items:center;padding:18px';
+      const card = el('div'); card.style.cssText = 'background:#fff;border-radius:16px;padding:16px;max-width:460px;width:100%;max-height:90vh;overflow:auto';
+      card.innerHTML = '<h3 style="margin:0 0 4px">✂️ Quitar fondo</h3><p class="small muted" style="margin:0 0 10px">Local y gratis. Funciona mejor con fondos lisos (un color parejo).</p>';
+      const prev = el('div', { style: 'background:conic-gradient(#e2e8f0 25%,#fff 0 50%,#e2e8f0 0 75%,#fff 0) 0/24px 24px;border:1px solid #e2e8f0;border-radius:10px;min-height:180px;display:grid;place-items:center;overflow:hidden' });
+      const img = el('img', { style: 'max-width:100%;max-height:260px;display:block' }); prev.appendChild(img); card.appendChild(prev);
+      const row = el('div', { style: 'margin:10px 0' }); row.innerHTML = '<p class="small muted" style="margin:0 0 2px">Sensibilidad (súbela si queda fondo; bájala si se come la imagen)</p>';
+      const sl = el('input', { type: 'range', min: 8, max: 90, value: 32, style: 'width:100%' }); row.appendChild(sl); card.appendChild(row);
+      const imgEl = new Image(); let out = src;
+      const recompute = () => { try { out = removeBG(imgEl, +sl.value); img.src = out; } catch (e) { toast('⚠️ No se pudo procesar esta imagen'); } };
+      imgEl.onload = recompute; imgEl.src = src;
+      let t; sl.oninput = () => { clearTimeout(t); t = setTimeout(recompute, 120); };
+      const btns = el('div', { style: 'display:flex;gap:8px;justify-content:flex-end;margin-top:10px' });
+      const cancel = el('button', { className: 'btn2', textContent: 'Cancelar' }); cancel.onclick = () => ov.remove();
+      const ok = el('button', { className: 'btn2 pri', textContent: '✂️ Aplicar' }); ok.onclick = () => { snap(); o.src = out; const ni = new Image(); ni.onload = draw; ni.src = out; o._img = ni; ov.remove(); toast('✂️ Fondo quitado'); };
+      btns.appendChild(cancel); btns.appendChild(ok); card.appendChild(btns);
+      ov.appendChild(card); ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov);
+    }
+
     function exportar(fmt) {
       const nombre = (S.titulo || 'profetok').replace(/[^\w\-]+/g, '_').slice(0, 40);
       if (fmt === 'svg') { bajar(new Blob([exportarSVG()], { type: 'image/svg+xml' }), nombre + '.svg'); return; }
