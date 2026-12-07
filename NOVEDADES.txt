@@ -1,3 +1,10 @@
+9.95.0 · 🎤 Subir audios → videos dibujados (tú pones la voz, yo hago el video)
+- Nuevo apartado "Subir audios" en el Almacén de Virales (columna derecha): sube tus voces de ElevenLabs o Suno, uno por uno o una carpeta entera.
+- Por cada audio, la fábrica DIBUJA un video con el personaje narrando (boca que habla, gestos, cámara y fondos que cambian en las pausas de la voz). No gasta créditos: todo es dibujo por código.
+- Los videos terminados aparecen en el Almacén con su portada y un botón ▶ para verlos ahí mismo.
+- El dibujo se rasteriza con el navegador que ya trae tu PC (Edge/Chrome), sin instalar nada. Si no encuentra ninguno, lo avisa claro.
+- Nota: estos videos de audios no pasan por la fábrica automática ni por el interruptor de pausa; se hacen apenas subes el audio.
+
 9.94.1 · 🧹 Limpieza: los shorts cancelados por la pausa se borran solos
 - Mientras la fábrica viral está en pausa, los shorts que nunca llegaron a hacerse (sin video, no gastaron crédito) se borran solos en vez de quedar como "Error" en rojo. Quedan solo los videos reales ya producidos.
 

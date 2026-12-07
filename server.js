@@ -657,6 +657,26 @@ async function api(u, q, U, r) {
   if (u === '/api/virales/tick' && P) { let creado = false; try { creado = worker.viralKeep(); } catch (e) {} return { ok: 1, creado }; }
   // 🛑 Interruptor de la fábrica viral (apagada por defecto para no gastar crédito mientras se arma el motor nuevo).
   if (u === '/api/virales/activar' && P) { const o = await json(q); db.settings.viralActivo = o.on === true; saveAll.settings(); if (db.settings.viralActivo) { try { worker.viralKeep(true); } catch (e) {} } return { ok: 1, activo: db.settings.viralActivo }; }
+  // 🎤 Subir un AUDIO (voz de ElevenLabs/Suno): se guarda y la fábrica le dibuja un video (sin gastar créditos).
+  if (u === '/api/virales/audio' && P) {
+    const name = String(U.searchParams.get('name') || 'audio.mp3');
+    if (!/\.(mp3|wav|m4a|aac|ogg|oga|opus|webm|flac)$/i.test(name)) throw new Error('Formato de audio no soportado (usa mp3, wav, m4a, ogg, flac u opus)');
+    // El canal del proyecto viral al que entra el video: el elegido, o el primero de entretenimiento.
+    const pedido = channel(U.searchParams.get('channel') || '');
+    const ch = (pedido && (pedido.recibeVirales || pedido.entretenimiento)) ? pedido : db.channels.find(c => c.recibeVirales || c.entretenimiento);
+    if (!ch) throw new Error('Primero activa un canal de entretenimiento en el Almacén (botón "Activar"). Ahí entrarán los videos de tus audios.');
+    const dir = path.join(DATA, 'virales', 'audios'); fs.mkdirSync(dir, { recursive: true });
+    const fname = 'a-' + uid() + path.extname(name).toLowerCase(), dest = path.join(dir, fname);
+    const w = fs.createWriteStream(dest); let n = 0;
+    for await (const x of q) { n += x.length; if (n > 80e6) { w.destroy(); fs.rmSync(dest, { force: true }); throw new Error('Audio demasiado grande (máx 80 MB)'); } w.write(x); }
+    await new Promise(r => w.end(r));
+    if (n < 2000) { fs.rmSync(dest, { force: true }); throw new Error('El audio llegó vacío'); }
+    const titulo = String(U.searchParams.get('name') || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 90) || 'Audio sin título';
+    const j = worker.newJob(ch, { kind: 'anim', viral: true, title: titulo, topic: titulo, publishDate: U.searchParams.get('date') || undefined });
+    j.audio = fname; saveAll.jobs();
+    worker.loop();
+    return { ok: 1, id: j.id, channel: ch.id };
+  }
   if (u === '/api/chat/adjunto' && P) { // fotos, videos y textos para el asistente
     const nombre = decodeURIComponent(q.headers['x-name'] || 'archivo').slice(0, 120);
     return require('./lib/adjuntos').guardar(nombre, await body(q, 60e6));

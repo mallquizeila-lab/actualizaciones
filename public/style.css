@@ -145,4 +145,23 @@ a { color: var(--brand2); }
 .pill2 { margin-left: auto; font-size: 11.5px; font-weight: 800; padding: 6px 11px; border-radius: 20px; white-space: nowrap; border: 0; cursor: pointer; }
 .pill2.on { background: #e7f3ec; color: var(--brand); cursor: default; }
 .pill2.off { background: var(--brand); color: #fff; }
-@media (max-width: 900px) { .valm { flex-direction: column; } .vpanel { width: 100%; } }
+.vcol { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; }
+.vcol .vpanel { width: 100%; }
+/* 🎤 Subir audios */
+.audrop { border: 2px dashed var(--line); border-radius: 11px; padding: 18px 10px; text-align: center; color: var(--mute); font-size: 13px; background: #fafaf9; transition: .15s; }
+.audrop.over { border-color: var(--brand); background: #eef7f1; color: var(--brand); }
+.aubtns { display: flex; gap: 8px; margin-top: 9px; }
+.aubtns .b { flex: 1; text-align: center; }
+/* ▶ Play en tarjetas terminadas */
+.vth.playable { cursor: pointer; }
+.vplay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: #000000a6; color: #fff; display: grid; place-items: center; font-size: 22px; padding-left: 4px; transition: .15s; }
+.vth.playable:hover .vplay { background: var(--brand); transform: translate(-50%, -50%) scale(1.08); }
+.vtt { position: relative; z-index: 1; text-shadow: 0 1px 4px #000000a6; }
+/* Reproductor flotante */
+.vov { position: fixed; inset: 0; background: #000000cc; z-index: 999; display: grid; place-items: center; padding: 20px; }
+.vov[hidden] { display: none; }
+.vovbox { position: relative; max-width: 420px; width: 100%; }
+.vovbox video { width: 100%; max-height: 80vh; border-radius: 12px; background: #000; display: block; }
+.vovx { position: absolute; top: -14px; right: -14px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #fff; font-size: 17px; cursor: pointer; box-shadow: 0 2px 10px #0006; }
+.vovt { color: #fff; text-align: center; margin-top: 10px; font-weight: 700; }
+@media (max-width: 900px) { .valm { flex-direction: column; } .vpanel, .vcol { width: 100%; } }

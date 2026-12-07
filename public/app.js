@@ -240,11 +240,23 @@ VIEWS.virales = () => {
   const stock = shorts.filter(j => j.status === 'aprobado' && !j.recopId).length;
   const vis = shorts.filter(j => fVir === 'todos' || j.channelId === fVir).slice().reverse();
   const panel = `<div class="vpanel"><h3>Canales listos para recibir</h3>${vch.length ? vch.map(c => `<div class="chrow2"><div class="av2" style="background:hsl(${hue(c.name || '?')},48%,45%)">${esc(String(c.name || '?').trim().charAt(0).toUpperCase() || '?')}</div><div style="flex:1;min-width:0"><div class="chn2">${esc(c.name)}</div><div class="chm2">${c.recibeVirales ? 'Próximo envío ' + esc(c.times?.youtube || '—') : 'Actívalo para recibir'}</div><div class="nets2">${netBadges(c)}</div></div>${c.recibeVirales ? '<span class="pill2 on">Listo ✓</span>' : `<button class="pill2 off" data-act="recibir" data-id="${c.id}" data-on="1">Activar</button>`}</div>`).join('') : '<p class="hint">Aún no hay canales de entretenimiento aquí.</p>'}</div>`;
+  // 🎤 Subir audios: tú pones la voz (ElevenLabs/Suno) y la fábrica le dibuja un video a cada audio (sin gastar créditos).
+  const haciendo = shorts.filter(j => j.kind === 'anim' && ['cola', 'produciendo'].includes(j.status)).length;
+  const panelSubir = `<div class="vpanel"><h3>🎤 Subir audios</h3>
+    <p class="hint">Sube tus voces (de ElevenLabs o Suno). Le dibujo un video a cada audio con el personaje narrando, <b>sin gastar créditos</b>. Puedes subir uno por uno o una carpeta entera.</p>
+    ${vch.length > 1 ? `<label class="hint">Canal donde entran<select id="au-ch" style="width:100%;margin:4px 0 8px">${vch.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>` : ''}
+    <div id="au-drop" class="audrop">Arrastra aquí tus audios<br><small>mp3, wav, m4a, ogg…</small></div>
+    <div class="aubtns"><label class="b sm" style="cursor:pointer">📄 Elegir audios<input type="file" id="au-files" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac" multiple hidden></label>
+      <label class="b sm ghost" style="cursor:pointer">📁 Subir carpeta<input type="file" id="au-dir" accept="audio/*" webkitdirectory multiple hidden></label></div>
+    <p class="hint" id="au-prog">${haciendo ? `🎨 Dibujando ${haciendo} video(s) de tus audios…` : ''}</p></div>`;
   return `<h1>🏭 Almacén de Virales</h1>
   <p class="sub"><b>Proyecto aparte</b> de la sección "Videos": aquí solo entran los shorts de tus <b>canales de entretenimiento viral</b>. Se rellena solo y <b>nunca se borran</b>.</p>
   ${vch.length ? `<div class="vribbon"><div class="vstep">🏭 Fábrica<small>crea shorts solos</small></div><span class="varrow">→</span><div class="vstep">📦 Almacén<small>${stock} listos en stock</small></div><span class="varrow">→</span><div class="vstep">📡 Canal listo<small>recibe en su horario</small></div></div>
   <div class="quick"><button class="b sm ${fVir === 'todos' ? '' : 'ghost'}" data-act="fvir" data-c="todos">Todos · ${shorts.length}</button>${vch.map(c => `<button class="b sm ${fVir === c.id ? '' : 'ghost'}" data-act="fvir" data-c="${c.id}">${esc(c.name)} · ${shorts.filter(j => j.channelId === c.id).length}</button>`).join('')}</div>
-  <div class="valm">${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id); return `<div class="vcard2"><div class="vth" style="background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))"><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span>${e.p != null ? `<div class="vprog"><i style="width:${Math.max(3, e.p)}%"></i></div>` : ''}</div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>` : `<div class="card empty" style="flex:1">${vch.some(c => c.recibeVirales) ? '🏭 La fábrica ya está creando los primeros shorts de este proyecto… en unos minutos aparecerán aquí (se refresca solo).' : 'Pulsa Activar en un canal de la derecha y la fábrica empezará a crear shorts al instante.'}</div>`}${panel}</div>`
+  <div class="valm">${vis.length ? `<div class="vgrid">${vis.slice(0, 48).map(j => { const e = almacenEstado(j), g = hue(j.title || j.topic || j.id);
+      const done = j.result?.files?.youtube, base = j.result ? `/files/videos/${j.result.dir}/` : '';
+      const th = done && j.result.files.cover ? `background-image:url(${base}${j.result.files.cover});background-size:cover;background-position:center` : `background:linear-gradient(150deg,hsl(${g},55%,20%),hsl(${g},60%,42%))`;
+      return `<div class="vcard2"><div class="vth${done ? ' playable' : ''}" style="${th}" ${done ? `data-act="playVir" data-id="${j.id}"` : ''}><span class="vtt">${esc(String(j.topic || j.title || 'Video').slice(0, 72))}</span>${done ? '<span class="vplay">▶</span>' : ''}${e.p != null ? `<div class="vprog"><i style="width:${Math.max(3, e.p)}%"></i></div>` : ''}</div><div class="vb"><div class="vch">${esc(chName(j.channelId))}</div><span class="vbadge ${e.c}">${esc(e.t)}</span></div></div>`; }).join('')}</div>` : `<div class="card empty" style="flex:1">${vch.some(c => c.recibeVirales) ? '🏭 Aún no hay videos. Sube tus audios en el panel de la derecha y aparecerán aquí dibujados.' : 'Pulsa Activar en un canal de la derecha y luego sube tus audios para que se dibujen.'}</div>`}<div class="vcol">${panel}${panelSubir}</div></div>`
     : '<div class="card empty">Aún no tienes canales de entretenimiento viral en este proyecto.<br>Ve a <b>Canales → Editar un canal</b> y pulsa <b>"🎬 Modo entretenimiento viral"</b> para que entre aquí.</div>'}`;
 };
 async function loadRecop() { RPt = Date.now(); try { RP = await api('/api/recop', {}); } catch (e) { RP = { error: e.message, canales: [] }; } if (tab === 'recop' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }
@@ -1309,6 +1321,41 @@ document.addEventListener('dragover', e => { const d = e.target.closest?.('#drop
 document.addEventListener('dragleave', e => { const d = e.target.closest?.('#drop'); if (d) d.classList.remove('over'); });
 document.addEventListener('drop', e => { const d = e.target.closest?.('#drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); const fs = [...e.dataTransfer.files].filter(f => /video|\.(mp4|mov|mkv|webm|m4v)$/i.test(f.type + f.name)); if (fs.length) uploadVideos(fs).catch(err => alert(err.message)); });
 
+// 🎤 Subida de audios (uno por uno o una carpeta entera): cada audio crea un video dibujado en el Almacén.
+async function uploadAudios(files) {
+  const out = $('#au-prog'), chSel = $('#au-ch'), chId = chSel ? chSel.value : '';
+  const auds = [...files].filter(f => /audio|\.(mp3|wav|m4a|aac|ogg|oga|opus|flac)$/i.test((f.type || '') + ' ' + f.name));
+  if (!auds.length) { if (out) out.textContent = 'No encontré audios en lo que soltaste.'; return; }
+  let hechos = 0;
+  for (const [i, f] of auds.entries()) {
+    try {
+      await new Promise((ok, no) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', '/api/virales/audio?' + new URLSearchParams({ name: f.name, ...(chId ? { channel: chId } : {}) }));
+        x.setRequestHeader('x-sf', '1');
+        x.upload.onprogress = ev => { if (out) out.textContent = `Subiendo ${i + 1} de ${auds.length}: ${f.name} (${Math.round(ev.loaded / ev.total * 100)}%)`; };
+        x.onload = () => { const j = JSON.parse(x.responseText || '{}'); if (x.status >= 400 || j.error) no(new Error(j.error || 'Error')); else ok(j); };
+        x.onerror = () => no(new Error('No se pudo subir ' + f.name));
+        x.send(f);
+      });
+      hechos++;
+    } catch (e) { if (out) out.textContent = '⚠ ' + e.message; }
+  }
+  if (out) out.textContent = `✓ ${hechos} audio(s) en cola. Se van dibujando y aparecen aquí con ▶ para verlos.`;
+  await refresh(true);
+}
+// Reproductor flotante para ver un video terminado dentro del Almacén.
+function mostrarVideo(src, titulo) {
+  let ov = document.getElementById('vov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'vov'; ov.className = 'vov'; ov.hidden = true; document.body.appendChild(ov);
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.classList.contains('vovx')) { try { ov.querySelector('video')?.pause(); } catch (x) {} ov.hidden = true; } }); }
+  ov.innerHTML = `<div class="vovbox"><button class="vovx" title="Cerrar">✕</button><video src="${src}" controls autoplay playsinline></video><div class="vovt">${esc(titulo || '')}</div></div>`;
+  ov.hidden = false;
+}
+document.addEventListener('dragover', e => { const d = e.target.closest?.('#au-drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest?.('#au-drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest?.('#au-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer.files.length) uploadAudios([...e.dataTransfer.files]).catch(err => alert(err.message)); });
+
 // ---------- Acciones ----------
 
 // ---------- Desarmar video ----------
@@ -1492,6 +1539,7 @@ const ACT = {
   mdIngBorrar: guard(async el => { if (!confirm('¿Borrar este ingreso?')) return; MD = await api('/api/mando/ingreso', { borrar: el.dataset.id }); render(); }),
   go: el => { tab = el.dataset.tab; store.set('tab', tab); render(); },
   fvir: el => { fVir = el.dataset.c; render(); },
+  playVir: el => { const j = S.jobs.find(x => x.id === el.dataset.id); if (!j?.result?.files?.youtube) return; mostrarVideo(`/files/videos/${j.result.dir}/${j.result.files.youtube}`, j.title || j.topic || 'Video'); },
   recibir: guard(async el => { const on = el.dataset.on === '1'; await api('/api/channel/recibir', { channelId: el.dataset.id, on }); await refresh(true); toast(on ? 'Canal listo para recibir videos 📡' : 'El canal ya no recibe'); }),
   recopBuild: guard(async el => { toast('Uniendo videos… puede tardar un par de minutos'); const r = await api('/api/recop/build', { channelId: el.dataset.id }); await loadRecop(); toast('🎞️ Recopilación #' + r.n + ' lista (' + fmtS(r.dur) + ') ✓'); }),
   filter: el => { filter = el.dataset.f; store.set('filter', filter); render(); },
@@ -1883,6 +1931,7 @@ document.addEventListener('change', guard(async e => {
   if (t.dataset.actChange === 'reCh') { store.set('reCh', t.value); render(); return; }
   if (t.id === 're-files' && t.files.length) { await uploadVideos([...t.files]); return; }
   if (t.id === 'ds-files' && t.files.length) { await uploadDS([...t.files]); return; }
+  if ((t.id === 'au-files' || t.id === 'au-dir') && t.files.length) { await uploadAudios([...t.files]); t.value = ''; return; }
   if (t.id === 'chatFile' && t.files.length) { await subirAdj(t.files); t.value = ''; return; }
   if (t.id === 'vf-dest') { VS = await api('/api/viral/ajustes', { destacado: t.checked }); toast(t.checked ? 'Tu último video será el destacado' : 'Desactivado'); return; }
   if (t.dataset.actChange === 'embAj') { if (t.id === 'emb-fb' && t.checked && !confirm('El Embajador publicará 1 post al día (el kit del día, en español) en tu página de Facebook. ¿Activar?')) { t.checked = false; return; } MD = await api('/api/mando/embajador', { fbAuto: $('#emb-fb').checked, hora: $('#emb-hora').value, shortsSemana: $('#emb-sh').value }); toast('🌍 Embajador actualizado'); render(); return; }
