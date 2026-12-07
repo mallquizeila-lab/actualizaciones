@@ -1,3 +1,9 @@
+9.96.0 · 🎭 Variedad: personajes y escenarios según el tema del audio
+- Ahora el video elige el PERSONAJE y los ESCENARIOS según el tema del audio (por el título que le pongas al archivo y el nicho del canal), sin gastar créditos.
+- Personajes nuevos: rey (historia/mitos), científico/sabio (ciencia/datos/salud), astronauta (espacio), figura de misterio (terror/leyendas), criatura (animales/naturaleza), reportera (curiosidades/top) y narrador joven (general).
+- Escenarios nuevos: laboratorio, biblioteca, bosque nocturno y espacio, además del trono y el exterior al atardecer. Las escenas rotan entre los fondos propios del tema.
+- Ejemplos: "rey Midas" → rey en el trono; "agujero negro" → astronauta en el espacio; "tu perro" → criatura en el bosque; "caso paranormal" → figura de misterio. Para elegir bien el personaje, ponle al archivo de audio un nombre con el tema.
+
 9.95.1 · 🔧 Arreglo: subir audios ahora funciona y se ven en el panel
 - Se corrige un choque de rutas: la subida de audios (y el tick de la fábrica) quedaban tapados por otra ruta parecida y fallaban sin avisar. Ya responde bien.
 - En el panel "Subir audios" aparece la lista de tus audios con su estado en vivo (🕒 En cola → ⚙ Creando % → ▶ Ver), así ves al instante si subió y cómo va.
