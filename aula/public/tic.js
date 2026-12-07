@@ -128,7 +128,7 @@
       <p class="muted" style="margin-top:-6px">Crea, dibuja y diseña para tus clases. <b>Gratis</b>, funciona en celular, tablet y PC, y se guarda solo.</p>
       <div class="tic-cards">
         <div class="tic-card" data-abrir="pizarra"><div class="ic">🪄</div><b>Pizarra Mágica</b><small>Dibuja, escribe y explica. Fondos, figuras, imágenes y exporta a PNG/PDF.</small></div>
-        <div class="tic-card" data-abrir="diseno"><div class="ic">🎨</div><b>ProfeCrea · Estudio de diseño</b><small>Carteles, diplomas, horarios y portadas con plantillas listas. Como Canva, gratis y dentro de ProfeTok.</small></div>
+        <div class="tic-card" data-abrir="diseno"><div class="ic">🎨</div><b>ProfeCrea Studio · Estudio de diseño</b><small>Carteles, diplomas, horarios y portadas. Capas, opacidad, marca de agua PROFETOK, tamaños para redes y exporta PNG, SVG y PDF. Como Canva, gratis y dentro de ProfeTok.</small></div>
         <div class="tic-card" data-asis><div class="ic">🤖</div><b>Asistente Libretín 🎤</b><small>Háblale por el micrófono o escríbele: sesiones, exámenes, ideas y dudas. Te responde hablando.</small></div>
         <div class="tic-card" data-muro><div class="ic">📌</div><b>Muro Digital</b><small>Tablero de tarjetas (como Padlet) con texto, color e imágenes. Compártelo por un enlace.</small></div>
         <div class="tic-card" data-presenta><div class="ic">📊</div><b>Presentaciones</b><small>Dale un tema y Libretín arma las diapositivas listas para proyectar, descargar o imprimir.</small></div>
@@ -196,8 +196,10 @@
       id: id || null, tipo: diseno ? 'diseno' : 'pizarra', titulo: diseno ? 'Mi diseño' : 'Mi pizarra',
       bg: diseno ? 'blanco' : 'blanco', bgColor: '#ffffff', W: diseno ? 1080 : 1280, H: diseno ? 1080 : 800,
       objs: [], tool: 'pen', color: diseno ? '#0f172a' : '#e11d48', width: 4, size: 32, fill: false, font: 'Arial, sans-serif', bold: false,
-      view: { s: 1, x: 0, y: 0 }, sel: -1, undo: [], redo: [], noteIdx: 0
+      view: { s: 1, x: 0, y: 0 }, sel: -1, undo: [], redo: [], noteIdx: 0,
+      marca: { on: diseno, texto: 'PROFETOK', pos: 'br', tam: 3, op: 0.5 }, alpha: 1, dirty: false
     };
+    let autosaveT = null;
 
     const root = el('div', { className: 'tic-ed' });
     document.body.appendChild(root);
@@ -222,6 +224,7 @@
     const fillBtn = el('button', { className: 'tic-tool', title: 'Relleno', textContent: '🩹' }); fillBtn.onclick = () => { S.fill = !S.fill; fillBtn.classList.toggle('on', S.fill); applySel('fill'); }; bar.appendChild(fillBtn);
     const boldBtn = el('button', { className: 'tic-tool', title: 'Negrita', textContent: 'B', style: 'font-weight:800' }); boldBtn.onclick = () => { S.bold = !S.bold; boldBtn.classList.toggle('on', S.bold); applySel('bold'); }; bar.appendChild(boldBtn);
     const fontSel = el('select', { className: 'tic-font', title: 'Tipo de letra' }); for (const [v, n] of [['Arial, sans-serif', 'Arial'], ['Georgia, serif', 'Georgia'], ['Trebuchet MS, sans-serif', 'Trebuchet'], ['Comic Sans MS, cursive', 'Comic'], ['Impact, sans-serif', 'Impact'], ['Courier New, monospace', 'Mono']]) fontSel.appendChild(el('option', { value: v, textContent: n })); fontSel.onchange = () => { S.font = fontSel.value; applySel('font'); }; bar.appendChild(fontSel);
+    if (diseno) { const opacIn = el('input', { type: 'range', min: 10, max: 100, value: 100, title: 'Opacidad del objeto', style: 'width:80px' }); opacIn.oninput = () => { S.alpha = +opacIn.value / 100; applySel('alpha'); }; bar.appendChild(opacIn); }
     bar.appendChild(sep());
     bar.appendChild(btn2('↶', () => undo(), 'Deshacer'));
     bar.appendChild(btn2('↷', () => redo(), 'Rehacer'));
@@ -230,11 +233,16 @@
     bar.appendChild(btn2('🎨 Fondos', () => togglePanel('fondos')));
     bar.appendChild(btn2('📑 Plantillas', () => togglePanel('plantillas')));
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
+    if (diseno) bar.appendChild(btn2('🗂️ Capas', () => togglePanel('capas'), 'Capas'));
+    if (diseno) bar.appendChild(btn2('🏷️ Marca', () => togglePanel('marca'), 'Marca de agua PROFETOK'));
     if (!esInvitado) bar.appendChild(btn2(diseno ? '✨ Diseña con IA' : '🤖 Asistente', () => togglePanel('asistente')));
     bar.appendChild(sep());
     bar.appendChild(btn2('⬇ PNG', () => exportar('png'), 'Descargar PNG'));
+    if (diseno) bar.appendChild(btn2('⬇ SVG', () => exportar('svg'), 'Descargar SVG (vectorial)'));
     bar.appendChild(btn2('⬇ PDF', () => exportar('pdf'), 'Descargar PDF'));
     if (!esInvitado) bar.appendChild(btn2('💾 Guardar', () => guardar(), 'Guardar', true));
+    const guardoChip = el('span', { className: 'tic-guardo' }); guardoChip.style.cssText = 'margin-left:6px;font-size:12px;color:#64748b;white-space:nowrap'; if (diseno && !esInvitado) bar.appendChild(guardoChip);
+    const setGuardo = t => { guardoChip.textContent = t; };
     if (!diseno && !esInvitado) bar.appendChild(btn2('🔗 Compartir', () => compartirPiz(), 'Compartir para editar en equipo', true));
     const vivoChip = el('span', { className: 'tic-vivo', title: 'Personas editando ahora mismo' });
     vivoChip.style.cssText = 'display:none;align-items:center;gap:4px;margin-left:6px;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:700;font-size:13px;white-space:nowrap';
@@ -292,8 +300,9 @@
       g.save(); g.translate(S.view.x, S.view.y); g.scale(S.view.s, S.view.s);
       g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.18)'; g.shadowBlur = 18; g.fillRect(0, 0, S.W, S.H); g.shadowBlur = 0;
       drawBg();
-      for (const o of S.objs) drawObj(o);
+      for (const o of S.objs) if (!o.oculto) drawObj(o);
       if (tempObj) drawObj(tempObj, true);
+      dibujarMarca(g, S);
       g.strokeStyle = '#cbd5e1'; g.lineWidth = 1 / S.view.s; g.strokeRect(0, 0, S.W, S.H);
       g.restore();
     }
@@ -305,12 +314,12 @@
       if (o.t === 'text') { g.font = `${o.size || 28}px ${o.font || 'Arial'}`; const lines = (o.text || '').split('\n'); const w = Math.max(10, ...lines.map(l => g.measureText(l).width)); return { x: o.x, y: o.y, w, h: lines.length * (o.size || 28) * 1.25 }; }
       const x = Math.min(o.x, o.x + o.w), y = Math.min(o.y, o.y + o.h); return { x, y, w: Math.abs(o.w), h: Math.abs(o.h) };
     }
-    function hit(p) { for (let i = S.objs.length - 1; i >= 0; i--) { const b = bbox(S.objs[i]); if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6) return i; } return -1; }
+    function hit(p) { for (let i = S.objs.length - 1; i >= 0; i--) { const o = S.objs[i]; if (o.oculto || o.bloq) continue; const b = bbox(o); if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6) return i; } return -1; }
     function onHandle(p) { if (S.sel < 0) return false; const b = bbox(S.objs[S.sel]); return Math.abs(p.x - (b.x + b.w)) < 14 / S.view.s && Math.abs(p.y - (b.y + b.h)) < 14 / S.view.s; }
 
     // ---------- interacción ----------
     let drawing = false, tempObj = null, start = null, panStart = null, moving = null, resizing = false;
-    function snap() { S.undo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); if (S.undo.length > 40) S.undo.shift(); S.redo = []; }
+    function snap() { S.undo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); if (S.undo.length > 40) S.undo.shift(); S.redo = []; S.dirty = true; }
     function undo() { if (!S.undo.length) return; S.redo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); const st = S.undo.pop(); restore(st); }
     function redo() { if (!S.redo.length) return; S.undo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); const st = S.redo.pop(); restore(st); }
     function restore(st) { S.objs = st.a; S.bg = st.bg; S.bgColor = st.bgColor; S.sel = -1; S.objs.forEach(o => { if (o.t === 'image' && o.src && !o._img) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; } }); draw(); }
@@ -352,7 +361,7 @@
     function valido(o) { if (o.t === 'path') return o.pts.length > 1; if (o.t === 'line' || o.t === 'arrow') return Math.hypot(o.x2 - o.x1, o.y2 - o.y1) > 4; return (o.w > 4 && o.h > 4); }
     function moveObj(o, orig, dx, dy) { if (o.t === 'path') o.pts = orig.pts.map(q => ({ x: q.x + dx, y: q.y + dy })); else if (o.t === 'line' || o.t === 'arrow') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; } else { o.x = orig.x + dx; o.y = orig.y + dy; } }
     function resizeObj(o, p, b) { if (o.t === 'text') { o.size = Math.max(10, (p.y - o.y) / ((o.text || 'A').split('\n').length * 1.25)); } else if (o.t === 'line' || o.t === 'arrow') { o.x2 = p.x; o.y2 = p.y; } else if (o.t === 'path') { const sx = (p.x - b.x) / (b.w || 1), sy = (p.y - b.y) / (b.h || 1); o.pts = o.pts.map(q => ({ x: b.x + (q.x - b.x) * Math.max(.05, sx), y: b.y + (q.y - b.y) * Math.max(.05, sy) })); } else { o.w = Math.max(8, p.x - o.x); o.h = Math.max(8, p.y - o.y); } }
-    function applySel(prop) { if (S.sel < 0) return; const o = S.objs[S.sel]; if (prop === 'color' && o.t !== 'image') o.color = S.color; if (prop === 'width') o.width = S.width; if (prop === 'fill' && 'fill' in o) o.fill = S.fill; if (prop === 'bold' && o.t === 'text') o.bold = S.bold; if (prop === 'font' && o.t === 'text') o.font = S.font; draw(); }
+    function applySel(prop) { if (S.sel < 0) return; const o = S.objs[S.sel]; if (o.bloq) return; if (prop === 'color' && o.t !== 'image') o.color = S.color; if (prop === 'width') o.width = S.width; if (prop === 'fill' && 'fill' in o) o.fill = S.fill; if (prop === 'bold' && o.t === 'text') o.bold = S.bold; if (prop === 'font' && o.t === 'text') o.font = S.font; if (prop === 'alpha') o.alpha = S.alpha; S.dirty = true; draw(); }
 
     // ---------- texto / nota con input flotante ----------
     function editarTexto(p, existente) {
@@ -388,12 +397,12 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : panelAsistente)(side);
     }
     const CLIPART = ['⭐', '🌟', '🏅', '🏆', '🎖️', '🎓', '📚', '📖', '✏️', '✒️', '🖍️', '📌', '📍', '✅', '❌', '➡️', '⬅️', '🔴', '🟢', '🟡', '🔵', '❤️', '💡', '🔔', '🎉', '🎈', '🌈', '☀️', '🍎', '🧠', '👏', '👍', '😀', '🤔', '📝', '🔢', '🧮', '🌍', '🧪', '🎨', '🎵', '⚽', '🏫', '👩‍🏫'];
     function panelClipart(c) {
@@ -417,6 +426,13 @@
           ['✍️ Caligrafía', () => { snap(); S.bg = 'caligrafia'; draw(); }]];
       c.innerHTML = '<h4>📑 Plantillas</h4>';
       if (diseno && window.PLANTILLAS) { const gb = el('button', { style: 'width:100%;border:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-radius:10px;padding:11px;cursor:pointer;font-weight:800;margin-bottom:10px;font-size:14px', textContent: '📚 Galería de plantillas' }); gb.onclick = () => window.PLANTILLAS.galeria(sp => preset(sp.w, sp.h, sp.bg, sp.bgColor, sp.objs)); c.appendChild(gb); c.appendChild(el('p', { className: 'small muted', style: 'margin:0 0 8px', textContent: 'O una rápida:' })); }
+      if (diseno) {
+        c.appendChild(el('p', { className: 'small muted', style: 'margin:2px 0 4px', textContent: '📐 Lienzo en blanco por tamaño' }));
+        const tg = el('div', { className: 'tic-grid' });
+        for (const [t, w, h] of [['⬛ Post 1:1', 1080, 1080], ['📱 Historia 9:16', 1080, 1920], ['📷 Post 4:5', 1080, 1350], ['🖥️ Presentación 16:9', 1280, 720], ['📄 A4 vertical', 1240, 1754], ['📄 A4 horizontal', 1754, 1240]]) { const ch = el('div', { className: 'tic-chip', textContent: t }); ch.onclick = () => preset(w, h, 'blanco', '#ffffff', []); tg.appendChild(ch); }
+        c.appendChild(tg);
+        c.appendChild(el('p', { className: 'small muted', style: 'margin:10px 0 4px', textContent: 'O una plantilla lista:' }));
+      }
       const grid = el('div', { className: 'tic-grid' });
       for (const [t, fn] of plantillas) { const ch = el('div', { className: 'tic-chip', textContent: t }); ch.onclick = fn; grid.appendChild(ch); }
       c.appendChild(grid);
@@ -454,31 +470,127 @@
       else preset(1080, 1350, 'grad1', '#0ea5e9', [T(emoji, 90, 150, 130), T(ti.toUpperCase(), 90, 360, 76, '#fff', true), su ? T(su, 90, 640, 46) : null, cu ? T(cu, 90, 760, 36) : null].filter(Boolean));
     }
     function exportar(fmt) {
-      const scale = 2, c2 = el('canvas', { width: S.W * scale, height: S.H * scale }), g2 = c2.getContext('2d'); g2.scale(scale, scale);
-      bgFill(g2, S); for (const o of S.objs) objPaint(g2, o);
       const nombre = (S.titulo || 'profetok').replace(/[^\w\-]+/g, '_').slice(0, 40);
+      if (fmt === 'svg') { bajar(new Blob([exportarSVG()], { type: 'image/svg+xml' }), nombre + '.svg'); return; }
+      const scale = 2, c2 = el('canvas', { width: S.W * scale, height: S.H * scale }), g2 = c2.getContext('2d'); g2.scale(scale, scale);
+      bgFill(g2, S); for (const o of S.objs) if (!o.oculto) objPaint(g2, o);
+      dibujarMarca(g2, S);
       if (fmt === 'png') { c2.toBlob(bl => bajar(bl, nombre + '.png'), 'image/png'); }
       else { const jpeg = c2.toDataURL('image/jpeg', .85); const blob = jpegPdf(jpeg, c2.width, c2.height); bajar(blob, nombre + '.pdf'); }
     }
     function bajar(blob, nombre) { const a = el('a', { href: URL.createObjectURL(blob), download: nombre }); document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 2000); toast('⬇ Descargado: ' + nombre); }
 
+    // ---------- marca de agua PROFETOK (configurable; va en las descargas) ----------
+    function marcaFS(St) { const m = St.marca || {}; return Math.round(Math.max(St.W, St.H) * (0.018 + (m.tam || 3) * 0.012)); }
+    function dibujarMarca(g2, St) {
+      const m = St.marca; if (!m || !m.on) return;
+      const txt = String(m.texto || 'PROFETOK').toUpperCase().slice(0, 24), fs = marcaFS(St), pad = fs * 0.6, op = m.op != null ? m.op : 0.5;
+      g2.save(); g2.fillStyle = '#0284c7'; g2.globalAlpha = op; g2.font = '800 ' + fs + 'px Arial, sans-serif';
+      if (m.pos === 'tile') {
+        g2.globalAlpha = op * 0.5; g2.textAlign = 'left'; g2.textBaseline = 'alphabetic';
+        g2.translate(St.W / 2, St.H / 2); g2.rotate(-Math.PI / 6); g2.translate(-St.W / 2, -St.H / 2);
+        const tw = g2.measureText(txt).width + fs * 2;
+        for (let y = fs; y < St.H * 1.4; y += fs * 3.2) for (let x = -St.W * 0.25; x < St.W * 1.25; x += tw) g2.fillText(txt, x, y);
+      } else {
+        const p = m.pos || 'br';
+        g2.textAlign = (p === 'bl' || p === 'tl') ? 'left' : (p === 'c' ? 'center' : 'right');
+        g2.textBaseline = p === 'c' ? 'middle' : 'alphabetic';
+        const x = p === 'bl' || p === 'tl' ? pad : (p === 'c' ? St.W / 2 : St.W - pad);
+        const y = p === 'tl' || p === 'tr' ? fs + pad : (p === 'c' ? St.H / 2 : St.H - pad);
+        g2.fillText(txt, x, y);
+      }
+      g2.restore();
+    }
+
+    // ---------- exportar SVG (vectorial) ----------
+    function exportarSVG() {
+      const W = S.W, H = S.H, A = o => (o.alpha != null && o.alpha < 1) ? ' opacity="' + o.alpha + '"' : '';
+      let defs = '', body = '';
+      if (GRAD[S.bg]) { defs += '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + GRAD[S.bg][0] + '"/><stop offset="1" stop-color="' + GRAD[S.bg][1] + '"/></linearGradient>'; body += '<rect width="' + W + '" height="' + H + '" fill="url(#bg)"/>'; }
+      else body += '<rect width="' + W + '" height="' + H + '" fill="' + (S.bg === 'negro' ? '#0f2419' : S.bg === 'bgcolor' ? S.bgColor : '#ffffff') + '"/>';
+      const norm = o => ({ x: Math.min(o.x, o.x + o.w), y: Math.min(o.y, o.y + o.h), w: Math.abs(o.w), h: Math.abs(o.h) });
+      for (const o of S.objs) {
+        if (o.oculto) continue;
+        const col = o.color || '#000', wd = o.width || 2, sf = o.fill ? col : 'none';
+        if (o.t === 'rect') { const n = norm(o); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'ellipse') { const n = norm(o); body += '<ellipse cx="' + (n.x + n.w / 2) + '" cy="' + (n.y + n.h / 2) + '" rx="' + (n.w / 2) + '" ry="' + (n.h / 2) + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'triangle') { const n = norm(o); body += '<polygon points="' + (n.x + n.w / 2) + ',' + n.y + ' ' + n.x + ',' + (n.y + n.h) + ' ' + (n.x + n.w) + ',' + (n.y + n.h) + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'line' || o.t === 'arrow') { body += '<line x1="' + o.x1 + '" y1="' + o.y1 + '" x2="' + o.x2 + '" y2="' + o.y2 + '" stroke="' + col + '" stroke-width="' + wd + '" stroke-linecap="round"' + A(o) + '/>'; if (o.t === 'arrow') { const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = 12 + wd * 1.5; body += '<polyline points="' + (o.x2 - L * Math.cos(a - .4)) + ',' + (o.y2 - L * Math.sin(a - .4)) + ' ' + o.x2 + ',' + o.y2 + ' ' + (o.x2 - L * Math.cos(a + .4)) + ',' + (o.y2 - L * Math.sin(a + .4)) + '" fill="none" stroke="' + col + '" stroke-width="' + wd + '" stroke-linecap="round"/>'; } }
+        else if (o.t === 'path') { const pts = (o.pts || []).map(p => p.x + ',' + p.y).join(' '); if (pts) body += '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (o.width || 3) + '" stroke-linecap="round" stroke-linejoin="round"' + A(o) + '/>'; }
+        else if (o.t === 'text') { const sz = o.size || 28, lines = String(o.text || '').split('\n'); body += '<text x="' + o.x + '" y="' + (o.y + sz * 0.85) + '" font-family="' + esc(o.font || 'Arial, sans-serif') + '" font-size="' + sz + '" font-weight="' + (o.bold ? '700' : '400') + '" fill="' + col + '"' + A(o) + '>' + lines.map((ln, i) => '<tspan x="' + o.x + '" dy="' + (i ? sz * 1.25 : 0) + '">' + esc(ln) + '</tspan>').join('') + '</text>'; }
+        else if (o.t === 'note') { const n = norm(o); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="10" fill="' + (o.color || '#fde68a') + '"' + A(o) + '/>'; const cpl = Math.max(6, Math.floor((n.w - 20) / 9)), ws = String(o.text || '').split(/\s+/); let ln = '', yy = n.y + 26; for (const w of ws) { if ((ln + ' ' + w).length > cpl && ln) { body += '<text x="' + (n.x + 10) + '" y="' + yy + '" font-family="Arial" font-size="16" fill="#1f2937">' + esc(ln) + '</text>'; ln = w; yy += 20; } else ln = ln ? ln + ' ' + w : w; } if (ln) body += '<text x="' + (n.x + 10) + '" y="' + yy + '" font-family="Arial" font-size="16" fill="#1f2937">' + esc(ln) + '</text>'; }
+        else if (o.t === 'image' && o.src) { const n = norm(o); body += '<image x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" href="' + o.src + '"' + A(o) + '/>'; }
+      }
+      body += marcaSVG();
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs>' + defs + '</defs>' + body + '</svg>';
+    }
+    function marcaSVG() {
+      const m = S.marca; if (!m || !m.on) return '';
+      const txt = esc(String(m.texto || 'PROFETOK').toUpperCase().slice(0, 24)), fs = marcaFS(S), pad = fs * 0.6, op = m.op != null ? m.op : 0.5, p = m.pos || 'br';
+      if (p === 'tile') { let t = ''; const step = fs * 10; for (let y = fs; y < S.H * 1.4; y += fs * 3.2) for (let x = -S.W * 0.25; x < S.W * 1.25; x += step) t += '<text x="' + x + '" y="' + y + '" font-family="Arial" font-weight="800" font-size="' + fs + '" fill="#0284c7" opacity="' + (op * 0.5) + '">' + txt + '</text>'; return '<g transform="rotate(-30 ' + (S.W / 2) + ' ' + (S.H / 2) + ')">' + t + '</g>'; }
+      const anchor = (p === 'bl' || p === 'tl') ? 'start' : (p === 'c' ? 'middle' : 'end');
+      const x = p === 'bl' || p === 'tl' ? pad : (p === 'c' ? S.W / 2 : S.W - pad);
+      const y = p === 'tl' || p === 'tr' ? fs + pad : (p === 'c' ? S.H / 2 : S.H - pad);
+      return '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" font-family="Arial" font-weight="800" font-size="' + fs + '" fill="#0284c7" opacity="' + op + '">' + txt + '</text>';
+    }
+
+    // ---------- panel de marca de agua ----------
+    function panelMarca(c) {
+      const m = S.marca; c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 8px">La firma <b>PROFETOK</b> va en tus descargas (PNG, SVG, PDF). Muévela, achícala o quítala.</p>');
+      const chk = el('label', { style: 'display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:10px;cursor:pointer' });
+      const cb = el('input', { type: 'checkbox', checked: !!m.on }); cb.onchange = () => { m.on = cb.checked; S.dirty = true; draw(); }; chk.appendChild(cb); chk.appendChild(el('span', { textContent: 'Mostrar marca de agua' })); c.appendChild(chk);
+      const tx = el('input', { value: m.texto || 'PROFETOK', placeholder: 'PROFETOK', style: 'width:100%;border:1px solid #e2e8f0;border-radius:9px;padding:8px;margin-bottom:10px' }); tx.oninput = () => { m.texto = tx.value.toUpperCase().slice(0, 24); S.dirty = true; draw(); }; c.appendChild(tx);
+      c.appendChild(el('p', { className: 'small muted', style: 'margin:0 0 4px', textContent: 'Posición' }));
+      const posg = el('div', { className: 'tic-grid' });
+      for (const [k, t] of [['br', '↘ Abajo der.'], ['bl', '↙ Abajo izq.'], ['tr', '↗ Arriba der.'], ['tl', '↖ Arriba izq.'], ['c', '⊙ Centro'], ['tile', '▦ Repetida']]) { const ch = el('div', { className: 'tic-chip' + (m.pos === k ? ' on' : ''), textContent: t }); ch.onclick = () => { m.pos = k; S.dirty = true; posg.querySelectorAll('.tic-chip').forEach(z => z.classList.remove('on')); ch.classList.add('on'); draw(); }; posg.appendChild(ch); }
+      c.appendChild(posg);
+      const row = (lbl, min, max, val, fn) => { const w = el('div', { style: 'margin-top:10px' }); w.appendChild(el('p', { className: 'small muted', style: 'margin:0 0 2px', textContent: lbl })); const r = el('input', { type: 'range', min, max, value: val, style: 'width:100%' }); r.oninput = () => { fn(+r.value); S.dirty = true; draw(); }; w.appendChild(r); c.appendChild(w); };
+      row('Tamaño', 1, 6, m.tam || 3, v => m.tam = v);
+      row('Opacidad', 10, 90, Math.round((m.op != null ? m.op : 0.5) * 100), v => m.op = v / 100);
+    }
+
+    // ---------- panel de capas ----------
+    function panelCapas(c) {
+      const lista = el('div'); c.appendChild(lista);
+      const nombreDe = o => o.nombre || (o.t === 'text' ? '“' + String(o.text || '').slice(0, 18) + '”' : o.t === 'image' ? '🖼️ Imagen' : o.t === 'note' ? '🗒️ Nota' : ({ rect: '▭ Rectángulo', ellipse: '⬭ Círculo', triangle: '🔺 Triángulo', line: '╱ Línea', arrow: '↗ Flecha', path: '✏️ Trazo' }[o.t] || o.t));
+      const pinta = () => {
+        lista.innerHTML = S.objs.length ? '' : '<p class="small muted">Aún no hay objetos. Agrega texto, formas o imágenes.</p>';
+        for (let i = S.objs.length - 1; i >= 0; i--) {
+          const o = S.objs[i], row = el('div', { style: 'display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:8px;margin-bottom:3px;background:' + (S.sel === i ? '#e0f2fe' : '#f8fafc') });
+          const nm = el('span', { textContent: nombreDe(o), title: 'Clic para seleccionar · doble clic para renombrar', style: 'flex:1;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' + (o.oculto ? ';opacity:.45' : '') });
+          nm.onclick = () => { S.sel = i; draw(); pinta(); };
+          nm.ondblclick = () => { const v = prompt('Nombre de la capa:', nombreDe(o)); if (v != null) { o.nombre = v.slice(0, 30); S.dirty = true; pinta(); } };
+          const ic = (txt, title, fn) => { const b = el('button', { textContent: txt, title, style: 'border:none;background:none;cursor:pointer;font-size:15px;padding:2px;line-height:1' }); b.onclick = fn; return b; };
+          row.appendChild(nm);
+          row.appendChild(ic(o.oculto ? '🙈' : '👁️', 'Mostrar/ocultar', () => { o.oculto = !o.oculto; S.dirty = true; draw(); pinta(); }));
+          row.appendChild(ic(o.bloq ? '🔒' : '🔓', 'Bloquear/desbloquear', () => { o.bloq = !o.bloq; S.dirty = true; pinta(); }));
+          row.appendChild(ic('⬆️', 'Traer al frente', () => { if (i < S.objs.length - 1) { snap(); S.objs.splice(i + 1, 0, S.objs.splice(i, 1)[0]); S.sel = i + 1; draw(); pinta(); } }));
+          row.appendChild(ic('⬇️', 'Enviar atrás', () => { if (i > 0) { snap(); S.objs.splice(i - 1, 0, S.objs.splice(i, 1)[0]); S.sel = i - 1; draw(); pinta(); } }));
+          row.appendChild(ic('🗑️', 'Eliminar', () => { snap(); S.objs.splice(i, 1); S.sel = -1; draw(); pinta(); }));
+          lista.appendChild(row);
+        }
+      };
+      pinta();
+    }
+
     // ---------- guardar ----------
-    async function guardar() {
-      const datos = JSON.stringify({ bg: S.bg, bgColor: S.bgColor, w: S.W, h: S.H, objs: S.objs.map(o => { const c = { ...o }; delete c._img; return c; }) });
-      if (datos.length > 3.5e6) return toast('⚠️ El trabajo pesa mucho. Usa menos imágenes o más livianas.');
-      try { const r = await api('tic/guardar', { id: S.id, tipo: S.tipo, titulo: S.titulo, datos }); S.id = r.id; toast('💾 Guardado'); } catch (e) { toast('⚠️ ' + e.message); }
+    async function guardar(silent) {
+      const datos = JSON.stringify({ bg: S.bg, bgColor: S.bgColor, w: S.W, h: S.H, marca: S.marca, objs: S.objs.map(o => { const c = { ...o }; delete c._img; return c; }) });
+      if (datos.length > 3.5e6) { if (!silent) toast('⚠️ El trabajo pesa mucho. Usa menos imágenes o más livianas.'); return; }
+      try { const r = await api('tic/guardar', { id: S.id, tipo: S.tipo, titulo: S.titulo, datos }); S.id = r.id; S.dirty = false; if (typeof setGuardo === 'function') setGuardo('✓ Guardado'); if (!silent) toast('💾 Guardado'); } catch (e) { if (typeof setGuardo === 'function') setGuardo('⚠️ sin guardar'); if (!silent) toast('⚠️ ' + e.message); }
     }
 
     // ---------- cargar existente ----------
     async function cargar() {
       if (!id) { ajustar(); if (abrirAsistente) togglePanel('asistente'); else if (diseno) togglePanel('plantillas'); return; }
-      try { const r = await api('tic/pizarra?id=' + id); S.titulo = r.titulo; titIn.value = r.titulo; const d = r.datos || {}; S.bg = d.bg || 'blanco'; S.bgColor = d.bgColor || '#ffffff'; S.W = d.w || S.W; S.H = d.h || S.H; S.objs = d.objs || []; S.objs.forEach(o => { if (o.t === 'image' && o.src) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; } }); } catch (e) { toast('⚠️ No se pudo cargar'); } ajustar();
+      try { const r = await api('tic/pizarra?id=' + id); S.titulo = r.titulo; titIn.value = r.titulo; const d = r.datos || {}; S.bg = d.bg || 'blanco'; S.bgColor = d.bgColor || '#ffffff'; S.W = d.w || S.W; S.H = d.h || S.H; if (d.marca) S.marca = d.marca; S.objs = d.objs || []; S.objs.forEach(o => { if (o.t === 'image' && o.src) { const im = new Image(); im.onload = draw; im.src = o.src; o._img = im; } }); } catch (e) { toast('⚠️ No se pudo cargar'); } ajustar();
     }
 
     // ---------- cerrar ----------
-    function cerrar() { if (COL && COL.timer) clearInterval(COL.timer); ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
+    function cerrar() { if (COL && COL.timer) clearInterval(COL.timer); if (autosaveT) clearInterval(autosaveT); ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
     function onKey(e) { if (e.key === 'Delete' && S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); } }
     window.addEventListener('keydown', onKey);
+    if (diseno && !esInvitado) autosaveT = setInterval(() => { if (S.dirty && S.objs.length) { setGuardo('Guardando…'); guardar(true); } }, 6000);
     canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
 
     // ====== 🤝 COLABORACIÓN (sincroniza por sondeo, cambios por objeto) ======

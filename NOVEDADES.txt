@@ -1,3 +1,11 @@
+9.102.0 · 🎨 ProfeCrea Studio: tu estudio de diseño sube de nivel (Herramientas TIC)
+- 🏷️ Marca de agua PROFETOK configurable: va en tus descargas (PNG, SVG y PDF). La mueves (6 posiciones o repetida), le cambias tamaño y opacidad, o la quitas. Activada por defecto en diseños.
+- 🗂️ Panel de Capas: ordena (traer al frente / enviar atrás), oculta 👁️, bloquea 🔒, renombra y elimina cada objeto. Mucho más fácil manejar diseños con muchos elementos.
+- ⬇ Exportar SVG (vectorial): además de PNG y PDF, ahora descargas en SVG, que se abre en cualquier editor y no se pixela.
+- 📐 Tamaños listos para redes: Post 1:1, Historia 9:16, Post 4:5, Presentación 16:9 y A4 (vertical/horizontal) con un clic.
+- 🎚️ Opacidad por objeto y 💾 autoguardado con indicador («Guardando…/✓ Guardado»): ya no pierdes tu trabajo.
+- Todo dentro de ProfeTok, gratis y sin dependencias nuevas. No cambia nada de lo que ya tenías.
+
 9.101.0 · 🧠 Cerebro propio: videos que SÍ siguen la historia (y mejoran solos)
 - Ahora el dibujo ILUSTRA lo que dice la voz, frase por frase: en una historia de Esparta se ve el ejército que avanza, el guerrero espartano (escudo con la lambda, lanza, casco), el paso estrecho, la derrota vuelta leyenda y el cierre épico. En una de reyes: el trono en la orilla, la marea que sube, las botas mojadas, señalar al cielo y colgar la corona.
 - Personajes más reales y EN GRUPO: guerrero de cuerpo entero (coraza, capa, grebas) y una falange detrás (ya no un solo muñeco).
