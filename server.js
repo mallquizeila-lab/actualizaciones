@@ -772,6 +772,7 @@ http.createServer(async (q, r) => {
   require('./lib/crecer').start();
   require('./lib/radar').start();
   require('./lib/viral').start();
+  try { require('./lib/anim/director').start(); } catch (e) { console.log('[Director] ' + e.message); }
   try { require('./lib/libretin').start(); } catch (e) { console.log('[Libretín] ' + e.message); }
   ai.startRevision();
 });
