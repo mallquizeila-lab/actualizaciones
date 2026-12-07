@@ -15,6 +15,7 @@ const AYUDA = [
   [/no pude mirar|ver imágenes|visión/i, 'Ninguna IA pudo "ver" el video en este momento. Se reintenta solo en 2 horas, o pulsa "Intentar ahora" más tarde.'],
   [/ENOSPC|no space|espacio/i, 'Tu disco está lleno. Borra videos viejos o pulsa Ajustes → Mantenimiento → Limpiar ahora.'],
   [/ffmpeg/i, 'Falta ffmpeg o falló al armar el video. Abre start.bat de nuevo; si sigue, genera un reporte en Ajustes y mándamelo.'],
+  [/navegador|chromium|\bchrome\b|\bedge\b/i, 'El navegador que dibuja el video (Edge/Chrome) no arrancó. Cierra las ventanas de Edge/Chrome abiertas y pulsa Rehacer; si sigue, libera espacio en el disco (o instala Google Chrome). Si vuelve a fallar, genera un reporte en Ajustes → Mantenimiento y mándamelo.'],
   [/chatterbox|voz clonada/i, 'La voz clonada no está disponible. Revisa que Chatterbox esté instalado (instalar_ia_local.bat).'],
   [/whisper|transcrib/i, 'No se pudo escuchar el audio. Revisa que Whisper esté instalado (instalar_ia_local.bat).'],
   [/clave|api key|unauthorized|401|403|invalid/i, 'Una clave no es válida o venció. Ve a Ajustes, pega una nueva y pulsa Probar.'],
