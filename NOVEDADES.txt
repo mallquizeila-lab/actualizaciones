@@ -1,3 +1,11 @@
+9.99.0 · 👂 El video SIGUE lo que dice la voz (subtítulos + escena por contenido)
+- Ahora ShortForge "escucha" tu audio: lo transcribe con Groq (Whisper, gratis con tu clave de Groq) y usa eso para que el video vaya con la narración.
+- SUBTÍTULOS sincronizados en pantalla (estilo TikTok/YouTube: blancos con borde negro), palabra a palabra con lo que se dice.
+- El PERSONAJE y los ESCENARIOS se eligen por lo que REALMENTE se narra (no solo por el nombre del archivo), y las escenas cortan en los límites de cada frase hablada.
+- La BOCA se mueve exacto cuando se dice cada palabra (antes solo por las pausas).
+- La descripción para subir ya usa el texto narrado.
+- Si no tienes clave de Groq, sigue funcionando como antes (sin subtítulos): pon tu clave de Groq en Ajustes para activar los subtítulos. No gasta créditos de imágenes ni de ElevenLabs.
+
 9.98.1 · 🗑️⬇ Eliminar y descargar en "Subir audios"
 - En la lista "Tus audios" cada fila tiene ahora: ▶ (ver), ⬇ (descargar el video) y 🗑️ (eliminar). Así quitas al toque los que subiste por error.
 - Al eliminar un audio dibujado se borra también el audio subido y su video (libera espacio en disco).
