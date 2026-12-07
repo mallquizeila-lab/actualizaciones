@@ -2,6 +2,7 @@
 - Ahora el dibujo ILUSTRA lo que dice la voz, frase por frase: en una historia de Esparta se ve el ejército que avanza, el guerrero espartano (escudo con la lambda, lanza, casco), el paso estrecho, la derrota vuelta leyenda y el cierre épico. En una de reyes: el trono en la orilla, la marea que sube, las botas mojadas, señalar al cielo y colgar la corona.
 - Personajes más reales y EN GRUPO: guerrero de cuerpo entero (coraza, capa, grebas) y una falange detrás (ya no un solo muñeco).
 - CON MOVIMIENTO (ya no son fotos quietas): el guerrero se balancea y respira, las lanzas oscilan, la falange se mece, el ejército marcha y la cámara se acerca más.
+- TOMAS VARIADAS (ya no parecen 2 imágenes repetidas): cada escena cambia de encuadre: plano general (ejército a lo lejos), de grupo, del héroe entero, primer plano, el paso estrecho y el cierre-monumento. La cámara, la posición del ejército y la luz cambian frase por frase.
 - Director IA (tu clave Groq, GRATIS): un "cerebro" lee la narración y arma las escenas de CUALQUIER tema eligiendo escenario, personaje, pose y efectos. Aprende: recuerda los planes y anota los dibujos que le faltan para ir mejorando. Si no hay internet/clave, usa reglas (nunca se queda sin funcionar). No gasta créditos de pago.
 - Actualizador: ya no se traba por poco espacio en mejoras pequeñas (pide ~60 MB, antes 400) y limpia temporales solo antes de instalar.
 
