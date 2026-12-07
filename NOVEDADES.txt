@@ -1,3 +1,6 @@
+9.100.1 · 🔧 Subtítulos conforme se narra (ya no sale todo el texto junto)
+- Arreglo: antes salía TODA la narración de golpe (tapaba al personaje) porque la transcripción venía en bloques grandes. Ahora los subtítulos se arman con los tiempos POR PALABRA y salen en trozos cortos (máx ~5 palabras), apareciendo conforme se va diciendo cada parte.
+
 9.100.0 · 🔥😱 Emojis virales + efectos
 - Emojis que SALTAN según lo que se dice: 👑 rey, ⚔️ guerra, 💰 oro/tesoro, 😱 terror, 🚀 espacio, 🧪 ciencia, 🦁 animales… (salen en el cielo, lejos de la cara y los subtítulos). Se eligen por el contenido del audio, sin IA ni créditos.
 - Efectos: golpe de zoom al cambiar de escena (con leve sacudida) y los subtítulos "rebotan" al aparecer. Todo se siente más dinámico/viral.
