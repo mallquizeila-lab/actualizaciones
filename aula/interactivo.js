@@ -180,7 +180,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
 
   API['POST /api/tic/asistente'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!leerClave(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const tema = limpio(b.tema, 400);
     if (!tema) throw 'Escribe un tema o una instrucción.';
     const modo = ['ideas', 'esquema', 'pasos', 'preguntas', 'texto'].includes(b.modo) ? b.modo : 'ideas';
@@ -200,7 +200,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
   // 🎨 Diseña con IA (Libretín): el docente escribe un tema y Libretín propone el diseño completo (formato, título, textos, emoji)
   API['POST /api/tic/diseno-ia'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!leerClave(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe un tema o idea para el diseño.';
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { aviso: 'El diseñador con IA aún no está activado. Puedes elegir una plantilla y escribir el texto a mano.' };
@@ -232,7 +232,7 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
   // no código). El cliente las valida y aplica sobre el diseño actual. Gratis (usa la IA de Libretín).
   API['POST /api/tic/diseno-chat'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!leerClave(u.id) && tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const instr = limpio(b.instruccion, 300);
     if (!instr) throw 'Escribe qué quieres cambiar.';
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { ops: [], aviso: 'El editor con IA aún no está activado. Puedes editar a mano; todo lo demás funciona.' };
@@ -454,7 +454,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // 🎤 Libretín conversacional (voz): el docente habla/escribe y Libretín razona y responde breve.
   API['POST /api/tic/chat'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
+    if (!leerClave(u.id) && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
     const msg = limpio(b.mensaje, 1000);
     if (!msg) throw 'Dime algo, profe.';
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
@@ -483,7 +483,7 @@ PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos pe
   // 📊 Presentaciones: el docente da un tema y Libretín arma las láminas listas para proyectar/descargar.
   API['POST /api/tic/presentacion'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 40)) throw 'Por hoy ya hiciste bastantes presentaciones, profe. Volvamos mañana. 🙂';
+    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya hiciste bastantes presentaciones, profe. Volvamos mañana. 🙂';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe el tema de la presentación, profe.';
     const n = Math.max(4, Math.min(12, parseInt(b.laminas, 10) || 7));
@@ -511,7 +511,7 @@ Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola 
   // 🎵 Canción educativa: Libretín escribe la letra y el estilo; el docente la crea en Suno con su cuenta.
   API['POST /api/tic/cancion'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (tope(u.id, 40)) throw 'Por hoy ya compusimos bastante, profe. Volvamos mañana. 🙂';
+    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya compusimos bastante, profe. Volvamos mañana. 🙂';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe el tema de la canción, profe.';
     const estilos = ['cumbia', 'reggaeton suave', 'pop alegre', 'rap educativo', 'balada', 'marinera', 'huayno', 'infantil'];
@@ -570,8 +570,16 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     run('delete from int_iakey where usuario_id=?', u.id);
     return { ok: 1 };
   };
+  // 🔍 Probar mi IA: fuerza una respuesta de Gemini SIN respaldo, para confirmar que tu clave funciona de verdad.
+  API['POST /api/tic/ia-probar'] = async ({ u }) => {
+    if (!puede(u)) throw 403;
+    const k = leerClave(u.id);
+    if (!k) throw 'Primero conecta tu IA (Gemini) arriba.';
+    const texto = await gem.callGemini(k.key, [{ role: 'user', content: 'En una sola frase corta, saluda a la profe y di que eres Google Gemini funcionando dentro de ProfeTok.' }], { max: 80, model: k.modelo, timeout: 30000 });
+    return { ok: 1, texto, modelo: gem.MODELOS[k.modelo] || k.modelo };
+  };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar'];
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar', 'POST /api/tic/ia-probar'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

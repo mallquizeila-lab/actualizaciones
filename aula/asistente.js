@@ -41,32 +41,36 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
 
   async function preguntar(u, texto) {
     const hist = q('select rol, texto from asistente where usuario_id=? order by id desc limit 12', u.id).reverse();
-    const messages = [{ role: 'system', content: SISTEMA(u) }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), { role: 'user', content: texto }];
     // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
     const propia = claveDocente(u.id);
+    const sys = SISTEMA(u) + (propia ? '\n\nNOTA TÉCNICA: En este momento funcionas con el modelo Google Gemini que el propio docente conectó dentro de ProfeTok (usando su cupo gratis). Sigues siendo Libretín. Si el docente te pregunta con qué inteligencia artificial o qué modelo funcionas, confírmale con naturalidad y con la verdad: que funcionas con Google Gemini conectado por él o ella dentro de ProfeTok.' : '');
+    const messages = [{ role: 'system', content: sys }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), { role: 'user', content: texto }];
     if (propia) {
-      try { return (await gem.callGemini(propia.key, messages, { max: 4000, model: propia.modelo })).trim(); }
+      try { return { texto: (await gem.callGemini(propia.key, messages, { max: 4000, model: propia.modelo })).trim(), motor: 'tuya' }; }
       catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
     }
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000 }), signal: AbortSignal.timeout(180000) });
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');
-    return j.text.trim();
+    return { texto: j.text.trim(), motor: 'profetok' };
   }
 
   const API = {};
   API['GET /api/asistente'] = async ({ u }) => {
     if (!['docente', 'director'].includes(u.rol)) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col);
-    return { listo: listo() || !!claveDocente(u.id), historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: LIM[m.prueba ? 'prueba' : col.plan] || 40,
+    const suIA = claveDocente(u.id);
+    return { listo: listo() || !!suIA, suIA: !!suIA, suIAmodelo: suIA ? (gem.MODELOS[suIA.modelo] || suIA.modelo) : '', historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: suIA ? 0 : (LIM[m.prueba ? 'prueba' : col.plan] || 40),
       aulas: q(u.rol === 'director' ? 'select id, nombre, nivel, grado from aulas where colegio_id=?' : 'select id, nombre, nivel, grado from aulas where docente_id=?', u.rol === 'director' ? u.colegio_id : u.id) };
   };
   API['POST /api/asistente'] = async ({ u, b }) => {
-    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !claveDocente(u.id)) throw 'Tu asistente se está activando. Intenta en unos minutos.';
+    const suIA = claveDocente(u.id);
+    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !suIA) throw 'Tu asistente se está activando. Intenta en unos minutos.';
     const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col), lim = LIM[m.prueba ? 'prueba' : col.plan] || 40;
-    if (usoMes(u) >= lim) throw `Usaste tus ${lim} consultas de este mes. Mejora tu plan para tener más.`;
+    // Con su propia IA (Gemini) conectada NO se aplica el límite del plan: usa su cupo gratis.
+    if (!suIA && usoMes(u) >= lim) throw `Usaste tus ${lim} consultas de este mes. Conecta tu propia IA gratis (arriba, «Conecta tu propia IA») para no tener límite, o mejora tu plan.`;
     const texto = String(b.mensaje || '').replace(/[<>]/g, '').trim().slice(0, 4000); if (texto.length < 2) throw 'Escribe tu pregunta';
-    const resp = await preguntar(u, texto);
+    const { texto: resp, motor } = await preguntar(u, texto);
     run("insert into asistente(usuario_id, rol, texto) values(?, 'user', ?)", u.id, texto); const id = run("insert into asistente(usuario_id, rol, texto) values(?, 'bot', ?)", u.id, resp.slice(0, 20000)).lastInsertRowid;
-    return { id, texto: resp, uso: usoMes(u), limite: lim };
+    return { id, texto: resp, uso: usoMes(u), limite: suIA ? 0 : lim, motor };
   };
   API['POST /api/asistente-borrar'] = async ({ u }) => { run('delete from asistente where usuario_id=?', u.id); return { ok: 1 }; };
   return { API, listo };

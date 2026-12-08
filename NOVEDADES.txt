@@ -1,3 +1,10 @@
+9.108.0 · ⚡ Tu IA conectada: SIN LÍMITE, con prueba y confirmación honesta
+- Con tu propia IA (Gemini) conectada ya NO se aplica el límite de consultas del plan (ni en «Mi asistente» ni en Herramientas TIC): usas tu cupo gratis sin tope. El chip muestra «⚡ Tu IA · sin límite».
+- Nuevo botón «🔍 Probar» en «Conecta tu propia IA»: fuerza una respuesta de Gemini SIN respaldo y te dice la verdad (si tu clave funciona o el error exacto). Preguntarle a Libretín «¿eres Gemini?» no sirve como prueba, porque Libretín es tu asistente (su personalidad), no se presenta como el modelo.
+- Ahora, cuando corres con TU Gemini, Libretín SÍ te confirma con qué IA funciona si se lo preguntas (antes siempre decía «soy Libretín»).
+- Si tu clave falla en una consulta, Libretín avisa que usó la IA de ProfeTok (ya no cae en silencio).
+- Archivos: aula/asistente.js, aula/interactivo.js, aula/public/app.js (app.js?v=58).
+
 9.107.2 · 🎓 El recorrido guiado ahora enseña a «Conectar tu propia IA»
 - En el tour con voz (botón 🎓 «Aprende a usar ProfeTok»), el paso «Mi asistente» ahora le cuenta a la profe que puede conectar su propia IA gratis de Google en dos toques y usar su cupo sin gastar nada.
 - Archivos: aula/public/app.js (app.js?v=57).
