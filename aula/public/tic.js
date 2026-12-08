@@ -237,6 +237,7 @@
     if (diseno) bar.appendChild(btn2('🏷️ Marca', () => togglePanel('marca'), 'Marca de agua PROFETOK'));
     if (diseno && !esInvitado) bar.appendChild(btn2('💬 Edita hablando', () => togglePanel('chat'), 'Dile a la IA qué cambiar'));
     if (diseno && !esInvitado) bar.appendChild(btn2('🎨 Mi marca', () => togglePanel('kit'), 'Tu Brand Kit: colores, fuentes y logo'));
+    if (diseno && !esInvitado) bar.appendChild(btn2('🖼️ Imagen IA', () => togglePanel('imagen'), 'Crea una imagen describiéndola (gratis, 15 al día)'));
     if (diseno) bar.appendChild(btn2('✂️ Quitar fondo', () => abrirQuitarFondo(), 'Quitar el fondo de la imagen seleccionada'));
     if (!esInvitado) bar.appendChild(btn2(diseno ? '✨ Diseña con IA' : '🤖 Asistente', () => togglePanel('asistente')));
     bar.appendChild(sep());
@@ -400,12 +401,12 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : panelAsistente)(side);
     }
     const CLIPART = ['⭐', '🌟', '🏅', '🏆', '🎖️', '🎓', '📚', '📖', '✏️', '✒️', '🖍️', '📌', '📍', '✅', '❌', '➡️', '⬅️', '🔴', '🟢', '🟡', '🔵', '❤️', '💡', '🔔', '🎉', '🎈', '🌈', '☀️', '🍎', '🧠', '👏', '👍', '😀', '🤔', '📝', '🔢', '🧮', '🌍', '🧪', '🎨', '🎵', '⚽', '🏫', '👩‍🏫'];
     function panelClipart(c) {
@@ -546,6 +547,40 @@
       const ej = el('div', { style: 'display:flex;flex-wrap:wrap;gap:5px;margin-top:8px' });
       for (const s of ['Fondo azul', 'Agranda el título', 'Centra el texto', 'Agrega un subtítulo', 'Más colorido']) { const ch = el('button', { textContent: s, className: 'tic-chip', style: 'font-size:12px' }); ch.onclick = () => { ta.value = s; enviar(); }; ej.appendChild(ch); }
       c.appendChild(ej);
+    }
+
+    // ---------- panel: Imagen con IA (modelo abierto FLUX, gratis, 15/día) ----------
+    function panelImagen(c) {
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 6px">Describe la imagen y la IA la crea. Se agrega a tu diseño y puedes moverla o quitarle el fondo.</p>');
+      c.insertAdjacentHTML('beforeend', '<p class="small" style="margin:0 0 8px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px">🔒 No escribas nombres ni datos de alumnos. Describe solo la escena o el dibujo.</p>');
+      const ta = el('textarea', { placeholder: 'Ej.: un salón de clases alegre con útiles escolares, estilo caricatura, colores vivos', style: 'width:100%;min-height:64px' }); c.appendChild(ta);
+      const SZ = [['Cuadrada', 1024, 1024], ['Vertical', 832, 1216], ['Horizontal', 1216, 832]];
+      let sz = SZ[0];
+      const fila = el('div', { style: 'display:flex;gap:6px;margin:8px 0' });
+      const pintaSz = () => { fila.querySelectorAll('button').forEach((bt, i) => { bt.style.outline = SZ[i] === sz ? '2px solid #0284c7' : 'none'; }); };
+      SZ.forEach(s => { const bt = el('button', { className: 'tic-chip', textContent: s[0], style: 'font-size:12px;flex:1' }); bt.onclick = () => { sz = s; pintaSz(); }; fila.appendChild(bt); });
+      c.appendChild(fila); pintaSz();
+      const estado = el('div', { className: 'small muted', style: 'margin:6px 0;min-height:18px' });
+      const b = el('button', { className: 'btn2 pri', textContent: '✨ Crear imagen', style: 'width:100%' });
+      const prev = el('div', { style: 'margin-top:10px' });
+      const generar = async () => {
+        const prompt = ta.value.trim(); if (!prompt) { toast('Escribe qué imagen quieres'); return; }
+        b.disabled = true; b.textContent = 'Creando… (puede tardar)'; estado.textContent = 'La IA está dibujando tu imagen…'; prev.innerHTML = '';
+        try {
+          const r = await api('tic/imagen-ia', { prompt, w: sz[1], h: sz[2] });
+          if (r.aviso) { estado.textContent = '⚠️ ' + r.aviso; }
+          else if (r.img) {
+            const img = new Image();
+            img.onload = () => { snap(); const w = Math.min(S.W * .7, img.width), h = w * img.height / img.width; S.objs.push({ t: 'image', x: S.W / 2 - w / 2, y: S.H / 2 - h / 2, w, h, src: r.img, _img: img }); S.sel = S.objs.length - 1; draw(); toast('🖼️ Imagen agregada'); };
+            img.src = r.img;
+            estado.textContent = 'Listo ✓' + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
+            const pv = el('img', { src: r.img, style: 'max-width:100%;border:1px solid #e2e8f0;border-radius:10px;display:block' }); prev.appendChild(pv);
+          } else { estado.textContent = '⚠️ No se pudo generar. Intenta con otra descripción.'; }
+        } catch (e) { estado.textContent = '⚠️ ' + e.message; }
+        finally { b.disabled = false; b.textContent = '✨ Crear imagen'; }
+      };
+      b.onclick = generar; c.appendChild(b); c.appendChild(estado); c.appendChild(prev);
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Modelo abierto FLUX · gratis · hasta 15 imágenes al día.</p>');
     }
 
     // ---------- panel: Brand Kit (colores, fuentes y logo del docente) ----------

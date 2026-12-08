@@ -79,6 +79,11 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
   const LIM = new Map();
   const tope = (uid, max) => { const k = uid + '|' + hoy(), n = (LIM.get(k) || 0) + 1; LIM.set(k, n); if (LIM.size > 5000) LIM.clear(); return n > max; };
 
+  // contador de imágenes con IA por docente y día (incrementa SOLO al generar con éxito, para que un fallo no gaste el cupo)
+  const IMGLIM = new Map();
+  const imgUsadas = uid => IMGLIM.get(uid + '|' + hoy()) || 0;
+  const imgSuma = uid => { const k = uid + '|' + hoy(); IMGLIM.set(k, (IMGLIM.get(k) || 0) + 1); if (IMGLIM.size > 5000) IMGLIM.clear(); };
+
   const fila = r => ({ id: r.id, tipo: r.tipo, titulo: r.titulo, actualizado: r.actualizado });
 
   API['GET /api/tic/pizarras'] = async ({ u, url }) => {
@@ -243,6 +248,38 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (q1('select usuario_id from int_marcakit where usuario_id=?', u.id)) run('update int_marcakit set datos=?, actualizado=? where usuario_id=?', datos, t, u.id);
     else run('insert into int_marcakit(usuario_id, datos, creado, actualizado) values(?,?,?,?)', u.id, datos, t, t);
     return { ok: 1 };
+  };
+
+  // 🖼️ Generar imagen con IA — modelo de CÓDIGO ABIERTO (FLUX vía Pollinations.ai): gratis, sin clave, 0 créditos.
+  // Límite 15 imágenes al día por docente. Privacidad (Ley 29733): solo sale el texto que escribe el docente,
+  // NUNCA datos de alumnos; safe=true para contenido apto de escuela.
+  const IMG_BASE = E.IMAGEN_IA_URL || 'https://image.pollinations.ai/prompt/';
+  const IMG_TOPE = 15;
+  API['POST /api/tic/imagen-ia'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    if (imgUsadas(u.id) >= IMG_TOPE) throw `Llegaste al límite de ${IMG_TOPE} imágenes con IA por hoy. Vuelve mañana.`;
+    let prompt = limpio(b.prompt, 300);
+    if (!prompt) throw 'Escribe qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).';
+    const W = Math.max(256, Math.min(1280, Math.round(+b.w || 1024))), H = Math.max(256, Math.min(1280, Math.round(+b.h || 1024)));
+    // Mejora/traduce el prompt a inglés para mejor resultado del modelo (gratis, best-effort; si falla, usa el original).
+    try {
+      if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
+        const en = await ia([{ role: 'system', content: 'Convierte la idea del usuario en un PROMPT de imagen en inglés: breve, visual y concreto (máx 40 palabras). Apto para niños: sin violencia, sin marcas, sin texto escrito dentro de la imagen, sin personas reales identificables. Devuelve SOLO el prompt, sin comillas ni explicación.' }, { role: 'user', content: prompt }], 120, { rapido: true });
+        if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 300);
+      }
+    } catch (e) {}
+    const url = IMG_BASE + encodeURIComponent(prompt) + `?width=${W}&height=${H}&model=flux&nologo=true&safe=true&seed=` + Math.floor(Math.random() * 1e6);
+    let r;
+    try { r = await fetch(url, { signal: AbortSignal.timeout(90000), headers: { accept: 'image/*' } }); }
+    catch (e) { return { aviso: 'La IA de imágenes no respondió (puede estar ocupada). Intenta de nuevo en un momento.' }; }
+    if (!r || !r.ok) return { aviso: 'La IA de imágenes está ocupada ahora. Intenta de nuevo en un momento.' };
+    const ct = (r.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+    if (!/^image\//.test(ct)) return { aviso: 'No se pudo generar la imagen. Intenta con otra descripción.' };
+    let buf;
+    try { buf = Buffer.from(await r.arrayBuffer()); } catch (e) { return { aviso: 'No se pudo leer la imagen. Intenta de nuevo.' }; }
+    if (!buf.length || buf.length > 4e6) return { aviso: 'La imagen salió muy pesada. Intenta con un tamaño menor.' };
+    imgSuma(u.id); // solo cuenta cuando sí hubo imagen
+    return { img: 'data:' + ct + ';base64,' + buf.toString('base64'), restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) };
   };
 
   // ===== 📌 Muro Digital (estilo Padlet): tarjetas con texto, color e imagen; enlace público para compartir =====
@@ -459,7 +496,7 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     return { audio: j.audio };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

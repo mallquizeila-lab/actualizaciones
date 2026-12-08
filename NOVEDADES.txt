@@ -1,3 +1,10 @@
+9.104.0 · 🖼️ ProfeCrea: crear imágenes con IA (modelo abierto, gratis)
+- Nuevo botón «🖼️ Imagen IA» en ProfeCrea: el docente describe una imagen («un salón de clases alegre, estilo caricatura») y la IA la crea y la agrega al diseño; se puede mover, escalar o quitarle el fondo como cualquier imagen.
+- Usa un modelo de CÓDIGO ABIERTO (FLUX vía Pollinations.ai): gratis, sin clave y sin gastar créditos.
+- Límite de 15 imágenes al día por docente (solo cuenta cuando la imagen sí sale; un error no gasta cupo).
+- Privacidad (Ley 29733): solo viaja el texto que escribe el docente; aviso en pantalla de no poner datos de alumnos. safe=true para contenido apto de escuela.
+- Tamaños: cuadrada, vertical y horizontal. El prompt se mejora/traduce al inglés automáticamente para mejor resultado.
+
 9.103.0 · 🤖 ProfeCrea Studio Etapa 1: IA que edita, redimensiona y quita fondos (gratis)
 - 💬 Edita hablando: dile a la IA qué cambiar en tu diseño y lo hace: «fondo azul», «agranda el título», «agrega un subtítulo», «conviértelo en historia de Instagram». Gratis (con tu IA de Libretín).
 - 🔄 Magic Resize: convierte UN diseño a otro formato (Post, Historia, 16:9, A4…) REACOMODANDO los elementos, no solo estirándolos.
