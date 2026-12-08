@@ -1,3 +1,6 @@
+9.104.1 · 🖼️ Imagen IA: sin marca de agua ajena
+- Las imágenes creadas con IA ahora se recortan automáticamente en la franja de abajo, donde el proveedor pegaba su marquita «pollinations.ai». Así queda limpia y con TU marca PROFETOK del diseño. Gratis, en el navegador.
+
 9.104.0 · 🖼️ ProfeCrea: crear imágenes con IA (modelo abierto, gratis)
 - Nuevo botón «🖼️ Imagen IA» en ProfeCrea: el docente describe una imagen («un salón de clases alegre, estilo caricatura») y la IA la crea y la agrega al diseño; se puede mover, escalar o quitarle el fondo como cualquier imagen.
 - Usa un modelo de CÓDIGO ABIERTO (FLUX vía Pollinations.ai): gratis, sin clave y sin gastar créditos.

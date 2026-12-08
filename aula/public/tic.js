@@ -571,10 +571,18 @@
           if (r.aviso) { estado.textContent = '⚠️ ' + r.aviso; }
           else if (r.img) {
             const img = new Image();
-            img.onload = () => { snap(); const w = Math.min(S.W * .7, img.width), h = w * img.height / img.width; S.objs.push({ t: 'image', x: S.W / 2 - w / 2, y: S.H / 2 - h / 2, w, h, src: r.img, _img: img }); S.sel = S.objs.length - 1; draw(); toast('🖼️ Imagen agregada'); };
+            img.onload = () => {
+              // Recorta la franja de abajo donde el proveedor pega su marca de agua (así queda solo TU marca PROFETOK).
+              const cut = .07, cw = img.width, ch = Math.max(1, Math.round(img.height * (1 - cut)));
+              const cv = el('canvas', { width: cw, height: ch }); cv.getContext('2d').drawImage(img, 0, 0, cw, ch, 0, 0, cw, ch);
+              const src = cv.toDataURL('image/jpeg', .85);
+              const fin = new Image();
+              fin.onload = () => { snap(); const w = Math.min(S.W * .7, cw), h = w * ch / cw; S.objs.push({ t: 'image', x: S.W / 2 - w / 2, y: S.H / 2 - h / 2, w, h, src, _img: fin }); S.sel = S.objs.length - 1; draw(); toast('🖼️ Imagen agregada'); };
+              fin.src = src;
+              prev.innerHTML = ''; prev.appendChild(el('img', { src, style: 'max-width:100%;border:1px solid #e2e8f0;border-radius:10px;display:block' }));
+            };
             img.src = r.img;
             estado.textContent = 'Listo ✓' + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
-            const pv = el('img', { src: r.img, style: 'max-width:100%;border:1px solid #e2e8f0;border-radius:10px;display:block' }); prev.appendChild(pv);
           } else { estado.textContent = '⚠️ No se pudo generar. Intenta con otra descripción.'; }
         } catch (e) { estado.textContent = '⚠️ ' + e.message; }
         finally { b.disabled = false; b.textContent = '✨ Crear imagen'; }
