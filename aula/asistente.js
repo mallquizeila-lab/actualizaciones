@@ -2,7 +2,19 @@
 // Conoce sus aulas (grado, nivel, cursos, escala, cantidad de alumnos y quiénes necesitan apoyo, solo con su primer nombre)
 // y está preparado para el Currículo Nacional (CNEB) del Perú. Usa la IA de ShortForge (sin costo extra).
 // Privacidad: nunca se envían apellidos, DNI, fotos, salud ni datos de las familias a la IA.
+const gem = require('./gemini');
 function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E }) {
+  // 🔑 Clave de IA propia del docente (Gemini), si la conectó en Herramientas TIC → «Conectar mi IA».
+  // La tabla int_iakey la crea interactivo.js; aquí solo la leemos (compartimos la misma base y el mismo secreto).
+  function claveDocente(uid) {
+    try {
+      const sec = getS && getS('secreto'); if (!sec) return null;
+      const r = q1('select datos, modelo from int_iakey where usuario_id=?', uid);
+      if (!r) return null;
+      const key = gem.descifrar(r.datos, sec);
+      return key ? { key, modelo: r.modelo || gem.MODELO_DEF } : null;
+    } catch (e) { return null; }
+  }
   db.exec(`create table if not exists asistente (id integer primary key, usuario_id integer, rol text, texto text, creado text default (datetime('now')));
     create index if not exists asi_u on asistente(usuario_id, id);`);
   const LIM = { prueba: 40, docente: 400, colegio: 4000 };
@@ -30,6 +42,12 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
   async function preguntar(u, texto) {
     const hist = q('select rol, texto from asistente where usuario_id=? order by id desc limit 12', u.id).reverse();
     const messages = [{ role: 'system', content: SISTEMA(u) }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), { role: 'user', content: texto }];
+    // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
+    const propia = claveDocente(u.id);
+    if (propia) {
+      try { return (await gem.callGemini(propia.key, messages, { max: 4000, model: propia.modelo })).trim(); }
+      catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
+    }
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000 }), signal: AbortSignal.timeout(180000) });
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');
     return j.text.trim();
@@ -38,11 +56,11 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
   const API = {};
   API['GET /api/asistente'] = async ({ u }) => {
     if (!['docente', 'director'].includes(u.rol)) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col);
-    return { listo: listo(), historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: LIM[m.prueba ? 'prueba' : col.plan] || 40,
+    return { listo: listo() || !!claveDocente(u.id), historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: LIM[m.prueba ? 'prueba' : col.plan] || 40,
       aulas: q(u.rol === 'director' ? 'select id, nombre, nivel, grado from aulas where colegio_id=?' : 'select id, nombre, nivel, grado from aulas where docente_id=?', u.rol === 'director' ? u.colegio_id : u.id) };
   };
   API['POST /api/asistente'] = async ({ u, b }) => {
-    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo()) throw 'Tu asistente se está activando. Intenta en unos minutos.';
+    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !claveDocente(u.id)) throw 'Tu asistente se está activando. Intenta en unos minutos.';
     const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col), lim = LIM[m.prueba ? 'prueba' : col.plan] || 40;
     if (usoMes(u) >= lim) throw `Usaste tus ${lim} consultas de este mes. Mejora tu plan para tener más.`;
     const texto = String(b.mensaje || '').replace(/[<>]/g, '').trim().slice(0, 4000); if (texto.length < 2) throw 'Escribe tu pregunta';

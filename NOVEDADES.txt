@@ -1,3 +1,9 @@
+9.107.0 · ⚡ «Conecta tu propia IA (gratis)» — Gemini del docente dentro de ProfeTok
+- Cada docente puede pegar su clave GRATIS de Google Gemini (aistudio.google.com/apikey) en «Mi asistente». Desde ahí Libretín, el asistente y las Herramientas TIC usan SU cupo gratis, sin gastar las consultas del plan y sin costo para ProfeTok.
+- La clave se guarda CIFRADA (AES-256-GCM) en la base del propio servidor del colegio; nunca se muestra completa ni sale a terceros. A la IA solo va el texto del tema/pregunta, nunca apellidos ni datos de alumnos (Ley 29733).
+- Si el docente no conecta nada, o si su clave falla, todo sigue igual con la IA compartida de ProfeTok. Elige modelo (Gemini 2.0 Flash recomendado / 2.5 Flash / 2.5 Pro). Se valida la clave al conectar.
+- Archivos: aula/gemini.js (nuevo), aula/interactivo.js, aula/asistente.js, aula/server.js, aula/public/app.js (app.js?v=56).
+
 9.106.0 · 🎬 Video promo de las Herramientas TIC en la portada
 - Nuevo video vertical (9:16, 29s) en la sección «Mira ProfeTok en acción» de la página: muestra 5 cosas que puedes hacer gratis (Imagen con IA, ProfeCrea, Pizarra Mágica, Presentaciones y Libretín). Hecho con código, con Libretín y la marca ProfeTok.
 - Lleva música de fondo temporal; se puede reemplazar por la voz/canción de Suno cuando esté lista.

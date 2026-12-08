@@ -389,7 +389,7 @@ const correccionM = require('./correccion').crear({ db, q, q1, run, aulaDe, hoy,
 for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 
 // 🧰 Herramientas TIC para docente (Pizarra Mágica, Estudio de Diseño y asistente); gratis (ver interactivo.js)
-const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, E });
+const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, getS, setS, E });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 
 // solo lectura cuando la membresía venció (los datos nunca se borran)

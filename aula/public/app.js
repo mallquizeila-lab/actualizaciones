@@ -583,10 +583,12 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
 <button class="btn" data-llamar style="margin-top:12px;width:100%;font-size:1.05rem;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border:none">🎙️ Hablar con Libretín por voz</button>
 <p class="small muted" style="text-align:center;margin:6px 0 0">Habla y Libretín te responde con voz, como una llamada. 🔁</p>
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">💡 ¿Cómo te ahorro tiempo? (toca para ver)</summary><div class="grid g3" style="margin-top:8px">${[['⏱️', 'Planifica en minutos', 'Sesiones, unidades y ...listas para tu carpeta pedagógica.'], ['📝', 'Evalúa mejor', 'Exámenes con respuestas, rúbricas AD/A/B/C y conclusiones descriptivas para la libreta.'], ['🚦', 'Apoya a tiempo', 'Te digo quiénes van mal y te doy un plan de refuerzo con actividades.'], ['💬', 'Comunica mejor', 'Mensajes amables para las familias, que envías por correo con un clic.'], ['🧩', 'Incluye a todos', 'Adapta actividades para estudiantes con necesidades educativas especiales.'], ['📨', 'Papeleo rápido', 'Oficios, informes y solicitudes con formato formal.']].map(([i, t, d]) => `<div class="feat"><span class="ic" style="width:42px;height:42px;font-size:1.3rem">${i}</span><div><b>${t}</b><div class="small muted">${d.replace(' y ...', ', fichas y problemas')}</div></div></div>`).join('')}</div></details></div>
+<div class="card" id="miIA" style="background:linear-gradient(135deg,#f0fdf4,#fff)"><div class="small muted">Cargando…</div></div>
 <div class="card"><div class="fila" style="margin-bottom:8px"><b>Para el aula:</b><select id="asAula" style="width:auto">${A.aulas.map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('') || '<option value="">(crea tu aula)</option>'}</select></div><div class="fila" style="gap:6px">${ACCIONES.map(([i, t], k) => `<button class="btn sec sm" data-acc="${k}">${i} ${t}</button>`).join('')}</div></div>
 <div id="chat" style="display:flex;flex-direction:column;gap:10px">${A.historial.length ? A.historial.map(burbuja).join('') : `<div class="card vacio">👆 Elige una opción de arriba o escríbeme lo que necesitas.<br><small>Ejemplo: «Crea una ficha de comprensión lectora sobre la leyenda de Manco Cápac para 4.° grado».</small></div>`}</div>
 <form id="asF" class="card" style="position:sticky;bottom:8px;display:flex;gap:8px;align-items:flex-end"><button type="button" id="asMic" class="btn sec" title="Hablar: dicta lo que necesitas" style="flex:0 0 auto;font-size:1.25rem;padding:10px 14px">🎤</button><textarea name="mensaje" rows="2" placeholder="Escribe o toca el 🎤 y dicta lo que necesitas… (cambia lo que está entre [corchetes])" style="flex:1;resize:vertical"></textarea><button class="btn">Enviar ➤</button></form>
 <div class="cent" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn sec sm" data-llamar>📞 Hablar con Libretín</button><button class="btn sec sm" data-borrar>🗑 Borrar conversación</button>${A.listo ? '' : '<p class="small muted">⏳ El asistente se está activando.</p>'}</div></div>`;
+    montarMiIA();
     const chat = $('#chat'), F = $('#asF'), textos = Object.fromEntries(A.historial.map(m => [m.id, m.texto]));
     const ctxLib = { api, nombre: (YO.usuario && YO.usuario.nombre) || '' };
     const asMic = $('#asMic');
@@ -607,6 +609,33 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     F.onsubmit = async e => { e.preventDefault(); const t = F.mensaje.value.trim(); if (!t) return; if (/\[[^\]]+\]/.test(t) && !confirm('Todavía hay partes entre [corchetes]. ¿Enviar así?')) return;
       chat.querySelector('.vacio')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ rol: 'user', texto: t }) + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está escribiendo…</div>'); F.mensaje.value = ''; $('#pensando').scrollIntoView({ block: 'end' });
       await conBoton(F.querySelector('button'), async () => { try { const r = await api('asistente', { mensaje: t }); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = `${r.uso}/${r.limite} este mes`; chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; throw er; } }); };
+  }
+  // ⚡ Conectar mi IA (Gemini): el docente pega su clave gratis y Libretín usa su cupo (sin costo para ProfeTok).
+  async function montarMiIA() {
+    const box = $('#miIA'); if (!box) return;
+    let S; try { S = await api('tic/ia-estado'); } catch (e) { box.style.display = 'none'; return; }
+    const pintar = () => {
+      if (!box.isConnected) return;
+      const ops = Object.entries(S.modelos || {}).map(([v, t]) => `<option value="${v}"${v === (S.modelo || S.def) ? ' selected' : ''}>${esc(t)}</option>`).join('');
+      box.innerHTML = `<div class="fila" style="align-items:flex-start;gap:10px"><span style="font-size:30px">⚡</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Conecta tu propia IA <span class="chip" style="background:#dcfce7;color:#166534">gratis</span></h3>
+<p class="small muted" style="margin:4px 0 0">${S.conectada ? `✅ <b>Conectada</b> con Google Gemini (clave ····${esc(S.cola || '')}). Libretín y las Herramientas TIC usan <b>tu</b> cupo gratis.` : 'Conecta el cupo <b>gratis</b> de Google Gemini para que Libretín te responda sin gastar tus consultas del plan. Tu clave queda en el servidor de tu colegio.'}</p></div>${S.conectada ? '<button class="btn sec sm" id="iaDesc">Desconectar</button>' : ''}</div>
+<details${S.conectada ? '' : ' open'} style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">${S.conectada ? '🔁 Cambiar clave o modelo' : '🔌 Conectar ahora (2 minutos, es gratis)'}</summary>
+<ol class="small muted" style="margin:8px 0;padding-left:20px;line-height:1.7">
+<li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> con tu cuenta de Google (gratis).</li>
+<li>Toca <b>«Crear clave de API»</b> («Create API key»), acepta y <b>copia</b> la clave (empieza con <code>AIza…</code>).</li>
+<li>Pégala aquí abajo, elige el modelo y toca <b>${S.conectada ? 'Actualizar' : 'Conectar'}</b>.</li>
+</ol>
+<form id="iaF" class="fila" style="gap:8px;flex-wrap:wrap;align-items:center"><input name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu clave AIza…" style="flex:1;min-width:190px" required><select name="modelo" style="width:auto">${ops}</select><button class="btn">${S.conectada ? 'Actualizar' : 'Conectar'}</button></form>
+<p class="small muted" style="margin:6px 0 0">🔒 Tu clave se guarda <b>cifrada</b> en el servidor de tu colegio; nunca la mostramos completa ni la compartimos. A la IA nunca se envían apellidos ni datos de tus alumnos.${S.compartida ? ' Si algún día falla tu clave, Libretín sigue funcionando con la IA de ProfeTok.' : ''}</p></details>`;
+      const F2 = $('#iaF');
+      if (F2) F2.onsubmit = async e => {
+        e.preventDefault(); const clave = F2.clave.value.trim(); if (!clave) return;
+        await conBoton(F2.querySelector('button'), async () => { const r = await api('tic/ia-conectar', { clave, modelo: F2.modelo.value }); S = Object.assign({}, S, { conectada: true, modelo: r.modelo, cola: r.cola }); toast(r.aviso || '✅ ¡IA conectada! Libretín ya usa tu cupo gratis.'); pintar(); });
+      };
+      const d = $('#iaDesc');
+      if (d) d.onclick = async () => { if (!confirm('¿Desconectar tu IA? Libretín volverá a usar la IA de ProfeTok.')) return; await conBoton(d, async () => { await api('tic/ia-desconectar', {}); S = Object.assign({}, S, { conectada: false, cola: '' }); toast('IA desconectada'); pintar(); }); };
+    };
+    pintar();
   }
   function tAjustes(T, D) {
     T.innerHTML = `<div class="grid g2"><div class="card"><h3>🏫 Datos del aula</h3><p class="muted small">${esc(D.aula.nombre)} · escala ${D.aula.escala === 'vigesimal' ? '0–20' : 'AD/A/B/C'}${D.aula.meet ? ' · Meet ✅' : ''}</p><button class="btn" data-ed>✏️ Editar aula y enlace de Meet</button></div>

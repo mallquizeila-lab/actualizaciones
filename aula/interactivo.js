@@ -4,7 +4,29 @@
 // GRATIS: estas rutas se agregan a ESCRIBE_SIN_PLAN en server.js, así cualquier docente las usa aunque no tenga plan
 // (la idea es captar gente). Guarda cada trabajo como JSON por usuario; nada se expone a otros.
 // Privacidad (Ley 29733): al asistente solo va el texto del tema que el docente escribe, nunca datos de alumnos.
-function crear({ db, q, q1, run, hoy, limpio, E }) {
+const gem = require('./gemini');
+const cripto = require('crypto');
+function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
+  // 🔑 Clave de IA propia por docente (Gemini), guardada CIFRADA. Si existe, Libretín usa su cupo gratis.
+  db.exec(`create table if not exists int_iakey(
+    usuario_id integer primary key,
+    proveedor text not null default 'gemini',
+    datos text not null,                 -- clave API cifrada (AES-256-GCM, base64)
+    modelo text not null default '${gem.MODELO_DEF}',
+    cola text default '',                -- últimos 4 caracteres, solo para mostrar «····AbCd»
+    creado text, actualizado text
+  )`);
+  let _sec = null;
+  const secreto = () => _sec || (_sec = (getS && getS('secreto')) || (() => { const s = cripto.randomBytes(24).toString('hex'); if (setS) setS('secreto', s); return s; })());
+  // Devuelve { key, modelo } descifrada del docente, o null si no conectó su IA.
+  function leerClave(uid) {
+    try {
+      const r = q1('select datos, modelo from int_iakey where usuario_id=?', uid);
+      if (!r) return null;
+      const key = gem.descifrar(r.datos, secreto());
+      return key ? { key, modelo: r.modelo || gem.MODELO_DEF } : null;
+    } catch (e) { return null; }
+  }
   db.exec(`create table if not exists int_pizarras(
     id integer primary key autoincrement,
     usuario_id integer not null,
@@ -141,8 +163,15 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
 
   // 🤖 Asistente: ayuda a preparar contenido para la pizarra/diseño. Solo texto del tema (nunca datos de alumnos).
   async function ia(messages, max = 1200, opt = {}) {
-    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return null;
-    // prefiere=Gemini (rápido y actual) por defecto; rapido=true solo para el chat/herramientas cortas.
+    const compartida = !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
+    // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
+    const propia = opt.u ? leerClave(opt.u.id) : null;
+    if (propia) {
+      try { return await gem.callGemini(propia.key, messages, { max, rapido: opt.rapido, model: propia.modelo }); }
+      catch (e) { if (!compartida) throw e; /* error puntual: si hay IA compartida, caemos a ella para no bloquear */ }
+    }
+    if (!compartida) return null;
+    // 2) IA compartida de ProfeTok. prefiere=Gemini (rápido y actual) por defecto; rapido=true solo para chat/herramientas cortas.
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max, rapido: !!opt.rapido, prefiere: !!opt.prefiere }), signal: AbortSignal.timeout(120000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error || !j.text) throw new Error(j.error || 'La IA no respondió. Intenta de nuevo en un momento.');
@@ -164,7 +193,7 @@ function crear({ db, q, q1, run, hoy, limpio, E }) {
       texto: 'Escribe un texto corto y claro (máximo 120 palabras) para mostrar en una lámina.'
     }[modo];
     const sistema = `Eres «Libretín», asistente pedagógico de un(a) docente del Perú (CNEB). Respondes en español de Perú, claro y práctico. ${guia} No incluyas introducciones ni despedidas; solo el contenido pedido.`;
-    const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: tema }], 1000, { rapido: true });
+    const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: tema }], 1000, { rapido: true, u });
     return { texto: String(texto || '').trim() };
   };
 
@@ -183,7 +212,7 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, si
 "cuerpo": una línea opcional (máx 110 caracteres, puede ir vacío);
 "emoji": un solo emoji que represente el tema.
 Español del Perú. No inventes datos de personas. No agregues nada fuera del JSON.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema }], 500, { rapido: true });
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema }], 500, { rapido: true, u });
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || typeof d !== 'object') d = { tipo: 'cartel', titulo: tema.slice(0, 40).toUpperCase(), subtitulo: '', cuerpo: '', emoji: '📌' };
@@ -223,7 +252,7 @@ Cada op es UNO de:
 {"op":"mover","i":0,"dx":0,"dy":0}
 {"op":"formato","w":1080,"h":1920}
 Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en hex; textos en español del Perú; no inventes datos de alumnos. Solo el JSON, nada más.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: instr }], 1200, { rapido: true });
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: instr }], 1200, { rapido: true, u });
     let out = { ops: [], mensaje: '' };
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null; if (j && Array.isArray(j.ops)) out = { ops: j.ops.slice(0, 40), mensaje: limpio(j.mensaje, 140) }; } catch (e) {}
     return out;
@@ -256,14 +285,14 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   const IMG_BASE = E.IMAGEN_IA_URL || 'https://image.pollinations.ai/prompt/';
   const IMG_TOPE = 15;
   // Helper compartido: genera una imagen con FLUX (Pollinations). Devuelve {img} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
-  async function generarImagenIA(descripcion, W, H) {
+  async function generarImagenIA(descripcion, W, H, u) {
     let prompt = limpio(descripcion, 300);
     if (!prompt) return { aviso: 'Dime qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).' };
     W = Math.max(256, Math.min(1280, Math.round(+W || 1024))); H = Math.max(256, Math.min(1280, Math.round(+H || 1024)));
     // Mejora/traduce el prompt a inglés para mejor resultado del modelo (gratis, best-effort; si falla, usa el original).
     try {
       if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
-        const en = await ia([{ role: 'system', content: 'Convierte la idea del usuario en un PROMPT de imagen en inglés: breve, visual y concreto (máx 40 palabras). Apto para niños: sin violencia, sin marcas, sin texto escrito dentro de la imagen, sin personas reales identificables. Devuelve SOLO el prompt, sin comillas ni explicación.' }, { role: 'user', content: prompt }], 120, { rapido: true });
+        const en = await ia([{ role: 'system', content: 'Convierte la idea del usuario en un PROMPT de imagen en inglés: breve, visual y concreto (máx 40 palabras). Apto para niños: sin violencia, sin marcas, sin texto escrito dentro de la imagen, sin personas reales identificables. Devuelve SOLO el prompt, sin comillas ni explicación.' }, { role: 'user', content: prompt }], 120, { rapido: true, u });
         if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 300);
       }
     } catch (e) {}
@@ -283,7 +312,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (!puede(u)) throw 403;
     if (imgUsadas(u.id) >= IMG_TOPE) throw `Llegaste al límite de ${IMG_TOPE} imágenes con IA por hoy. Vuelve mañana.`;
     if (!limpio(b.prompt, 300)) throw 'Escribe qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).';
-    const res = await generarImagenIA(b.prompt, b.w, b.h);
+    const res = await generarImagenIA(b.prompt, b.w, b.h, u);
     if (res.img) imgSuma(u.id); // solo cuenta cuando sí hubo imagen
     return res.img ? { img: res.img, restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) } : res;
   };
@@ -435,7 +464,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     const pideImagen = !img && /\b(crea|cr[eé]a|h[aá]z|hazme|hace?me|dibuj|gener|dise[nñ]|ilustr|p[ií]nt|imag[ií]name|quiero|necesito)\w*\b[\s\S]{0,40}\b(imagen|im[aá]genes|dibujo|ilustraci|logo|logotipo|afiche|p[oó]ster|poster|personaje|caricatura|sticker|paisaje|mascota|[ií]cono|icono)\b/i.test(msg);
     if (pideImagen) {
       if (imgUsadas(u.id) >= IMG_TOPE) return { texto: `Me encantaría, profe, pero ya usaste tus ${IMG_TOPE} imágenes con IA de hoy. Mañana creamos más. 🙂` };
-      const res = await generarImagenIA(msg, 1024, 1024);
+      const res = await generarImagenIA(msg, 1024, 1024, u);
       if (res.img) { imgSuma(u.id); return { texto: `¡Listo, profe! 🎨 Aquí está tu imagen. Te quedan ${Math.max(0, IMG_TOPE - imgUsadas(u.id))} hoy. Para editarla (mover, poner texto, quitar fondo) ábrela en Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».`, img: res.img }; }
       return { texto: '⚠️ ' + (res.aviso || 'No pude crear la imagen esta vez, profe. Intenta de nuevo en un momento.') };
     }
@@ -447,7 +476,7 @@ DESCARGAS: SÍ puedes entregar lo que escribes en Word o en PDF. Cuando te pidan
 IMÁGENES: SÍ puedes crear imágenes, ilustraciones y dibujos con IA (gratis). Si el docente pide una imagen/dibujo/ilustración/logo/afiche/personaje/caricatura, se genera sola y aparece aquí en el chat. NUNCA digas que no puedes crear imágenes NI recomiendes Canva, PowerPoint, Word, bancos de imágenes u otras apps externas. Para editar la imagen (mover, poner texto, quitar fondo), sugiere abrir Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».
 PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foto, no los menciones. No inventes funciones que ProfeTok no tiene.`;
     const userContent = img ? [{ type: 'text', text: msg }, { type: 'image_url', image_url: { url: img } }] : msg;
-    const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700, { rapido: !img });
+    const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700, { rapido: !img, u });
     return { texto: String(texto || '').trim() };
   };
 
@@ -465,7 +494,7 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, si
 Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola con titulo/subtitulo); cada lámina tiene un emoji adecuado y de 2 a 4 puntos cortos (máx 95 caracteres cada uno), con lenguaje claro para estudiantes; incluye siempre una lámina de "objetivos/competencias" al inicio del contenido y una de "repaso o preguntas" al final; la "nota" ayuda al docente a explicar. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
     const detalle = limpio(b.detalle, 8000);
     const userMsg = 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') + (detalle ? '\n\nUsa ESTE contenido que te da el docente como base principal (resúmelo y organízalo en las láminas, respeta sus datos y no inventes lo que no está):\n"""\n' + detalle + '\n"""' : '');
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: userMsg }], 2200, { prefiere: true });
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: userMsg }], 2200, { prefiere: true, u });
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || !Array.isArray(d.laminas) || !d.laminas.length) throw 'No pude armar la presentación esta vez, profe. Intenta de nuevo o cambia un poco el tema.';
@@ -492,7 +521,7 @@ Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola 
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
 {"titulo":"Título de la canción","estilo":"estilo musical y ritmo, en pocas palabras, en inglés o español, apto para Suno","letra":"la letra completa con [Verso 1], [Coro], [Verso 2], [Coro] usando saltos de línea reales"}
 Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el tema con rima y repetición; coro corto y pegajoso; entre 12 y 28 líneas. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
-    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (estilo ? ' · Estilo preferido: ' + estilo : '') }], 1400);
+    const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (estilo ? ' · Estilo preferido: ' + estilo : '') }], 1400, { u });
     let d = null;
     try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
     if (!d || !d.letra) throw 'No pude componer la canción esta vez, profe. Intenta de nuevo o cambia el tema.';
@@ -511,7 +540,38 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     return { audio: j.audio };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz'];
+  // 🔑 Conectar mi IA (Gemini): el docente pega su clave GRATIS y Libretín usa su cupo (sin costo para ProfeTok).
+  API['GET /api/tic/ia-estado'] = async ({ u }) => {
+    if (!puede(u)) throw 403;
+    const r = q1('select modelo, cola, actualizado from int_iakey where usuario_id=?', u.id);
+    return { conectada: !!r, proveedor: 'gemini', modelo: r ? r.modelo : gem.MODELO_DEF, cola: r ? (r.cola || '') : '', actualizado: r ? r.actualizado : '', modelos: gem.MODELOS, def: gem.MODELO_DEF, compartida: !!(E.AULA_SF_URL && E.AULA_IA_TOKEN) };
+  };
+  API['POST /api/tic/ia-conectar'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    const key = String(b.clave || '').trim();
+    if (key.length < 20 || key.length > 200 || /\s/.test(key)) throw 'Esa no parece una clave de Gemini. Cópiala completa (empieza con «AIza…») desde Google AI Studio.';
+    const modelo = gem.MODELOS[b.modelo] ? b.modelo : gem.MODELO_DEF;
+    const t = new Date().toISOString(), cola = key.slice(-4);
+    const guardar = () => run('insert into int_iakey(usuario_id,proveedor,datos,modelo,cola,creado,actualizado) values(?,?,?,?,?,?,?) on conflict(usuario_id) do update set proveedor=excluded.proveedor, datos=excluded.datos, modelo=excluded.modelo, cola=excluded.cola, actualizado=excluded.actualizado',
+      u.id, 'gemini', gem.cifrar(key, secreto()), modelo, cola, t, t);
+    // Validación real: una llamada mínima. Si la clave es inválida o sin permiso, NO la guardamos.
+    try {
+      await gem.callGemini(key, [{ role: 'user', content: 'Responde solo: ok' }], { max: 8, model: modelo, timeout: 30000 });
+    } catch (e) {
+      if (e instanceof gem.ErrClave) throw e.message;
+      guardar(); // error puntual (cupo/red): la guardamos igual; en el servidor del colegio la validación sí funciona
+      return { conectada: true, modelo, cola, aviso: 'Guardamos tu clave, pero no pudimos verificarla ahora mismo (' + (e.message || 'error de red') + '). Si Libretín no responde, revisa que la clave esté bien.' };
+    }
+    guardar();
+    return { conectada: true, modelo, cola };
+  };
+  API['POST /api/tic/ia-desconectar'] = async ({ u }) => {
+    if (!puede(u)) throw 403;
+    run('delete from int_iakey where usuario_id=?', u.id);
+    return { ok: 1 };
+  };
+
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar'];
   return { API, SINPLAN };
 }
 module.exports = { crear };
