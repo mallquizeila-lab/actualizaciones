@@ -554,6 +554,12 @@
       c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 6px">Describe la imagen y la IA la crea. Se agrega a tu diseño y puedes moverla o quitarle el fondo.</p>');
       c.insertAdjacentHTML('beforeend', '<p class="small" style="margin:0 0 8px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px">🔒 No escribas nombres ni datos de alumnos. Describe solo la escena o el dibujo.</p>');
       const ta = el('textarea', { placeholder: 'Ej.: un salón de clases alegre con útiles escolares, estilo caricatura, colores vivos', style: 'width:100%;min-height:64px' }); c.appendChild(ta);
+      // Estilos de un toque: agrega la frase al final del texto (si no está ya).
+      const EST = [['🎨 Caricatura', 'estilo caricatura, colores vivos'], ['💧 Acuarela', 'estilo acuarela'], ['📷 Realista', 'foto realista, muy detallada'], ['🧊 3D', 'render 3D, estilo Pixar'], ['▫️ Plano', 'estilo plano (flat), vectorial, colores planos'], ['✏️ Para colorear', 'dibujo para colorear, line art en blanco y negro, contornos gruesos, sin color ni sombras'], ['👾 Pixel art', 'pixel art, 8 bits'], ['🏷️ Sticker', 'sticker, borde blanco grueso, fondo liso']];
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:6px 0 2px">Estilo (opcional):</p>');
+      const filaEst = el('div', { style: 'display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px' });
+      EST.forEach(([et, frase]) => { const ch = el('button', { className: 'tic-chip', textContent: et, style: 'font-size:12px' }); ch.onclick = () => { const v = ta.value.trim(); if (v.toLowerCase().includes(frase.split(',')[0].toLowerCase())) return; ta.value = (v ? v.replace(/[,\s]+$/, '') + ', ' : '') + frase; ta.focus(); }; filaEst.appendChild(ch); });
+      c.appendChild(filaEst);
       const SZ = [['Cuadrada', 1024, 1024], ['Vertical', 832, 1216], ['Horizontal', 1216, 832]];
       let sz = SZ[0];
       const fila = el('div', { style: 'display:flex;gap:6px;margin:8px 0' });
@@ -588,7 +594,7 @@
         finally { b.disabled = false; b.textContent = '✨ Crear imagen'; }
       };
       b.onclick = generar; c.appendChild(b); c.appendChild(estado); c.appendChild(prev);
-      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Modelo abierto FLUX · gratis · hasta 15 imágenes al día.</p>');
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Modelo abierto FLUX · gratis · hasta 15 al día. Vuelve a dar «Crear imagen» para otra versión distinta.</p>');
     }
 
     // ---------- panel: Brand Kit (colores, fuentes y logo del docente) ----------

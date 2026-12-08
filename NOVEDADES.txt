@@ -1,5 +1,7 @@
-9.104.1 · 🖼️ Imagen IA: sin marca de agua ajena
-- Las imágenes creadas con IA ahora se recortan automáticamente en la franja de abajo, donde el proveedor pegaba su marquita «pollinations.ai». Así queda limpia y con TU marca PROFETOK del diseño. Gratis, en el navegador.
+9.104.2 · 🖼️ Imagen IA: estilos de un toque + sin marca ajena
+- Botones de estilo: Caricatura, Acuarela, Realista, 3D, Plano, ✏️ Para colorear, Pixel art y Sticker. Un clic agrega el estilo a tu descripción (ya no hay que escribirlo).
+- «✏️ Para colorear» crea dibujos en línea (blanco y negro) listos para imprimir y que los niños pinten.
+- Las imágenes se recortan solas en la franja de abajo donde el proveedor pegaba su marquita «pollinations.ai»: quedan limpias y con TU marca PROFETOK. Gratis, en el navegador.
 
 9.104.0 · 🖼️ ProfeCrea: crear imágenes con IA (modelo abierto, gratis)
 - Nuevo botón «🖼️ Imagen IA» en ProfeCrea: el docente describe una imagen («un salón de clases alegre, estilo caricatura») y la IA la crea y la agrega al diseño; se puede mover, escalar o quitarle el fondo como cualquier imagen.
