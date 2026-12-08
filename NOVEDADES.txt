@@ -1,3 +1,9 @@
+9.110.0 · 🚦 Alertas tempranas ahora predicen (ven la tendencia) y te avisan solas
+- Antes la alerta era una «foto de hoy». Ahora también mira cómo viene el alumno: 📉 si las notas vienen bajando (compara sus últimas notas con las anteriores), 📉 si la asistencia cae en las últimas 2 semanas, y 🚩 si lleva varias faltas seguidas (posible abandono). Esas señales suman al riesgo y aparecen en Alertas y en la ficha del alumno, sin que hagas nada.
+- Aviso proactivo: un chequeo diario te manda una notificación 🔔 cuando un alumno ENTRA en riesgo alto (o empeora bastante), con el motivo y un enlace directo a Alertas, para que converses a tiempo. No repite: máximo un recordatorio por semana si sigue empeorando.
+- Privacidad (Ley 29733): todo se calcula con tus propios datos en tu servidor; NADA sale a ninguna IA. Costo S/ 0.
+- Archivos: aula/server.js (riesgo con tendencia + chequeo diario + tabla riesgo_estado). Sin cambios en el navegador (no hace falta renovar caché).
+
 9.109.0 · ✅ Arreglo total de «Conecta tu propia IA»: usa el Gemini más nuevo que tengas
 - CAUSA del «se sentía atrasado»: muchas claves no tienen el modelo «gemini-2.0-flash», así que fallaba y caía en silencio a la IA de ProfeTok (más básica). Ahora NO pasa.
 - Autodetección: al conectar (opción «✨ Automático», por defecto) se detecta y usa el modelo MÁS NUEVO que tu clave soporta (si Google saca uno nuevo, lo toma solo).

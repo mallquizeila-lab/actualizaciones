@@ -38,6 +38,7 @@ create table if not exists leidos (comunicado_id integer, usuario_id integer, pr
 create table if not exists pagos (id integer primary key, colegio_id integer, plan text, monto real, metodo text, operacion text, estado text default 'pendiente', creado text default (datetime('now')), revisado text);
 create table if not exists auditoria (id integer primary key, usuario_id integer, accion text, detalle text, fecha text default (datetime('now')));
 create table if not exists ajustes (k text primary key, v text);
+create table if not exists riesgo_estado (alumno_id integer primary key, nivel text, puntos integer, avisado text);
 create index if not exists al_aula on alumnos(aula_id); create index if not exists al_col on alumnos(colegio_id); create index if not exists no_al on notas(alumno_id); create index if not exists en_al on entregas(alumno_id); create index if not exists fa_al on familia(alumno_id); create index if not exists inc_aula on incidencias(aula_id, fecha); create index if not exists au_doc on aulas(docente_id); create index if not exists au_col on aulas(colegio_id); create index if not exists us_col on usuarios(colegio_id); create index if not exists ta_aula on tareas(aula_id); create index if not exists ev_curso on evaluaciones(curso_id); create index if not exists co_aula on comunicados(aula_id); create index if not exists ev_aula on evaluaciones(aula_id); create index if not exists as_aula on asistencia(aula_id, fecha); create index if not exists inc_al on incidencias(alumno_id);
 `);
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
@@ -81,14 +82,14 @@ const aulaDe = (u, aid) => { const a = q1('select * from aulas where id=?', +aid
 const esStaff = u => ['docente', 'director', 'dueno'].includes(u.rol);
 
 // ---------- 🚦 alerta temprana ----------
-// Señales de los últimos 30 días: promedio bajo, faltas, incidencias y tareas sin entregar → riesgo alto / medio / bajo
+// Señales de los últimos 30 días: promedio bajo, faltas, incidencias y tareas sin entregar, MÁS la tendencia (notas que bajan, asistencia que cae, faltas seguidas) → riesgo alto / medio / bajo
 const VAL_LETRA = { AD: 4, A: 3, B: 2, C: 1 };
 const aNum = (v, escala) => { if (v == null || v === '') return null; if (escala === 'vigesimal') { const n = parseFloat(v); return isNaN(n) ? null : n / 5; } return VAL_LETRA[String(v).toUpperCase()] ?? null; }; // todo a escala 0–4
 function riesgo(alumnoId) {
   const al = q1('select * from alumnos where id=?', alumnoId); if (!al) return null; const au = q1('select * from aulas where id=?', al.aula_id); const desde = new Date(Date.now() - 30 * DIA).toISOString().slice(0, 10);
-  const notas = q('select n.valor, e.fecha from notas n join evaluaciones e on e.id=n.evaluacion_id where n.alumno_id=?', alumnoId).map(r => aNum(r.valor, au?.escala)).filter(v => v != null);
+  const notas = q('select n.valor, e.fecha from notas n join evaluaciones e on e.id=n.evaluacion_id where n.alumno_id=? order by e.fecha, e.id', alumnoId).map(r => aNum(r.valor, au?.escala)).filter(v => v != null);
   const prom = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null;
-  const as = q('select estado from asistencia where alumno_id=? and fecha>=?', alumnoId, desde); const faltas = as.filter(r => r.estado === 'F').length, tard = as.filter(r => r.estado === 'T').length, pctAsis = as.length ? Math.round(as.filter(r => r.estado !== 'F').length / as.length * 100) : null;
+  const as = q('select fecha, estado from asistencia where alumno_id=? and fecha>=? order by fecha', alumnoId, desde); const faltas = as.filter(r => r.estado === 'F').length, tard = as.filter(r => r.estado === 'T').length, pctAsis = as.length ? Math.round(as.filter(r => r.estado !== 'F').length / as.length * 100) : null;
   const inc = q1("select count(*) n from incidencias where alumno_id=? and fecha>=? and tipo in ('conducta','académica','salud')", alumnoId, desde).n;
   const sinEntregar = q1("select count(*) n from tareas t left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? and t.entrega<? and (e.estado is null or e.estado='pendiente')", alumnoId, al.aula_id, hoy()).n;
   const motivos = []; let pts = 0;
@@ -97,7 +98,25 @@ function riesgo(alumnoId) {
   if (tard >= 5) { pts += 1; motivos.push(`${tard} tardanzas`); }
   if (inc >= 3) { pts += 2; motivos.push(`${inc} incidencias recientes`); } else if (inc >= 1) { pts += 1; motivos.push(`${inc} incidencia(s) reciente(s)`); }
   if (sinEntregar >= 3) { pts += 2; motivos.push(`${sinEntregar} tareas sin entregar`); } else if (sinEntregar >= 1) { pts += 1; motivos.push(`${sinEntregar} tarea(s) sin entregar`); }
-  return { nivel: pts >= 5 ? 'alto' : pts >= 2 ? 'medio' : 'bajo', puntos: pts, motivos, promedio: prom, asistencia: pctAsis, faltas, tardanzas: tard, incidencias: inc, sinEntregar };
+  // 📉 tendencia (no solo la foto de hoy): ¿empeora con el tiempo? — todo con sus propios datos, sin ninguna IA
+  const tendencia = { notasBajando: false, asistenciaCae: false, rachaFaltas: 0 };
+  if (notas.length >= 4) { // ¿las notas vienen de bajada? comparo la mitad reciente con la anterior
+    const m = Math.floor(notas.length / 2), antes = notas.slice(0, notas.length - m), ahora = notas.slice(notas.length - m);
+    const pa = antes.reduce((a, b) => a + b, 0) / antes.length, ra = ahora.reduce((a, b) => a + b, 0) / ahora.length, caida = pa - ra;
+    if (caida >= 0.5) { pts += 2; tendencia.notasBajando = true; motivos.push('📉 Las notas vienen bajando'); }
+    else if (caida >= 0.25) { pts += 1; tendencia.notasBajando = true; motivos.push('📉 Leve bajada en las notas'); }
+  }
+  const q14 = new Date(Date.now() - 14 * DIA).toISOString().slice(0, 10); // ¿la asistencia cae en las últimas 2 semanas?
+  const recA = as.filter(r => r.fecha >= q14), preA = as.filter(r => r.fecha < q14);
+  if (recA.length >= 3 && preA.length >= 3) {
+    const pr = recA.filter(r => r.estado !== 'F').length / recA.length * 100, pp = preA.filter(r => r.estado !== 'F').length / preA.length * 100;
+    if (pp - pr >= 20) { pts += 2; tendencia.asistenciaCae = true; motivos.push('📉 La asistencia cayó estas 2 semanas'); }
+    else if (pp - pr >= 10) { pts += 1; tendencia.asistenciaCae = true; motivos.push('📉 La asistencia viene bajando'); }
+  }
+  let racha = 0; for (const r of q('select estado from asistencia where alumno_id=? order by fecha desc limit 15', alumnoId)) { if (r.estado === 'F') racha++; else break; } // faltas seguidas (posible abandono)
+  tendencia.rachaFaltas = racha;
+  if (racha >= 4) { pts += 3; motivos.push(`🚩 ${racha} faltas seguidas (no viene)`); } else if (racha >= 2) { pts += 1; motivos.push(`${racha} faltas seguidas`); }
+  return { nivel: pts >= 5 ? 'alto' : pts >= 2 ? 'medio' : 'bajo', puntos: pts, motivos, promedio: prom, asistencia: pctAsis, faltas, tardanzas: tard, incidencias: inc, sinEntregar, tendencia };
 }
 const letraDe = (p, escala) => p == null ? '–' : escala === 'vigesimal' ? (p * 5).toFixed(1) : p >= 3.5 ? 'AD' : p >= 2.5 ? 'A' : p >= 1.75 ? 'B' : 'C';
 
@@ -452,5 +471,24 @@ const server = http.createServer(async (req, res) => {
 // 💾 copia de seguridad diaria de la base de datos (se guardan las últimas 14)
 function respaldo() { try { const dir = path.join(DATA, 'respaldos'), f = path.join(dir, 'aula-' + hoy() + '.db'); fs.mkdirSync(dir, { recursive: true }); if (fs.existsSync(f)) return; db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`); const L = fs.readdirSync(dir).filter(x => /^aula-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort(); for (const x of L.slice(0, Math.max(0, L.length - 14))) fs.rmSync(path.join(dir, x), { force: true }); console.log('[ProfeTok] Respaldo listo: ' + f); } catch (e) { console.log('[ProfeTok] Respaldo: ' + e.message); } }
 setTimeout(respaldo, 60000).unref(); setInterval(respaldo, 3 * 3600e3).unref();
+// 🚦 chequeo diario de alertas tempranas: avisa a la profe por 🔔 cuando un alumno entra en riesgo ALTO o empeora. Todo con sus datos, nada sale a ninguna IA (Ley 29733), costo S/ 0.
+async function revisarRiesgos() {
+  try {
+    if (getS('riesgoDia', '') === hoy()) return; // una vez al día
+    const alumnos = q('select a.id, a.nombres, x.docente_id, x.nombre aula from alumnos a join aulas x on x.id=a.aula_id'); const ahoraIso = new Date().toISOString(); let avisados = 0;
+    for (const al of alumnos) {
+      const r = riesgo(al.id); if (!r) continue; const prev = q1('select * from riesgo_estado where alumno_id=?', al.id);
+      const subio = r.nivel === 'alto' && (!prev || prev.nivel !== 'alto'); // recién entró a riesgo alto
+      const empeoro = r.nivel === 'alto' && prev && prev.nivel === 'alto' && r.puntos - (prev.puntos || 0) >= 3 && (!prev.avisado || Date.now() - new Date(prev.avisado).getTime() > 7 * DIA); // sigue alto pero peor (máx. 1 recordatorio por semana)
+      if ((subio || empeoro) && al.docente_id) {
+        const motivo = (r.motivos[0] || 'varias señales').replace(/^[^\p{L}\p{N}]+/u, '');
+        crecer.pushUsuario(al.docente_id, { title: (subio ? '🚦 Alerta temprana: ' : '🚦 Va peor: ') + al.nombres, body: `En ${al.aula}: ${motivo}. Revísalo en Alertas y conversa a tiempo.`, url: '/#/alertas', icon: '/icono-192.png' }).catch(() => {}); avisados++;
+        run('insert into riesgo_estado(alumno_id, nivel, puntos, avisado) values(?,?,?,?) on conflict(alumno_id) do update set nivel=excluded.nivel, puntos=excluded.puntos, avisado=excluded.avisado', al.id, r.nivel, r.puntos, ahoraIso);
+      } else { run('insert into riesgo_estado(alumno_id, nivel, puntos, avisado) values(?,?,?,null) on conflict(alumno_id) do update set nivel=excluded.nivel, puntos=excluded.puntos', al.id, r.nivel, r.puntos); }
+    }
+    setS('riesgoDia', hoy()); console.log(`[ProfeTok] Alertas revisadas: ${alumnos.length} alumnos, ${avisados} aviso(s)`);
+  } catch (e) { console.log('[ProfeTok] Alertas: ' + e.message); }
+}
+setTimeout(revisarRiesgos, 90000).unref(); setInterval(revisarRiesgos, 6 * 3600e3).unref();
 if (require.main === module) server.listen(PORT, () => console.log(`🎓 ProfeTok en http://localhost:${PORT}`));
 module.exports = { server, db, riesgo, alumnosVisibles };
