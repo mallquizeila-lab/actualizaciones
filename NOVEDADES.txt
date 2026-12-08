@@ -1,3 +1,8 @@
+9.106.0 · 🎬 Video promo de las Herramientas TIC en la portada
+- Nuevo video vertical (9:16, 29s) en la sección «Mira ProfeTok en acción» de la página: muestra 5 cosas que puedes hacer gratis (Imagen con IA, ProfeCrea, Pizarra Mágica, Presentaciones y Libretín). Hecho con código, con Libretín y la marca ProfeTok.
+- Lleva música de fondo temporal; se puede reemplazar por la voz/canción de Suno cuando esté lista.
+- Archivos: aula/public/herramientas-tic.mp4 (+ miniatura .jpg).
+
 9.105.0 · 🎤 Libretín ahora CREA imágenes en el chat
 - Pídele a Libretín (chat flotante 🎙️) «crea una imagen de…», «dibújame…», «hazme un logo/afiche/personaje…» y te la genera y la muestra ahí mismo. Gratis (modelo abierto FLUX).
 - Cuenta dentro del mismo cupo de 15 imágenes al día por docente.
