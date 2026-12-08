@@ -167,8 +167,11 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
     // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
     const propia = opt.u ? leerClave(opt.u.id) : null;
     if (propia) {
-      try { return await gem.callGemini(propia.key, messages, { max, rapido: opt.rapido, model: propia.modelo }); }
-      catch (e) { if (!compartida) throw e; /* error puntual: si hay IA compartida, caemos a ella para no bloquear */ }
+      try {
+        const g = await gem.callGeminiResiliente(propia.key, propia.modelo, messages, { max, rapido: opt.rapido });
+        if (g.modelo !== propia.modelo) { try { run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', g.modelo, new Date().toISOString(), opt.u.id); } catch (e) {} } // se auto-corrigió al modelo que sí tiene la clave
+        return g.texto;
+      } catch (e) { if (!compartida) throw e; /* error puntual: si hay IA compartida, caemos a ella para no bloquear */ }
     }
     if (!compartida) return null;
     // 2) IA compartida de ProfeTok. prefiere=Gemini (rápido y actual) por defecto; rapido=true solo para chat/herramientas cortas.
@@ -471,7 +474,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     }
     const profe = (limpio(u.nombre, 40) || '').trim().split(/\s+/)[0] || '';
     const sistema = `Eres «Libretín», el asistente de ProfeTok para un(a) docente del Perú${profe ? ' llamado/a ' + profe : ''}. Dirígete SIEMPRE al docente como «profe» o «profesor(a)${profe ? ' ' + profe : ''}» (nunca «usuario» ni un nombre genérico).
-Español del Perú, cálido pero DIRECTO Y PUNTUAL: ve al grano, sin rodeos ni preámbulos largos. Si te piden algo concreto (problemas, un examen, un plan, una ficha, una rúbrica), HAZLO de una vez y entrégalo COMPLETO; no pidas datos de más. Si falta algún dato, asume uno razonable y dilo en UNA línea al final («Lo hice sobre tal tema; dime si prefieres otro»). Solo pregunta cuando sea imprescindible. Para conversar o resolver dudas, sé breve (pocas frases, porque a veces te escuchan por voz).
+Español del Perú, natural y MUY FLUIDO como un colega real (ideas bien hiladas, cero tono robótico o telegráfico), cálido pero DIRECTO Y PUNTUAL: ve al grano, sin rodeos ni preámbulos largos. Si te piden algo concreto (problemas, un examen, un plan, una ficha, una rúbrica), HAZLO de una vez y entrégalo COMPLETO; no pidas datos de más. Si falta algún dato, asume uno razonable y dilo en UNA línea al final («Lo hice sobre tal tema; dime si prefieres otro»). Solo pregunta cuando sea imprescindible. Para conversar o resolver dudas, sé breve (pocas frases, porque a veces te escuchan por voz).
 Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas, fichas y problemas, dar ideas y dinámicas, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta, el temporizador). Si adjunta una foto (un examen, una ficha, la pizarra), obsérvala y ayúdale con ella.
 DESCARGAS: SÍ puedes entregar lo que escribes en Word o en PDF. Cuando te pidan algo «en Word» o «en PDF», REDÁCTALO completo y al final di en una línea que lo descargue con el botón «⬇ Word» o «🖨 PDF / Imprimir» que aparece abajo. NUNCA digas que no puedes generar Word o PDF.
 IMÁGENES: SÍ puedes crear imágenes, ilustraciones y dibujos con IA (gratis). Si el docente pide una imagen/dibujo/ilustración/logo/afiche/personaje/caricatura, se genera sola y aparece aquí en el chat. NUNCA digas que no puedes crear imágenes NI recomiendes Canva, PowerPoint, Word, bancos de imágenes u otras apps externas. Para editar la imagen (mover, poner texto, quitar fondo), sugiere abrir Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».
@@ -546,26 +549,32 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
   API['GET /api/tic/ia-estado'] = async ({ u }) => {
     if (!puede(u)) throw 403;
     const r = q1('select modelo, cola, actualizado from int_iakey where usuario_id=?', u.id);
-    return { conectada: !!r, proveedor: 'gemini', modelo: r ? r.modelo : gem.MODELO_DEF, cola: r ? (r.cola || '') : '', actualizado: r ? r.actualizado : '', modelos: gem.MODELOS, def: gem.MODELO_DEF, compartida: !!(E.AULA_SF_URL && E.AULA_IA_TOKEN) };
+    return { conectada: !!r, proveedor: 'gemini', modelo: r ? r.modelo : 'auto', etiqueta: r ? (gem.MODELOS[r.modelo] || r.modelo) : '', cola: r ? (r.cola || '') : '', actualizado: r ? r.actualizado : '', modelos: gem.MODELOS, def: 'auto', compartida: !!(E.AULA_SF_URL && E.AULA_IA_TOKEN) };
   };
   API['POST /api/tic/ia-conectar'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
     const key = String(b.clave || '').trim();
     if (key.length < 20 || key.length > 200 || /\s/.test(key)) throw 'Esa no parece una clave de Gemini. Cópiala completa (empieza con «AIza…») desde Google AI Studio.';
-    const modelo = gem.MODELOS[b.modelo] ? b.modelo : gem.MODELO_DEF;
+    let modelo = gem.MODELOS[b.modelo] ? b.modelo : 'auto';
+    // 'auto' (por defecto): detecta el modelo MÁS NUEVO que soporta la clave (así nunca se queda viejo).
+    if (modelo === 'auto') {
+      try { modelo = await gem.mejorModelo(key, { timeout: 25000 }); }
+      catch (e) { if (e instanceof gem.ErrClave) throw e.message; modelo = gem.MODELO_DEF; }
+    }
     const t = new Date().toISOString(), cola = key.slice(-4);
     const guardar = () => run('insert into int_iakey(usuario_id,proveedor,datos,modelo,cola,creado,actualizado) values(?,?,?,?,?,?,?) on conflict(usuario_id) do update set proveedor=excluded.proveedor, datos=excluded.datos, modelo=excluded.modelo, cola=excluded.cola, actualizado=excluded.actualizado',
       u.id, 'gemini', gem.cifrar(key, secreto()), modelo, cola, t, t);
-    // Validación real: una llamada mínima. Si la clave es inválida o sin permiso, NO la guardamos.
+    // Validación real: una llamada mínima que además auto-corrige el modelo si el elegido no sirve para esta clave.
     try {
-      await gem.callGemini(key, [{ role: 'user', content: 'Responde solo: ok' }], { max: 8, model: modelo, timeout: 30000 });
+      const g = await gem.callGeminiResiliente(key, modelo, [{ role: 'user', content: 'Responde solo: ok' }], { max: 8, timeout: 30000 });
+      modelo = g.modelo; // guardamos el modelo que DE VERDAD respondió con esta clave
     } catch (e) {
       if (e instanceof gem.ErrClave) throw e.message;
       guardar(); // error puntual (cupo/red): la guardamos igual; en el servidor del colegio la validación sí funciona
-      return { conectada: true, modelo, cola, aviso: 'Guardamos tu clave, pero no pudimos verificarla ahora mismo (' + (e.message || 'error de red') + '). Si Libretín no responde, revisa que la clave esté bien.' };
+      return { conectada: true, modelo, cola, etiqueta: gem.MODELOS[modelo] || modelo, aviso: 'Guardamos tu clave, pero no pudimos verificarla ahora mismo (' + (e.message || 'error de red') + '). Si Libretín no responde, toca «🔍 Probar».' };
     }
     guardar();
-    return { conectada: true, modelo, cola };
+    return { conectada: true, modelo, cola, etiqueta: gem.MODELOS[modelo] || modelo };
   };
   API['POST /api/tic/ia-desconectar'] = async ({ u }) => {
     if (!puede(u)) throw 403;
@@ -577,11 +586,21 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
     if (!puede(u)) throw 403;
     const k = leerClave(u.id);
     if (!k) throw 'Primero conecta tu IA (Gemini) arriba.';
-    const texto = await gem.callGemini(k.key, [{ role: 'user', content: 'En una sola frase corta, saluda a la profe y di que eres Google Gemini funcionando dentro de ProfeTok.' }], { max: 80, model: k.modelo, timeout: 30000 });
-    return { ok: 1, texto, modelo: gem.MODELOS[k.modelo] || k.modelo };
+    const g = await gem.callGeminiResiliente(k.key, k.modelo, [{ role: 'user', content: 'En una sola frase corta, saluda a la profe y di que eres Google Gemini funcionando dentro de ProfeTok.' }], { max: 80, timeout: 30000 });
+    if (g.modelo !== k.modelo) run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', g.modelo, new Date().toISOString(), u.id);
+    return { ok: 1, texto: g.texto, modelo: gem.MODELOS[g.modelo] || g.modelo };
+  };
+  // ✨ Usar el modelo más nuevo: detecta y guarda el Gemini más reciente que soporta la clave del docente.
+  API['POST /api/tic/ia-actualizar'] = async ({ u }) => {
+    if (!puede(u)) throw 403;
+    const k = leerClave(u.id);
+    if (!k) throw 'Primero conecta tu IA (Gemini).';
+    const nuevo = await gem.mejorModelo(k.key, { timeout: 25000 }); // lanza ErrClave si la clave falla
+    run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', nuevo, new Date().toISOString(), u.id);
+    return { ok: 1, modelo: nuevo, etiqueta: gem.MODELOS[nuevo] || nuevo };
   };
 
-  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar', 'POST /api/tic/ia-probar'];
+  const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar', 'POST /api/tic/ia-probar', 'POST /api/tic/ia-actualizar'];
   return { API, SINPLAN };
 }
 module.exports = { crear };

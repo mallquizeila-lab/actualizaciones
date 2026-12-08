@@ -1,3 +1,12 @@
+9.109.0 · ✅ Arreglo total de «Conecta tu propia IA»: usa el Gemini más nuevo que tengas
+- CAUSA del «se sentía atrasado»: muchas claves no tienen el modelo «gemini-2.0-flash», así que fallaba y caía en silencio a la IA de ProfeTok (más básica). Ahora NO pasa.
+- Autodetección: al conectar (opción «✨ Automático», por defecto) se detecta y usa el modelo MÁS NUEVO que tu clave soporta (si Google saca uno nuevo, lo toma solo).
+- Auto-sanado: si tu modelo guardado deja de servir, Libretín detecta otro que sí funcione, lo usa y lo guarda, sin que toques nada. Botón «✨ Modelo más nuevo» para forzarlo en 1 clic.
+- Se muestra el modelo actual en la tarjeta. El botón «🔍 Probar» confirma qué Gemini responde de verdad.
+- Libretín habla más FLUIDO (ajuste de tono en el asistente y el chat flotante).
+- El chat flotante muestra su versión real (antes decía siempre v9.87.0); se renovó la caché del navegador (app.js, tic.js, libretin-3d.js) para que cargue lo nuevo y deje de alucinar lo del «2024».
+- Archivos: aula/gemini.js, aula/interactivo.js, aula/asistente.js, aula/public/app.js (v=59), tic.js (v=25), libretin-3d.js (v=26).
+
 9.108.1 · 🩹 Libretín ya no inventa que es «Genimi actualizada al 2024»
 - El chat flotante y «Mi asistente» tenían identidad floja y el modelo inventaba una «fecha de corte» (p. ej. «información al 2024») y hasta se llamaba «Genimi». Ahora tienen regla de identidad: NUNCA mencionan año de corte, versión ni entrenamiento; si preguntan, responden que están al día dentro de ProfeTok.
 - Si corres con tu propia IA (Gemini) conectada, Libretín confirma con la verdad que funciona con Google Gemini conectado por el docente (antes solo lo hacía el asistente de la página; ahora también el chat flotante).

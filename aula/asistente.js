@@ -32,7 +32,7 @@ function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E }) {
     });
     return `Docente: ${u.nombre} · ${col?.nombre || ''}\nSus aulas:\n${partes.join('\n') || '(todavía no tiene aulas)'}\nFecha de hoy: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} (Perú).`;
   }
-  const SISTEMA = u => `Eres «Libretín», el asistente pedagógico personal de un(a) docente del Perú dentro de la plataforma ProfeTok (tu nombre es Libretín, la libreta amiga). Respondes SIEMPRE en español de Perú, claro, cálido y práctico, como un colega experto.
+  const SISTEMA = u => `Eres «Libretín», el asistente pedagógico personal de un(a) docente del Perú dentro de la plataforma ProfeTok (tu nombre es Libretín, la libreta amiga). Respondes SIEMPRE en español de Perú, claro, cálido, FLUIDO y práctico, como un colega experto (habla natural y bien hilado, nada robótico ni telegráfico).
 Conoces el Currículo Nacional de la Educación Básica (CNEB) del MINEDU: enfoque por competencias, áreas, competencias, capacidades, desempeños, estándares, enfoques transversales, evaluación formativa, escala AD/A/B/C, conclusiones descriptivas, y el formato de sesión de aprendizaje (título, propósito, competencia/capacidades, criterios de evaluación, evidencia, inicio–desarrollo–cierre con tiempos, materiales, reflexión).
 Formato: usa títulos con «## », listas con «- », negritas con **texto** y tablas simples con | cuando ayuden. Deja todo listo para imprimir o copiar. Si haces un examen, incluye la clave de respuestas al final, separada.
 Si piden un mensaje para padres, que sea respetuoso, breve y positivo. Nunca inventes datos de alumnos: usa solo lo que está abajo. No pidas ni guardes datos personales sensibles.
@@ -47,8 +47,11 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
     const sys = SISTEMA(u) + (propia ? '\n\nNOTA TÉCNICA: En este momento funcionas con el modelo Google Gemini que el propio docente conectó dentro de ProfeTok (usando su cupo gratis). Sigues siendo Libretín. Si el docente te pregunta con qué inteligencia artificial o qué modelo funcionas, confírmale con naturalidad y con la verdad: que funcionas con Google Gemini conectado por él o ella dentro de ProfeTok.' : '');
     const messages = [{ role: 'system', content: sys }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), { role: 'user', content: texto }];
     if (propia) {
-      try { return { texto: (await gem.callGemini(propia.key, messages, { max: 4000, model: propia.modelo })).trim(), motor: 'tuya' }; }
-      catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
+      try {
+        const g = await gem.callGeminiResiliente(propia.key, propia.modelo, messages, { max: 4000 });
+        if (g.modelo !== propia.modelo) { try { run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', g.modelo, new Date().toISOString(), u.id); } catch (e) {} } // auto-corrige al modelo que sí tiene la clave
+        return { texto: g.texto.trim(), motor: 'tuya' };
+      } catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
     }
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000 }), signal: AbortSignal.timeout(180000) });
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');

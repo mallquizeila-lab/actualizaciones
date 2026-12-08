@@ -5,12 +5,13 @@
 // Privacidad (Ley 29733): a Gemini solo va el texto del tema/pregunta, nunca apellidos ni datos de alumnos.
 const crypto = require('crypto');
 
-const MODELO_DEF = 'gemini-2.0-flash';
-// Modelos gratuitos de Google AI Studio. El valor es la etiqueta que ve el docente.
+const MODELO_DEF = 'gemini-2.0-flash'; // respaldo si la autodetección falla
+// Opciones que ve el docente. 'auto' detecta SOLO el modelo más nuevo que su clave soporte (recomendado).
 const MODELOS = {
-  'gemini-2.0-flash': 'Gemini 2.0 Flash · rápido (recomendado)',
-  'gemini-2.5-flash': 'Gemini 2.5 Flash · más nuevo',
-  'gemini-2.5-pro': 'Gemini 2.5 Pro · más potente (cupo menor)'
+  'auto': '✨ Automático · siempre el más nuevo (recomendado)',
+  'gemini-2.5-flash': 'Gemini 2.5 Flash · nuevo y fluido',
+  'gemini-2.5-pro': 'Gemini 2.5 Pro · más potente (cupo menor)',
+  'gemini-2.0-flash': 'Gemini 2.0 Flash · rápido'
 };
 
 // Error de clave: la clave es inválida o no tiene permiso. Lo tratamos distinto de un error puntual (cupo/red).
@@ -46,8 +47,40 @@ function aContenidos(messages) {
 }
 
 // Llama a Gemini con la clave del docente. Devuelve el texto o lanza un Error claro (ErrClave si la clave falla).
+// Lista los modelos que la clave del docente puede usar para chatear (soportan generateContent).
+async function listarModelos(apiKey, opt = {}) {
+  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(apiKey), { signal: AbortSignal.timeout(opt.timeout || 20000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = (j && j.error) || {};
+    if (r.status === 400 && /API_KEY_INVALID|not valid/i.test((err.message || '') + (err.status || ''))) throw new ErrClave('La clave de Gemini no es válida.');
+    if (r.status === 401 || r.status === 403) throw new ErrClave('Esa clave de Gemini no tiene permiso.');
+    throw new Error(err.message || ('Gemini respondió ' + r.status));
+  }
+  return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name || '').replace(/^models\//, ''));
+}
+
+// Puntúa un modelo para elegir el MÁS NUEVO y fluido que sirva para chat gratis. Mayor = mejor; <=0 se descarta.
+function puntuar(id) {
+  if (!/^gemini-\d/.test(id)) return -1; // solo gemini numerados (no gemma, no aqa, no embeddings)
+  if (/embedding|imagen|image|tts|audio|vision$|live|native-audio|-exp|thinking|learnlm/i.test(id)) return -1;
+  const mm = id.match(/gemini-(\d+)\.(\d+)/);
+  const ver = mm ? (+mm[1]) * 100 + (+mm[2]) : 0;           // 2.5 -> 205 ; 3.0 -> 300
+  const fam = /flash-lite/.test(id) ? 1 : /flash/.test(id) ? 3 : /pro/.test(id) ? 2 : 0; // preferimos flash (rápido + cupo gratis)
+  const estable = /preview|-\d{2,}-\d{2,}|-\d{3,}/.test(id) ? 0 : 1; // estable mejor que preview/fechado
+  return ver * 10 + fam * 3 + estable;
+}
+
+// Detecta el mejor modelo disponible para la clave (el más nuevo). Lanza ErrClave si la clave falla.
+async function mejorModelo(apiKey, opt = {}) {
+  const ms = await listarModelos(apiKey, opt);
+  const cand = ms.map(id => ({ id, s: puntuar(id) })).filter(x => x.s > 0).sort((a, b) => b.s - a.s);
+  return cand.length ? cand[0].id : MODELO_DEF;
+}
+
 async function callGemini(apiKey, messages, opt = {}) {
-  const model = (opt.model && MODELOS[opt.model]) ? opt.model : MODELO_DEF;
+  // Acepta cualquier id de modelo válido (incluidos los autodetectados que no están en MODELOS). 'auto' no es un id.
+  const model = (opt.model && opt.model !== 'auto' && /^[a-z0-9][a-z0-9.\-]+$/i.test(opt.model)) ? opt.model.replace(/^models\//, '') : MODELO_DEF;
   const { sys, contents } = aContenidos(messages);
   if (!contents.length) contents.push({ role: 'user', parts: [{ text: '.' }] });
   const body = {
@@ -80,4 +113,17 @@ async function callGemini(apiKey, messages, opt = {}) {
   return texto;
 }
 
-module.exports = { callGemini, cifrar, descifrar, aContenidos, MODELO_DEF, MODELOS, ErrClave };
+// Llama a Gemini; si el modelo no está disponible para la clave (404), detecta el más nuevo que SÍ sirva y reintenta.
+// Devuelve { texto, modelo } — modelo es el que finalmente respondió (por si hay que guardarlo para la próxima).
+async function callGeminiResiliente(apiKey, model, messages, opt = {}) {
+  try { return { texto: await callGemini(apiKey, messages, Object.assign({}, opt, { model })), modelo: model }; }
+  catch (e) {
+    if (e instanceof ErrClave) throw e;
+    if (!/no est[aá] disponible|respondi[oó] 404|not found|NOT_FOUND|is not supported|no se encontr/i.test(e.message || '')) throw e;
+    const mejor = await mejorModelo(apiKey, { timeout: opt.timeout || 20000 }); // puede lanzar ErrClave
+    if (!mejor || mejor === model) throw e;
+    return { texto: await callGemini(apiKey, messages, Object.assign({}, opt, { model: mejor })), modelo: mejor };
+  }
+}
+
+module.exports = { callGemini, callGeminiResiliente, listarModelos, mejorModelo, cifrar, descifrar, aContenidos, MODELO_DEF, MODELOS, ErrClave };
