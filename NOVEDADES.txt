@@ -1,3 +1,7 @@
+9.107.1 · ⚡ Acceso a «Conecta tu propia IA» también desde Herramientas TIC
+- En Herramientas TIC ahora sale un banner que muestra si tu IA (Gemini) está conectada y un botón para conectarla/gestionarla (lleva a «Mi asistente»). El asistente de la Pizarra, ProfeCrea, Imagen IA, Presentaciones, Música y el chat flotante de Libretín ya usaban tu cupo; esto solo lo hace más fácil de encontrar.
+- Archivos: aula/public/tic.js (tic.js?v=24).
+
 9.107.0 · ⚡ «Conecta tu propia IA (gratis)» — Gemini del docente dentro de ProfeTok
 - Cada docente puede pegar su clave GRATIS de Google Gemini (aistudio.google.com/apikey) en «Mi asistente». Desde ahí Libretín, el asistente y las Herramientas TIC usan SU cupo gratis, sin gastar las consultas del plan y sin costo para ProfeTok.
 - La clave se guarda CIFRADA (AES-256-GCM) en la base del propio servidor del colegio; nunca se muestra completa ni sale a terceros. A la IA solo va el texto del tema/pregunta, nunca apellidos ni datos de alumnos (Ley 29733).

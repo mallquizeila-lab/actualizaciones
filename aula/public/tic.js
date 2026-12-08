@@ -126,6 +126,7 @@
     M.innerHTML = `<div class="tic-hub">
       <div class="fila entre"><h2>🧰 Herramientas TIC para docente</h2><button class="btn sm" data-tour-tic>🎓 Aprende a usarlo</button></div>
       <p class="muted" style="margin-top:-6px">Crea, dibuja y diseña para tus clases. <b>Gratis</b>, funciona en celular, tablet y PC, y se guarda solo.</p>
+      <div id="ticIA" style="display:none"></div>
       <div class="tic-cards">
         <div class="tic-card" data-abrir="pizarra"><div class="ic">🪄</div><b>Pizarra Mágica</b><small>Dibuja, escribe y explica. Fondos, figuras, imágenes y exporta a PNG/PDF.</small></div>
         <div class="tic-card" data-abrir="diseno"><div class="ic">🎨</div><b>ProfeCrea Studio · Estudio de diseño</b><small>Carteles, diplomas, horarios y portadas. Capas, opacidad, marca de agua PROFETOK, tamaños para redes y exporta PNG, SVG y PDF. Como Canva, gratis y dentro de ProfeTok.</small></div>
@@ -171,6 +172,18 @@
       ]);
     };
     cargarLista(M.querySelector('#ticList'));
+    pintarTicIA(M);
+  }
+
+  // ⚡ Banner «Conecta tu propia IA»: estas herramientas usan el cupo gratis de Gemini del docente.
+  // El formulario para conectar vive en «Mi asistente» (#/asistente); aquí mostramos el estado y un acceso.
+  async function pintarTicIA(M) {
+    const box = M.querySelector('#ticIA'); if (!box) return;
+    let S; try { S = await api('tic/ia-estado'); } catch (e) { return; }
+    if (!box.isConnected) return;
+    box.style.cssText = 'display:block;margin:4px 0 2px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#f0fdf4,#e0f2fe);border:1px solid #bbf7d0';
+    box.innerHTML = `<div class="fila entre" style="gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:190px"><b>⚡ ${S.conectada ? 'Tu IA está conectada' : 'Conecta tu propia IA (gratis)'}</b><div class="small muted">${S.conectada ? `Estas herramientas y Libretín usan <b>tu</b> cupo gratis de Gemini (clave ····${esc(S.cola || '')}).` : 'Con tu clave <b>gratis</b> de Google Gemini, estas herramientas y Libretín usan <b>tu</b> cupo, sin gastar las consultas de tu plan.'}</div></div><button class="btn sm" data-iair>${S.conectada ? '⚙️ Gestionar' : '🔌 Conectar'}</button></div>`;
+    const b = box.querySelector('[data-iair]'); if (b) b.onclick = () => { location.hash = '#/asistente'; };
   }
 
   async function cargarLista(cont) {
