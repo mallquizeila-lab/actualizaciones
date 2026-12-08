@@ -1,3 +1,8 @@
+9.108.1 · 🩹 Libretín ya no inventa que es «Genimi actualizada al 2024»
+- El chat flotante y «Mi asistente» tenían identidad floja y el modelo inventaba una «fecha de corte» (p. ej. «información al 2024») y hasta se llamaba «Genimi». Ahora tienen regla de identidad: NUNCA mencionan año de corte, versión ni entrenamiento; si preguntan, responden que están al día dentro de ProfeTok.
+- Si corres con tu propia IA (Gemini) conectada, Libretín confirma con la verdad que funciona con Google Gemini conectado por el docente (antes solo lo hacía el asistente de la página; ahora también el chat flotante).
+- Archivos: aula/interactivo.js, aula/asistente.js (cambios de servidor; no hace falta limpiar caché del navegador).
+
 9.108.0 · ⚡ Tu IA conectada: SIN LÍMITE, con prueba y confirmación honesta
 - Con tu propia IA (Gemini) conectada ya NO se aplica el límite de consultas del plan (ni en «Mi asistente» ni en Herramientas TIC): usas tu cupo gratis sin tope. El chip muestra «⚡ Tu IA · sin límite».
 - Nuevo botón «🔍 Probar» en «Conecta tu propia IA»: fuerza una respuesta de Gemini SIN respaldo y te dice la verdad (si tu clave funciona o el error exacto). Preguntarle a Libretín «¿eres Gemini?» no sirve como prueba, porque Libretín es tu asistente (su personalidad), no se presenta como el modelo.

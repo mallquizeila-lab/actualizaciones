@@ -454,7 +454,8 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // 🎤 Libretín conversacional (voz): el docente habla/escribe y Libretín razona y responde breve.
   API['POST /api/tic/chat'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
+    const propia = leerClave(u.id);
+    if (!propia && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
     const msg = limpio(b.mensaje, 1000);
     if (!msg) throw 'Dime algo, profe.';
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
@@ -474,7 +475,8 @@ Español del Perú, cálido pero DIRECTO Y PUNTUAL: ve al grano, sin rodeos ni p
 Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas, fichas y problemas, dar ideas y dinámicas, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta, el temporizador). Si adjunta una foto (un examen, una ficha, la pizarra), obsérvala y ayúdale con ella.
 DESCARGAS: SÍ puedes entregar lo que escribes en Word o en PDF. Cuando te pidan algo «en Word» o «en PDF», REDÁCTALO completo y al final di en una línea que lo descargue con el botón «⬇ Word» o «🖨 PDF / Imprimir» que aparece abajo. NUNCA digas que no puedes generar Word o PDF.
 IMÁGENES: SÍ puedes crear imágenes, ilustraciones y dibujos con IA (gratis). Si el docente pide una imagen/dibujo/ilustración/logo/afiche/personaje/caricatura, se genera sola y aparece aquí en el chat. NUNCA digas que no puedes crear imágenes NI recomiendes Canva, PowerPoint, Word, bancos de imágenes u otras apps externas. Para editar la imagen (mover, poner texto, quitar fondo), sugiere abrir Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».
-PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foto, no los menciones. No inventes funciones que ProfeTok no tiene.`;
+PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foto, no los menciones. No inventes funciones que ProfeTok no tiene.
+IDENTIDAD: Eres Libretín y estás siempre al día. NUNCA digas que tu información está «actualizada a» algún año (2024, 2023…), ni hables de «fecha de corte», «versión», «entrenamiento» ni te llames «Genimi». No lo sabes y suena desactualizado. Si te preguntan qué versión eres o de qué año es tu información, responde con naturalidad que estás siempre al día dentro de ProfeTok y sigue ayudando.${propia ? ' Funcionas con el modelo Google Gemini que el propio docente conectó dentro de ProfeTok (su cupo gratis); si te preguntan con qué inteligencia artificial o modelo funcionas, dilo con la verdad: Google Gemini conectado por el docente.' : ''}`;
     const userContent = img ? [{ type: 'text', text: msg }, { type: 'image_url', image_url: { url: img } }] : msg;
     const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700, { rapido: !img, u });
     return { texto: String(texto || '').trim() };
