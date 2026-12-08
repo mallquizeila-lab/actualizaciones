@@ -1,3 +1,9 @@
+9.105.0 · 🎤 Libretín ahora CREA imágenes en el chat
+- Pídele a Libretín (chat flotante 🎙️) «crea una imagen de…», «dibújame…», «hazme un logo/afiche/personaje…» y te la genera y la muestra ahí mismo. Gratis (modelo abierto FLUX).
+- Cuenta dentro del mismo cupo de 15 imágenes al día por docente.
+- Ya NO dice «no puedo» ni recomienda Canva/PowerPoint: te ofrece crearla o abrir ProfeCrea → 🖼️ Imagen IA para editarla.
+- El asistente de página completa también deja de mandar a apps externas: apunta a ProfeCrea y al chat de Libretín.
+
 9.104.2 · 🖼️ Imagen IA: estilos de un toque + sin marca ajena
 - Botones de estilo: Caricatura, Acuarela, Realista, 3D, Plano, ✏️ Para colorear, Pixel art y Sticker. Un clic agrega el estilo a tu descripción (ya no hay que escribirlo).
 - «✏️ Para colorear» crea dibujos en línea (blanco y negro) listos para imprimir y que los niños pinten.

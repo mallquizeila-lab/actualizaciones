@@ -372,7 +372,10 @@
       burbuja('user', texto || '📷 Foto', img); hist.push({ rol: 'user', texto: texto || '(envié una foto)' });
       pendingImg = null; prevBox.innerHTML = ''; input.value = '';
       pensando = true; const t = burbuja('bot', '…'); mini.saludar();
-      try { const r = await ctx.api('tic/chat', { mensaje: texto || 'Ayúdame con esta foto, profe.', historial: prev, imagen: img || undefined }); t.textContent = r.texto || '…'; hist.push({ rol: 'bot', texto: r.texto }); accionesBot(r.texto); hablar(r.texto); mini.celebrar(); }
+      try { const r = await ctx.api('tic/chat', { mensaje: texto || 'Ayúdame con esta foto, profe.', historial: prev, imagen: img || undefined });
+        if (r.img) { t.innerHTML = ''; const im = document.createElement('img'); im.src = r.img; im.className = 'lc-img'; t.appendChild(im); if (r.texto) { const sp = document.createElement('div'); sp.textContent = r.texto; t.appendChild(sp); } M.scrollTop = M.scrollHeight; }
+        else { t.textContent = r.texto || '…'; accionesBot(r.texto); }
+        hist.push({ rol: 'bot', texto: r.texto }); hablar(r.texto); mini.celebrar(); }
       catch (e) { t.textContent = '⚠️ ' + e.message; }
       finally { pensando = false; }
     }

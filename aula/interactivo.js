@@ -255,12 +255,11 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // NUNCA datos de alumnos; safe=true para contenido apto de escuela.
   const IMG_BASE = E.IMAGEN_IA_URL || 'https://image.pollinations.ai/prompt/';
   const IMG_TOPE = 15;
-  API['POST /api/tic/imagen-ia'] = async ({ u, b }) => {
-    if (!puede(u)) throw 403;
-    if (imgUsadas(u.id) >= IMG_TOPE) throw `Llegaste al límite de ${IMG_TOPE} imágenes con IA por hoy. Vuelve mañana.`;
-    let prompt = limpio(b.prompt, 300);
-    if (!prompt) throw 'Escribe qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).';
-    const W = Math.max(256, Math.min(1280, Math.round(+b.w || 1024))), H = Math.max(256, Math.min(1280, Math.round(+b.h || 1024)));
+  // Helper compartido: genera una imagen con FLUX (Pollinations). Devuelve {img} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
+  async function generarImagenIA(descripcion, W, H) {
+    let prompt = limpio(descripcion, 300);
+    if (!prompt) return { aviso: 'Dime qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).' };
+    W = Math.max(256, Math.min(1280, Math.round(+W || 1024))); H = Math.max(256, Math.min(1280, Math.round(+H || 1024)));
     // Mejora/traduce el prompt a inglés para mejor resultado del modelo (gratis, best-effort; si falla, usa el original).
     try {
       if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
@@ -278,8 +277,15 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     let buf;
     try { buf = Buffer.from(await r.arrayBuffer()); } catch (e) { return { aviso: 'No se pudo leer la imagen. Intenta de nuevo.' }; }
     if (!buf.length || buf.length > 4e6) return { aviso: 'La imagen salió muy pesada. Intenta con un tamaño menor.' };
-    imgSuma(u.id); // solo cuenta cuando sí hubo imagen
-    return { img: 'data:' + ct + ';base64,' + buf.toString('base64'), restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) };
+    return { img: 'data:' + ct + ';base64,' + buf.toString('base64') };
+  }
+  API['POST /api/tic/imagen-ia'] = async ({ u, b }) => {
+    if (!puede(u)) throw 403;
+    if (imgUsadas(u.id) >= IMG_TOPE) throw `Llegaste al límite de ${IMG_TOPE} imágenes con IA por hoy. Vuelve mañana.`;
+    if (!limpio(b.prompt, 300)) throw 'Escribe qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).';
+    const res = await generarImagenIA(b.prompt, b.w, b.h);
+    if (res.img) imgSuma(u.id); // solo cuenta cuando sí hubo imagen
+    return res.img ? { img: res.img, restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) } : res;
   };
 
   // ===== 📌 Muro Digital (estilo Padlet): tarjetas con texto, color e imagen; enlace público para compartir =====
@@ -425,11 +431,20 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
     const hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: String(h.texto || '').slice(0, 1500) })) : [];
     let img = ''; if (b.imagen && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 3e6) throw 'La imagen pesa mucho. Tómala más liviana.'; img = b.imagen; }
+    // 🖼️ Si el docente pide CREAR/DIBUJAR una imagen (y no adjuntó una foto), la generamos con FLUX y la devolvemos en el chat.
+    const pideImagen = !img && /\b(crea|cr[eé]a|h[aá]z|hazme|hace?me|dibuj|gener|dise[nñ]|ilustr|p[ií]nt|imag[ií]name|quiero|necesito)\w*\b[\s\S]{0,40}\b(imagen|im[aá]genes|dibujo|ilustraci|logo|logotipo|afiche|p[oó]ster|poster|personaje|caricatura|sticker|paisaje|mascota|[ií]cono|icono)\b/i.test(msg);
+    if (pideImagen) {
+      if (imgUsadas(u.id) >= IMG_TOPE) return { texto: `Me encantaría, profe, pero ya usaste tus ${IMG_TOPE} imágenes con IA de hoy. Mañana creamos más. 🙂` };
+      const res = await generarImagenIA(msg, 1024, 1024);
+      if (res.img) { imgSuma(u.id); return { texto: `¡Listo, profe! 🎨 Aquí está tu imagen. Te quedan ${Math.max(0, IMG_TOPE - imgUsadas(u.id))} hoy. Para editarla (mover, poner texto, quitar fondo) ábrela en Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».`, img: res.img }; }
+      return { texto: '⚠️ ' + (res.aviso || 'No pude crear la imagen esta vez, profe. Intenta de nuevo en un momento.') };
+    }
     const profe = (limpio(u.nombre, 40) || '').trim().split(/\s+/)[0] || '';
     const sistema = `Eres «Libretín», el asistente de ProfeTok para un(a) docente del Perú${profe ? ' llamado/a ' + profe : ''}. Dirígete SIEMPRE al docente como «profe» o «profesor(a)${profe ? ' ' + profe : ''}» (nunca «usuario» ni un nombre genérico).
 Español del Perú, cálido pero DIRECTO Y PUNTUAL: ve al grano, sin rodeos ni preámbulos largos. Si te piden algo concreto (problemas, un examen, un plan, una ficha, una rúbrica), HAZLO de una vez y entrégalo COMPLETO; no pidas datos de más. Si falta algún dato, asume uno razonable y dilo en UNA línea al final («Lo hice sobre tal tema; dime si prefieres otro»). Solo pregunta cuando sea imprescindible. Para conversar o resolver dudas, sé breve (pocas frases, porque a veces te escuchan por voz).
 Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas, fichas y problemas, dar ideas y dinámicas, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta, el temporizador). Si adjunta una foto (un examen, una ficha, la pizarra), obsérvala y ayúdale con ella.
 DESCARGAS: SÍ puedes entregar lo que escribes en Word o en PDF. Cuando te pidan algo «en Word» o «en PDF», REDÁCTALO completo y al final di en una línea que lo descargue con el botón «⬇ Word» o «🖨 PDF / Imprimir» que aparece abajo. NUNCA digas que no puedes generar Word o PDF.
+IMÁGENES: SÍ puedes crear imágenes, ilustraciones y dibujos con IA (gratis). Si el docente pide una imagen/dibujo/ilustración/logo/afiche/personaje/caricatura, se genera sola y aparece aquí en el chat. NUNCA digas que no puedes crear imágenes NI recomiendes Canva, PowerPoint, Word, bancos de imágenes u otras apps externas. Para editar la imagen (mover, poner texto, quitar fondo), sugiere abrir Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».
 PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foto, no los menciones. No inventes funciones que ProfeTok no tiene.`;
     const userContent = img ? [{ type: 'text', text: msg }, { type: 'image_url', image_url: { url: img } }] : msg;
     const texto = await ia([{ role: 'system', content: sistema }, ...hist, { role: 'user', content: userContent }], 700, { rapido: !img });

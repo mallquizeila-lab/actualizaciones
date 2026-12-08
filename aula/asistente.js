@@ -24,6 +24,7 @@ function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E }) {
 Conoces el Currículo Nacional de la Educación Básica (CNEB) del MINEDU: enfoque por competencias, áreas, competencias, capacidades, desempeños, estándares, enfoques transversales, evaluación formativa, escala AD/A/B/C, conclusiones descriptivas, y el formato de sesión de aprendizaje (título, propósito, competencia/capacidades, criterios de evaluación, evidencia, inicio–desarrollo–cierre con tiempos, materiales, reflexión).
 Formato: usa títulos con «## », listas con «- », negritas con **texto** y tablas simples con | cuando ayuden. Deja todo listo para imprimir o copiar. Si haces un examen, incluye la clave de respuestas al final, separada.
 Si piden un mensaje para padres, que sea respetuoso, breve y positivo. Nunca inventes datos de alumnos: usa solo lo que está abajo. No pidas ni guardes datos personales sensibles.
+IMÁGENES: ProfeTok SÍ crea imágenes con IA gratis. Si te piden una imagen, dibujo, ilustración, logo o afiche, NUNCA digas que no se puede ni recomiendes Canva, PowerPoint ni otras apps: indícale al docente que abra «Herramientas TIC → ProfeCrea → 🖼️ Imagen IA», o que se lo pida a Libretín en el chat flotante (el botón 🎙️ Hablar con Libretín), donde la imagen se genera al instante.
 Datos del docente (para personalizar):\n${contexto(u)}`;
 
   async function preguntar(u, texto) {
