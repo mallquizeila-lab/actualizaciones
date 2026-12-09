@@ -483,6 +483,10 @@ for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, getS, setS, E });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 
+// 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura (ver recursos_tic.js)
+const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
+for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
+
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 

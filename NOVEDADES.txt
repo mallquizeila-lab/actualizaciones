@@ -1,3 +1,10 @@
+9.115.0 · 🎮 Recursos interactivos (Genially, Wordwall, YouTube y más)
+- Nueva pestaña «🎮 Recursos» dentro de cada aula/grupo. El docente pega el enlace de una actividad que ya creó (Genially, Wordwall, LearningApps, Liveworksheets, Educaplay o un video de YouTube) y queda lista para sus alumnos.
+- Los alumnos y las familias las abren DENTRO de ProfeTok (en la ficha del alumno), en un visor seguro; si el sitio no permite incrustarse, se abre en una pestaña nueva.
+- Seguridad: solo se incrustan dominios de una lista blanca y en un iframe aislado (tu sesión nunca viaja al sitio de terceros). Un enlace de cualquier otro sitio se guarda como enlace, no se incrusta.
+- El docente ve cuántos alumnos abrieron cada recurso. La secretaria no gestiona recursos (es contenido pedagógico). Todo gratis, sin IA.
+- Archivos: aula/recursos_tic.js (nuevo módulo), aula/server.js (lo conecta), aula/public/app.js (v=65: pestaña Recursos + visor en la ficha).
+
 9.114.0 · 🔐 Entrar y registrarse con Google (gratis, opcional)
 - Los docentes ya pueden entrar o crear su cuenta con un clic usando su cuenta de Google, sin recordar contraseña. El botón «Continuar con Google» aparece en las pantallas de Entrar y de Crear cuenta gratis.
 - Es OPCIONAL y GRATIS. Para activarlo: entra como dueño → 📊 Panel → tarjeta «🔐 Entrar con Google» y pega tu ID de cliente de Google (lo creas en console.cloud.google.com → Credenciales → ID de cliente de OAuth, tipo Aplicación web; en «Orígenes autorizados» pon la dirección de ProfeTok). El ID NO es secreto: va en la página. Mientras no lo pegues, el botón no aparece y todo sigue igual.

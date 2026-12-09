@@ -303,13 +303,54 @@ ${YO.usuario.rol === 'director' ? `<label>Docente a cargo</label><select name="d
 
   async function aula(id, tab) {
     const sec = YO.usuario.rol === 'secretaria', ocultar = sec ? ['dictar', 'corregir', 'notas'] : [];
-    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
+    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
     if (ocultar.includes(tab)) tab = 'alumnos';
     app.innerHTML = marco(menuStaff(), `#/aula/${id}/alumnos`); const M = $('#main');
     let D; try { D = await api('aula?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">${esc(D.aula.nombre)}</h2><small class="muted">${esc([D.aula.nivel, D.aula.grado, D.aula.seccion].filter(Boolean).join(' · '))} · ${D.alumnos.length} alumnos</small></div>${D.aula.meet ? `<a class="btn verde sm" href="${esc(D.aula.meet)}" target="_blank" rel="noopener">🎥 Abrir clase en Meet</a>` : ''}</div>
 <div class="fila" style="margin:12px 0;overflow-x:auto;flex-wrap:nowrap">${TABS.map(([k, t]) => `<a class="btn ${k === tab ? '' : 'sec'} sm" href="#/aula/${id}/${k}">${t}</a>`).join('')}</div><div id="tab"></div>`;
-    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
+    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
+  }
+  // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura
+  const PROV_R = { youtube: ['▶️', 'YouTube'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
+  function abrirRecurso(r) {
+    if (!r.embed) { window.open(r.url, '_blank', 'noopener'); return; }
+    const d = modal(`<div class="fila entre"><h3 style="margin:0">${(PROV_R[r.proveedor] || ['🔗'])[0]} ${esc(r.titulo)}</h3><button class="btn sec sm" data-cerrar>✕ Cerrar</button></div>
+<div style="margin-top:10px;position:relative;width:100%;aspect-ratio:16/10;background:#000;border-radius:12px;overflow:hidden"><iframe src="${esc(r.embed)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
+<p class="small muted" style="margin:8px 0 0">¿No carga? <a href="${esc(r.url)}" target="_blank" rel="noopener">Ábrelo en una pestaña nueva</a>.</p>`);
+    d.querySelector('.card').style.maxWidth = '820px'; d.querySelector('.card').style.width = '94vw';
+    api('recurso-visto', { id: r.id }).catch(() => {}); // marca "visto" (si es alumno/familia)
+  }
+  function formRecurso(D, pintar, r) {
+    const cursosOpt = (D.cursos || []).map(c => `<option value="${c.id}" ${r && +r.curso_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
+    const d = modal(`<h2>${r ? '✏️ Editar recurso' : '🎮 Agregar recurso'}</h2><form>
+<label>Título</label><input name="titulo" value="${r ? esc(r.titulo) : ''}" placeholder="Ej: Juego de fracciones" required>
+<label>Enlace (Genially, Wordwall, YouTube, LearningApps…)</label><input name="url" value="${r ? esc(r.url) : ''}" placeholder="https://..." required inputmode="url">
+<p class="small muted" style="margin:4px 0">Pega el enlace de «Compartir» de la actividad que ya creaste. Si el sitio no permite incrustar, se abrirá en una pestaña nueva.</p>
+${cursosOpt ? `<label>Curso (opcional)</label><select name="curso_id"><option value="">— Sin curso —</option>${cursosOpt}</select>` : ''}
+<label>Descripción (opcional)</label><input name="descripcion" value="${r ? esc(r.descripcion || '') : ''}" placeholder="Para qué sirve, qué deben hacer…">
+<div class="fila" style="margin-top:14px"><button class="btn">${r ? 'Guardar' : 'Agregar'}</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>`);
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => {
+      const f = form(e.target); await api('recurso', { aula_id: D.aula.id, id: r ? r.id : undefined, titulo: f.titulo, url: f.url, curso_id: f.curso_id || null, descripcion: f.descripcion }); d.remove(); toast('✅ Recurso guardado'); pintar(); }); };
+  }
+  async function tRecursos(T, D) {
+    async function pintar() {
+      let R; try { R = await api('recursos?aula=' + D.aula.id); } catch (e) { T.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!T.isConnected) return;
+      const tarjeta = r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; const v = r.visto;
+        return `<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="fila" style="align-items:flex-start"><span style="font-size:26px">${ic}</span><div style="flex:1"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span>${r.embed ? '' : ' <span class="chip">pestaña nueva</span>'}</div></div></div>
+${r.descripcion ? `<p class="small muted" style="margin:0">${esc(r.descripcion)}</p>` : ''}
+${v ? `<small class="muted">👀 Abierto por ${v.n} de ${v.total}</small>` : ''}
+<div class="fila" style="flex-wrap:nowrap;margin-top:2px"><button class="btn sm" data-abrir="${r.id}" style="flex:1">▶ Abrir</button>${R.gestiona ? `<button class="btn sec sm" data-edit="${r.id}">✏️</button><button class="btn sec sm" data-del="${r.id}">🗑</button>` : ''}</div></div>`; };
+      T.innerHTML = `<div class="card"><div class="fila entre"><div><h3 style="margin:0">🎮 Recursos interactivos</h3><p class="small muted" style="margin:4px 0 0">Pega enlaces de Genially, Wordwall, YouTube, LearningApps… y tus alumnos los abren aquí mismo. Es gratis.</p></div>${R.gestiona ? '<button class="btn sm" id="rAdd">➕ Agregar</button>' : ''}</div></div>
+${R.recursos.length ? `<div class="grid g2" style="margin-top:12px">${R.recursos.map(tarjeta).join('')}</div>` : `<div class="card vacio" style="margin-top:12px">${R.gestiona ? 'Aún no hay recursos. Toca «➕ Agregar» y pega el enlace de una actividad que ya creaste en Genially, Wordwall o YouTube.' : 'El docente aún no agregó recursos.'}</div>`}`;
+      const addBtn = $('#rAdd'); if (addBtn) addBtn.onclick = () => formRecurso(D, pintar);
+      T.onclick = async e => {
+        const ab = e.target.closest('[data-abrir]'); if (ab) { abrirRecurso(R.recursos.find(x => x.id === +ab.dataset.abrir)); return; }
+        const ed = e.target.closest('[data-edit]'); if (ed) { formRecurso(D, pintar, R.recursos.find(x => x.id === +ed.dataset.edit)); return; }
+        const dl = e.target.closest('[data-del]'); if (dl && confirm('¿Borrar este recurso?')) { await api('recurso-borrar', { id: +dl.dataset.del }); toast('🗑 Borrado'); pintar(); }
+      };
+    }
+    pintar();
   }
   // 🎙️ Dictar a Libretín: hablas, Libretín ordena (asistencia, notas, bitácora y tareas), revisas y guardas
   function tDictar(T, D) {
@@ -699,13 +740,20 @@ ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-g
 <div class="fila entre" style="align-items:flex-end"><div><h3 style="margin:0">${L.nivelEmoji} Nivel ${L.nivel}: ${esc(L.nivelNombre)}</h3><small class="muted">${L.xp} puntos de esfuerzo${L.siguiente ? ` · faltan ${L.siguiente.faltan} para ${L.siguiente.emoji} ${esc(L.siguiente.nombre)}` : ' · ¡nivel máximo! 🎉'}</small></div><div style="font-weight:800;color:#b45309;white-space:nowrap">${L.ganadas}/${L.insignias.length} 🏅</div></div>
 <div style="height:10px;background:#e2e8f0;border-radius:999px;margin:10px 0;overflow:hidden"><div style="height:100%;width:${L.progreso}%;background:#f59e0b;border-radius:999px"></div></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${L.insignias.map(b => `<div title="${esc(b.desc)}" style="opacity:${b.logrado ? 1 : .4};filter:${b.logrado ? 'none' : 'grayscale(1)'};text-align:center;width:74px"><div style="font-size:26px">${b.emoji}</div><div class="small" style="font-weight:700;line-height:1.1">${esc(b.nombre)}</div><div class="small muted" style="font-size:10px;line-height:1.1">${b.logrado ? '¡logrado!' : esc(b.desc)}</div></div>`).join('')}</div></div>`)(F.logros) : ''}
-<div id="fFam"></div><div id="fExam"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
+<div id="fFam"></div><div id="fExam"></div><div id="fRec"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
 <div class="card"><h3>✅ Asistencia</h3><div id="fFaltas"></div>${F.asistencia.length ? `<div id="fAsisRng" class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[[7, '7 días'], [30, '30 días'], [90, '3 meses']].map(([d, n], i) => `<button data-d="${d}" style="border:1px solid #cbd5e1;background:${i === 1 ? '#0284c7' : '#fff'};color:${i === 1 ? '#fff' : '#334155'};border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;cursor:pointer">${n}</button>`).join('')}</div><div id="fAsisMet"></div>` : '<p class="muted">Aún no hay registros.</p>'}</div>
 <div class="card"><h3>📝 Tareas</h3><div class="lista">${F.tareas.slice(0, 12).map(t => `<div><span>${t.estado === 'entregada' ? '✅' : t.entrega < hoy() ? '⏰' : '📌'}</span><div style="flex:1"><b>${esc(t.titulo)}</b><br><small class="muted">${esc(t.curso || 'General')} · ${fmtF(t.entrega)}</small>${t.descripcion ? `<div class="small">${esc(t.descripcion)}</div>` : ''}</div></div>`).join('') || '<p class="muted">Sin tareas.</p>'}</div></div>
 <div class="card"><h3>📒 Bitácora</h3><div class="lista">${F.incidencias.slice(0, 15).map(i => `<div><span>${{ conducta: '⚠️', 'académica': '📚', salud: '🩺', logro: '🌟' }[i.tipo] || '📌'}</span><div><small class="muted">${fmtF(i.fecha)} · ${esc(i.tipo)}</small><div>${esc(i.descripcion)}</div></div></div>`).join('') || '<p class="muted">Sin registros.</p>'}</div></div>
 <div class="card"><h3>📣 Comunicados</h3><div class="lista">${F.comunicados.slice(0, 8).map(c => `<div data-com="${c.id}" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(c.titulo)}</b><br><small class="muted">${fmtF(c.creado.slice(0, 10))}</small><div class="small">${esc(c.texto)}</div></div></div>`).join('') || '<p class="muted">Sin comunicados.</p>'}</div></div>
 ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div class="lista">${(F.familia || []).map(f => `<div><div><b>${esc(f.nombre)}</b> <span class="chip">${esc(f.parentesco)}</span><br><small class="muted">${esc(f.email)} ${esc(f.telefono || '')}</small></div></div>`).join('') || '<p class="muted">Nadie aún. Usa el botón 👨‍👩‍👧 en la lista de alumnos para invitar.</p>'}</div>${F.alumno.notas_salud ? `<p class="small">🩺 ${esc(F.alumno.notas_salud)}</p>` : ''}<p class="small muted">${F.alumno.consentimiento ? '✅ La familia autorizó el uso de datos (Ley 29733).' : '⚠️ Falta la autorización de la familia (se da al crear su cuenta).'}</p></div>` : ''}</div>`;
-    examenesAlumno(id); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+    examenesAlumno(id); recursosAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+  }
+  // 🎮 Recursos interactivos visibles en la ficha del alumno (familias, alumnos y docente)
+  async function recursosAlumno(F) {
+    const Z = $('#fRec'); if (!Z || !F.aula?.id) return;
+    let R; try { R = await api('recursos?aula=' + F.aula.id); } catch (e) { return; } if (!R.recursos.length || !Z.isConnected) return;
+    Z.innerHTML = `<div class="card" style="margin-top:12px"><h3>🎮 Recursos interactivos</h3><div class="grid g2">${R.recursos.map(r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; return `<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila" style="align-items:flex-start"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span></div>${r.descripcion ? `<p class="small muted" style="margin:4px 0 0">${esc(r.descripcion)}</p>` : ''}</div></div><button class="btn sm" data-ra="${r.id}" style="width:100%;margin-top:6px">▶ Abrir</button></div>`; }).join('')}</div></div>`;
+    Z.onclick = e => { const b = e.target.closest('[data-ra]'); if (b) abrirRecurso(R.recursos.find(x => x.id === +b.dataset.ra)); };
   }
   // 📊 Métricas de asistencia por rango (7 / 30 / 90 días), calculadas desde los registros del alumno
   function pintarAsistencia(arr) {
