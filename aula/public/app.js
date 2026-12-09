@@ -741,13 +741,13 @@ ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-g
 <div class="fila entre" style="align-items:flex-end"><div><h3 style="margin:0">${L.nivelEmoji} Nivel ${L.nivel}: ${esc(L.nivelNombre)}</h3><small class="muted">${L.xp} puntos de esfuerzo${L.siguiente ? ` · faltan ${L.siguiente.faltan} para ${L.siguiente.emoji} ${esc(L.siguiente.nombre)}` : ' · ¡nivel máximo! 🎉'}</small></div><div style="font-weight:800;color:#b45309;white-space:nowrap">${L.ganadas}/${L.insignias.length} 🏅</div></div>
 <div style="height:10px;background:#e2e8f0;border-radius:999px;margin:10px 0;overflow:hidden"><div style="height:100%;width:${L.progreso}%;background:#f59e0b;border-radius:999px"></div></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${L.insignias.map(b => `<div title="${esc(b.desc)}" style="opacity:${b.logrado ? 1 : .4};filter:${b.logrado ? 'none' : 'grayscale(1)'};text-align:center;width:74px"><div style="font-size:26px">${b.emoji}</div><div class="small" style="font-weight:700;line-height:1.1">${esc(b.nombre)}</div><div class="small muted" style="font-size:10px;line-height:1.1">${b.logrado ? '¡logrado!' : esc(b.desc)}</div></div>`).join('')}</div></div>`)(F.logros) : ''}
-<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
+<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div id="fCert"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
 <div class="card"><h3>✅ Asistencia</h3><div id="fFaltas"></div>${F.asistencia.length ? `<div id="fAsisRng" class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[[7, '7 días'], [30, '30 días'], [90, '3 meses']].map(([d, n], i) => `<button data-d="${d}" style="border:1px solid #cbd5e1;background:${i === 1 ? '#0284c7' : '#fff'};color:${i === 1 ? '#fff' : '#334155'};border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;cursor:pointer">${n}</button>`).join('')}</div><div id="fAsisMet"></div>` : '<p class="muted">Aún no hay registros.</p>'}</div>
 <div class="card"><h3>📝 Tareas</h3><div class="lista">${F.tareas.slice(0, 12).map(t => `<div><span>${t.estado === 'entregada' ? '✅' : t.entrega < hoy() ? '⏰' : '📌'}</span><div style="flex:1"><b>${esc(t.titulo)}</b><br><small class="muted">${esc(t.curso || 'General')} · ${fmtF(t.entrega)}</small>${t.descripcion ? `<div class="small">${esc(t.descripcion)}</div>` : ''}</div></div>`).join('') || '<p class="muted">Sin tareas.</p>'}</div></div>
 <div class="card"><h3>📒 Bitácora</h3><div class="lista">${F.incidencias.slice(0, 15).map(i => `<div><span>${{ conducta: '⚠️', 'académica': '📚', salud: '🩺', logro: '🌟' }[i.tipo] || '📌'}</span><div><small class="muted">${fmtF(i.fecha)} · ${esc(i.tipo)}</small><div>${esc(i.descripcion)}</div></div></div>`).join('') || '<p class="muted">Sin registros.</p>'}</div></div>
 <div class="card"><h3>📣 Comunicados</h3><div class="lista">${F.comunicados.slice(0, 8).map(c => `<div data-com="${c.id}" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(c.titulo)}</b><br><small class="muted">${fmtF(c.creado.slice(0, 10))}</small><div class="small">${esc(c.texto)}</div></div></div>`).join('') || '<p class="muted">Sin comunicados.</p>'}</div></div>
 ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div class="lista">${(F.familia || []).map(f => `<div><div><b>${esc(f.nombre)}</b> <span class="chip">${esc(f.parentesco)}</span><br><small class="muted">${esc(f.email)} ${esc(f.telefono || '')}</small></div></div>`).join('') || '<p class="muted">Nadie aún. Usa el botón 👨‍👩‍👧 en la lista de alumnos para invitar.</p>'}</div>${F.alumno.notas_salud ? `<p class="small">🩺 ${esc(F.alumno.notas_salud)}</p>` : ''}<p class="small muted">${F.alumno.consentimiento ? '✅ La familia autorizó el uso de datos (Ley 29733).' : '⚠️ Falta la autorización de la familia (se da al crear su cuenta).'}</p></div>` : ''}</div>`;
-    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); certsAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
   }
   // 🎤 Notas de voz: la familia las escucha; el docente las graba y envía
   async function notasVozAlumno(F) {
@@ -793,6 +793,61 @@ ${R.notas.length ? `<div class="lista" style="margin-top:8px">${R.notas.map(n =>
     let R; try { R = await api('recursos?aula=' + F.aula.id); } catch (e) { return; } if (!R.recursos.length || !Z.isConnected) return;
     Z.innerHTML = `<div class="card" style="margin-top:12px"><h3>🎮 Recursos interactivos</h3><div class="grid g2">${R.recursos.map(r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; return `<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila" style="align-items:flex-start"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span></div>${r.descripcion ? `<p class="small muted" style="margin:4px 0 0">${esc(r.descripcion)}</p>` : ''}</div></div><button class="btn sm" data-ra="${r.id}" style="width:100%;margin-top:6px">▶ Abrir</button></div>`; }).join('')}</div></div>`;
     Z.onclick = e => { const b = e.target.closest('[data-ra]'); if (b) abrirRecurso(R.recursos.find(x => x.id === +b.dataset.ra)); };
+  }
+  // 🎓 Certificados verificables (firma Ed25519): el staff los emite; la familia/alumno los ve, descarga e imprime
+  async function certsAlumno(F) {
+    const Z = $('#fCert'); if (!Z || !F.alumno?.id) return;
+    let R; try { R = await api('certificados?alumno=' + F.alumno.id); } catch (e) { return; } if (!Z.isConnected) return;
+    if (!R.certificados.length && !R.gestiona) return; // familia sin certificados: no mostrar nada
+    const cUrl = c => (c.url && /^https?:/.test(c.url)) ? c.url : location.origin + '/verificar?c=' + c.id;
+    Z.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre"><h3 style="margin:0">🎓 Certificados verificables</h3>${R.gestiona ? '<button class="btn sm" id="certAdd">➕ Emitir certificado</button>' : ''}</div>
+${R.certificados.length ? `<div class="lista" style="margin-top:8px">${R.certificados.map(c => `<div style="flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:200px"><b${c.anulado ? ' style="text-decoration:line-through;opacity:.6"' : ''}>${esc(c.titulo)}</b>${c.horas ? ` <span class="chip">${c.horas} h</span>` : ''}${c.anulado ? ' <span class="chip bajo">anulado</span>' : ''}<br><small class="muted">Emitido ${fmtF(String(c.emitido).slice(0, 10))} · código ${esc(c.id)}</small></div><div class="fila" style="gap:6px"><button class="btn sec sm" data-cver="${c.id}">📄 Ver / imprimir</button>${R.gestiona && (R.director || c.mio) ? `<button class="btn sec sm" data-canu="${c.id}" data-anu="${c.anulado ? 0 : 1}">${c.anulado ? '↩️ Reactivar' : '🚫 Anular'}</button>` : ''}</div></div>`).join('')}</div>` : `<p class="muted" style="margin:8px 0 0">${R.gestiona ? 'Aún no emitiste certificados. Toca «➕ Emitir certificado».' : ''}</p>`}
+${R.gestiona ? '<p class="small muted" style="margin:8px 0 0">🔒 Cada certificado se firma digitalmente (Ed25519). Cualquiera puede comprobar que es auténtico escaneando el QR o entrando al enlace de verificación. No se puede falsificar ni alterar.</p>' : ''}</div>`;
+    const add = $('#certAdd'); if (add) add.onclick = () => formCert(F, () => certsAlumno(F));
+    Z.onclick = async e => {
+      const v = e.target.closest('[data-cver]'); if (v) { const c = R.certificados.find(x => x.id === v.dataset.cver); return verCertificado(c, F, cUrl(c)); }
+      const a = e.target.closest('[data-canu]'); if (a) { const anu = a.dataset.anu === '1'; if (anu && !confirm('¿Anular este certificado? Al verificarlo aparecerá como anulado (no se borra).')) return;
+        await conBoton(a, async () => { await api('certificado-anular', { id: a.dataset.canu, anular: anu }); toast(anu ? '🚫 Certificado anulado' : '↩️ Certificado reactivado'); certsAlumno(F); }); }
+    };
+  }
+  function formCert(F, recargar) {
+    const nom = esc(F.alumno.nombres + ' ' + (F.alumno.apellidos || '')).trim();
+    const d = modal(`<h2>🎓 Emitir certificado</h2><p class="muted small" style="margin-top:0">Para <b>${nom}</b>. Se firmará digitalmente y será verificable por QR.</p>
+<form><label>Curso o reconocimiento</label><input name="titulo" placeholder="Ofimática Avanzada · Taller de Robótica · Primer Puesto" required maxlength="140">
+<div class="grid g2"><div><label>Horas (opcional)</label><input type="number" name="horas" min="0" max="100000" placeholder="120"></div></div>
+<label>Detalle (opcional)</label><textarea name="detalle" rows="2" maxlength="600" placeholder="Word, Excel y PowerPoint nivel intermedio. Promedio sobresaliente."></textarea>
+<div class="fila" style="margin-top:12px"><button class="btn">🖊️ Emitir y firmar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>
+<p class="small muted">🔒 El certificado no contiene datos sensibles ni biometría (Ley 29733): solo el nombre, el curso y las horas.</p>`);
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => {
+      const r = await api('certificado', { alumno_id: F.alumno.id, ...form(e.target) });
+      d.remove(); toast('🎓 Certificado emitido'); recargar && recargar();
+      verCertificado({ ...r.datos, url: r.url }, F, (r.url && /^https?:/.test(r.url)) ? r.url : location.origin + '/verificar?c=' + r.id);
+    }); };
+  }
+  async function verCertificado(c, F, vurl) {
+    await libJS('/lib/qrcode.js');
+    // Si solo tenemos el resumen de la lista (sin alumno/centro), lo completamos desde la verificación pública
+    let d = c;
+    if (!c.alumno) { try { const r = await api('verificar?c=' + c.id); d = { ...r.datos, url: vurl }; } catch (e) { d = c; } }
+    const centro = esc(d.centro || YO.colegio?.nombre || 'Centro educativo'), alumno = esc(d.alumno || (F.alumno.nombres + ' ' + (F.alumno.apellidos || '')).trim());
+    const qr = (() => { try { const x = qrcode(0, 'M'); x.addData(vurl); x.make(); return x.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { return ''; } })();
+    const m = modal(`<div class="noprint fila entre"><h2 style="margin:0">📄 Certificado</h2><div class="fila" style="gap:6px"><button class="btn sm" onclick="print()">🖨️ Imprimir / PDF</button><button class="btn sec sm" type="button" data-cerrar>Cerrar</button></div></div>
+<div class="diploma" style="border:3px double var(--pri,#0284c7);border-radius:14px;padding:26px 24px;text-align:center;margin-top:12px;background:#fff">
+<img src="/libretin.svg" width="78" alt="" style="margin-bottom:4px">
+<div style="font-size:1.05rem;color:#64748b;letter-spacing:.5px">${centro}</div>
+<h1 style="margin:10px 0 2px;font-size:1.5rem">Certificado</h1>
+<p style="margin:2px 0;color:#475569">Se otorga el presente certificado a</p>
+<div style="font-size:1.7rem;font-weight:800;color:var(--pri,#0284c7);margin:8px 0">${alumno}</div>
+<p style="margin:2px 0;color:#475569">por haber culminado satisfactoriamente</p>
+<div style="font-size:1.2rem;font-weight:700;margin:8px 0">${esc(d.titulo)}</div>
+${d.horas ? `<p style="margin:2px 0">con una duración de <b>${esc(d.horas)} horas</b></p>` : ''}
+${d.detalle ? `<p style="margin:8px auto;max-width:460px;color:#475569">${esc(d.detalle)}</p>` : ''}
+<p style="margin:10px 0 0;color:#64748b">Emitido el ${esc(String(d.emitido || '').slice(0, 10))}</p>
+<div class="fila" style="justify-content:center;gap:18px;align-items:center;margin-top:16px;flex-wrap:wrap">
+<div style="width:110px;height:110px">${qr}</div>
+<div style="text-align:left;max-width:240px"><div class="small" style="font-weight:700">Verifica su autenticidad</div><div class="small muted" style="word-break:break-all">${esc(vurl)}</div><div class="small muted">Código: <b style="font-family:monospace">${esc(d.id)}</b></div><div class="small muted" style="margin-top:4px">🔒 Firma digital Ed25519</div></div>
+</div></div>`);
+    m.classList.add('mcert');
   }
   // 🗂️ Expediente integral: resumen de riesgo, seguimiento socioemocional (cifrado) y línea de tiempo
   const CATI_EXP = { emocional: ['💗', 'Emocional'], familiar: ['🏠', 'Familiar'], conducta: ['⚠️', 'Conducta'], salud: ['🩺', 'Salud'], apoyo: ['🤝', 'Apoyo'], logro: ['🌟', 'Logro'] };

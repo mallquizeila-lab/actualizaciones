@@ -456,7 +456,7 @@ setInterval(() => { try { saldoM.revisarAuto(activarPago); } catch (e) { console
 // 🔑 olvidé mi contraseña y ☁️ copia de seguridad cifrada en la nube (ver cuenta.js y nube.js)
 const cuentaM = require('./cuenta').crear({ db, q, q1, run, hashPass, nuevaSesion, correo, getS, limpio, veAlumno, emailOk, audit });
 const nubeM = require('./nube').crear({ db, getS, setS, DATA, hoy, limpio });
-const LIBRES = new Set(['POST /api/registro', 'POST /api/entrar', 'POST /api/google', 'GET /api/inicio-config', 'GET /api/invitacion', 'POST /api/aceptar', 'GET /api/tic/muro-publico', 'GET /api/tic/piz-abrir', 'POST /api/tic/piz-op', 'GET /api/tic/piz-cambios', ...pagosM.LIBRES, ...crecer.LIBRES, ...izipay.LIBRES, ...cuentaM.LIBRES]);
+const LIBRES = new Set(['POST /api/registro', 'POST /api/entrar', 'POST /api/google', 'GET /api/inicio-config', 'GET /api/verificar', 'GET /api/invitacion', 'POST /api/aceptar', 'GET /api/tic/muro-publico', 'GET /api/tic/piz-abrir', 'POST /api/tic/piz-op', 'GET /api/tic/piz-cambios', ...pagosM.LIBRES, ...crecer.LIBRES, ...izipay.LIBRES, ...cuentaM.LIBRES]);
 // 📅 asistencia por mes para familias y reuniones con asistencia de padres (ver reuniones.js)
 const reunionesM = require('./reuniones').crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar });
 // 📋 «Mi equipo» del director: cómo va cada docente y cada aula (ver director.js)
@@ -494,6 +494,10 @@ for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;
 // 🎤 Notas de voz a los apoderados, con transcripción del dispositivo (ver voz.js)
 const vozM = require('./voz').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, avisar: (...a) => avisar(...a), ARCH });
 for (const [k, f] of Object.entries(vozM.API)) API[k] = f;
+
+// 🎓 Certificados verificables con firma digital Ed25519 (ver certificados.js) — plano 05
+const certM = require('./certificados').crear({ db, q, q1, run, limpio, veAlumno, aulaDe, esStaff, audit, baseUrl: () => getS('urlPublica', '') });
+for (const [k, f] of Object.entries(certM.API)) API[k] = f;
 
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
@@ -536,6 +540,7 @@ const server = http.createServer(async (req, res) => {
     if (m) { const s2 = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (s2 && q1('select * from usuarios where id=?', s2.usuario_id)), p = q1('select * from pagos where id=?', +m[1]);
       if (!yo || !p?.comprobante || !(yo.rol === 'dueno' || yo.colegio_id === p.colegio_id)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(p.comprobante)] || 'image/jpeg', 'cache-control': 'private, max-age=600', ...SEG }); return fs.createReadStream(path.join(ARCH, p.comprobante)).pipe(res); }
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'No existe' });
+    if (url.pathname === '/verificar') return certM.paginaVerificar(res, url.searchParams.get('c'), SEG); // comprobación pública del certificado (QR)
     if (crecer.pagina(req, res, url)) return; // /r/recurso, /privacidad, /baja?c=
     if (url.pathname === '/baja') { const ok = correo.baja(url); res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...SEG }); return res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ProfeTok</title><body style="font-family:Arial;background:#f0f9ff;display:grid;place-items:center;min-height:90vh"><div style="background:#fff;padding:28px;border-radius:16px;max-width:420px;text-align:center"><img src="/libretin.svg" width="110" alt=""><h2>${ok ? '✅ Listo, ya no recibirás correos' : 'Enlace no válido'}</h2><p>${ok ? 'Puedes seguir viendo todo en tu panel de ProfeTok. Si cambias de opinión, avísale al colegio.' : ''}</p><a href="/">Ir a ProfeTok</a></div></body>`); }
     // archivos públicos de la aplicación

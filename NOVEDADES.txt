@@ -1,3 +1,12 @@
+9.118.0 · 🎓 Certificados verificables con firma digital (QR)
+- En la ficha de cada alumno hay una tarjeta «🎓 Certificados verificables». El staff (docente/dirección/secretaría) toca «➕ Emitir certificado», escribe el curso o reconocimiento, las horas y un detalle, y queda emitido y FIRMADO al instante.
+- Cada certificado se abre como un diploma listo para imprimir o guardar en PDF (con Libretín, el nombre del centro, el alumno, el curso, las horas y un QR). La familia y el alumno también lo ven y lo descargan.
+- A prueba de falsificación: cada centro tiene su propia firma digital Ed25519. Cualquiera —una empresa, otro instituto— comprueba la autenticidad escaneando el QR o entrando a /verificar?c=CÓDIGO (página pública, sin iniciar sesión). Si alguien altera un dato, la firma deja de coincidir y aparece «Certificado no válido».
+- Se puede ANULAR un certificado (p. ej. emitido por error): queda registrado y al verificarlo aparece «Certificado anulado»; no se borra. Lo anula dirección/dueño o quien lo emitió.
+- Privacidad (Ley 29733): el certificado NO guarda biometría ni datos sensibles, solo el nombre, el curso y las horas. Todo el cálculo es local: costo S/ 0, sin IA.
+- Gancho comercial para institutos: constancias y diplomas imposibles de falsificar, verificables por QR.
+- Archivos: aula/certificados.js (nuevo módulo con llaves Ed25519 por centro), aula/server.js (lo conecta + página pública /verificar), aula/public/app.js (v=68: emitir, diploma con QR, anular), aula/public/estilos.css (v=33: impresión del diploma).
+
 9.117.0 · 🎤 Notas de voz para los apoderados
 - En la ficha del alumno, el docente toca «🎙️ Grabar y enviar», habla un mensaje corto (hasta 90 s) y lo manda a la familia. La familia lo escucha en ProfeTok y recibe un aviso en su celular.
 - La TRANSCRIPCIÓN se hace en el propio dispositivo del docente mientras habla (Web Speech, gratis y sin que el audio salga a ningún servicio). El docente revisa y corrige el texto antes de enviar; la familia lo lee junto al audio.
