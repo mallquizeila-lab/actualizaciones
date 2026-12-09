@@ -120,6 +120,40 @@ function riesgo(alumnoId) {
 }
 const letraDe = (p, escala) => p == null ? '–' : escala === 'vigesimal' ? (p * 5).toFixed(1) : p >= 3.5 ? 'AD' : p >= 2.5 ? 'A' : p >= 1.75 ? 'B' : 'C';
 
+// ---------- 🏆 Logros (gamificación): XP, nivel e insignias, SIEMPRE en positivo, con sus propios datos (sin IA, S/ 0) ----------
+const NIVELES = [
+  { min: 0, nombre: 'Semillita', emoji: '🌱' }, { min: 120, nombre: 'Explorador(a)', emoji: '🧭' }, { min: 300, nombre: 'Constante', emoji: '🔆' },
+  { min: 600, nombre: 'Campeón(a)', emoji: '🏅' }, { min: 1000, nombre: 'Estrella', emoji: '🌟' }, { min: 1700, nombre: 'Crack', emoji: '⚡' }, { min: 2800, nombre: 'Leyenda', emoji: '👑' },
+];
+function logros(alumnoId) {
+  const al = q1('select * from alumnos where id=?', alumnoId); if (!al) return null; const au = q1('select * from aulas where id=?', al.aula_id); const escala = au?.escala; const desde30 = new Date(Date.now() - 30 * DIA).toISOString().slice(0, 10);
+  const as = q('select fecha, estado from asistencia where alumno_id=? order by fecha', alumnoId);
+  let xp = 0; for (const a of as) xp += a.estado === 'P' ? 2 : (a.estado === 'T' || a.estado === 'J') ? 1 : 0;
+  const entregadas = q1("select count(*) n from entregas where alumno_id=? and estado='entregada'", alumnoId).n; xp += entregadas * 5;
+  const notas = q('select valor from notas where alumno_id=?', alumnoId).map(r => aNum(r.valor, escala)).filter(v => v != null);
+  for (const v of notas) xp += v >= 3.5 ? 10 : v >= 2.5 ? 6 : v >= 1.75 ? 3 : 1;
+  const recon = q1("select count(*) n from incidencias where alumno_id=? and tipo='logro'", alumnoId).n; xp += recon * 15;
+  let ni = 0; for (let i = 0; i < NIVELES.length; i++) if (xp >= NIVELES[i].min) ni = i;
+  const actual = NIVELES[ni], sig = NIVELES[ni + 1] || null, progreso = sig ? Math.max(0, Math.min(100, Math.round((xp - actual.min) / (sig.min - actual.min) * 100))) : 100;
+  // insignias (siempre encuadradas en positivo; las no logradas quedan «por lograr»)
+  let racha = 0, mejorRacha = 0; for (const a of as) { if (a.estado === 'P' || a.estado === 'J') { racha++; mejorRacha = Math.max(mejorRacha, racha); } else if (a.estado === 'F') racha = 0; }
+  const as30 = as.filter(a => a.fecha >= desde30), faltas30 = as30.filter(a => a.estado === 'F').length, pct30 = as30.length ? Math.round(as30.filter(a => a.estado !== 'F').length / as30.length * 100) : null;
+  const vencidas = q1("select count(*) n from tareas t left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? and t.entrega<? and (e.estado is null or e.estado='pendiente')", alumnoId, al.aula_id, hoy()).n;
+  const tieneAD = notas.some(v => v >= 3.5);
+  let subiendo = false; if (notas.length >= 4) { const m = Math.floor(notas.length / 2), a1 = notas.slice(0, notas.length - m), a2 = notas.slice(notas.length - m); subiendo = (a2.reduce((x, y) => x + y, 0) / a2.length) - (a1.reduce((x, y) => x + y, 0) / a1.length) >= 0.25; }
+  const insignias = [
+    { id: 'puntual', emoji: '🎯', nombre: 'Puntualísimo', desc: '10 días seguidos asistiendo', logrado: mejorRacha >= 10 },
+    { id: 'mesperf', emoji: '📅', nombre: 'Mes perfecto', desc: 'Sin faltas en 30 días', logrado: as30.length >= 15 && faltas30 === 0 },
+    { id: 'constante', emoji: '💯', nombre: 'Constante', desc: '95% de asistencia (30 días)', logrado: pct30 != null && pct30 >= 95 },
+    { id: 'cumplidor', emoji: '✅', nombre: 'Cumplidor(a)', desc: '10 tareas entregadas', logrado: entregadas >= 10 },
+    { id: 'aldia', emoji: '🚀', nombre: 'Al día', desc: 'Sin tareas pendientes vencidas', logrado: vencidas === 0 && entregadas > 0 },
+    { id: 'estrellaAD', emoji: '🌟', nombre: 'Estrella AD', desc: 'Una nota sobresaliente', logrado: tieneAD },
+    { id: 'ensubida', emoji: '📈', nombre: 'En subida', desc: 'Tus notas vienen mejorando', logrado: subiendo },
+    { id: 'reconocido', emoji: '🏆', nombre: 'Reconocido(a)', desc: 'Un logro en tu bitácora', logrado: recon >= 1 },
+  ];
+  return { xp, nivel: ni + 1, nivelNombre: actual.nombre, nivelEmoji: actual.emoji, progreso, siguiente: sig ? { nombre: sig.nombre, emoji: sig.emoji, faltan: sig.min - xp } : null, insignias, ganadas: insignias.filter(i => i.logrado).length };
+}
+
 // ---------- resumen de un alumno (lo que ve su familia) ----------
 function fichaAlumno(aid, u) {
   const al = q1('select * from alumnos where id=?', aid), au = q1('select * from aulas where id=?', al.aula_id), col = q1('select * from colegios where id=?', al.colegio_id);
@@ -132,7 +166,7 @@ function fichaAlumno(aid, u) {
   const tareas = q("select t.id, t.titulo, t.descripcion, t.entrega, c.nombre curso, coalesce(e.estado,'pendiente') estado from tareas t left join cursos c on c.id=t.curso_id left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? order by t.entrega desc limit 60", aid, al.aula_id);
   const inc = q('select fecha, tipo, descripcion from incidencias where alumno_id=? ' + (esStaff(u) ? '' : 'and visible_padre=1 ') + 'order by fecha desc limit 60', aid);
   const com = q('select id, titulo, texto, creado from comunicados where aula_id=? or (aula_id is null and colegio_id=?) order by id desc limit 30', al.aula_id, al.colegio_id);
-  return { alumno: { id: al.id, nombres: al.nombres, apellidos: al.apellidos, foto: !!al.foto, nacimiento: al.nacimiento }, aula: { id: au.id, nombre: au.nombre, grado: au.grado, seccion: au.seccion, nivel: au.nivel, escala: au.escala, meet: au.meet, horario: au.horario }, colegio: { nombre: col.nombre, color: col.color, logo: !!col.logo, lema: col.lema, whatsapp: col.whatsapp }, docente: q1('select nombre from usuarios where id=?', au.docente_id)?.nombre, cursos, asistencia: asis, tareas, incidencias: inc, comunicados: com, riesgo: riesgo(aid) };
+  return { alumno: { id: al.id, nombres: al.nombres, apellidos: al.apellidos, foto: !!al.foto, nacimiento: al.nacimiento }, aula: { id: au.id, nombre: au.nombre, grado: au.grado, seccion: au.seccion, nivel: au.nivel, escala: au.escala, meet: au.meet, horario: au.horario }, colegio: { nombre: col.nombre, color: col.color, logo: !!col.logo, lema: col.lema, whatsapp: col.whatsapp }, docente: q1('select nombre from usuarios where id=?', au.docente_id)?.nombre, cursos, asistencia: asis, tareas, incidencias: inc, comunicados: com, riesgo: riesgo(aid), logros: logros(aid) };
 }
 
 // ---------- HTTP ----------

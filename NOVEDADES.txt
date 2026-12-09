@@ -1,3 +1,10 @@
+9.112.0 · 🏆 Logros: niveles e insignias para motivar a cada alumno
+- En la ficha del alumno (la ve el docente y la familia) aparece una tarjeta de Logros: nivel (Semillita → Explorador → Constante → Campeón → Estrella → Crack → Leyenda), barra de progreso y 8 insignias (Puntualísimo, Mes perfecto, Constante, Cumplidor, Al día, Estrella AD, En subida, Reconocido).
+- Se calcula con el esfuerzo que YA registras: asistencia, tareas entregadas, notas y los «logros» de la bitácora. Nada que llenar aparte.
+- Siempre en positivo: las insignias que faltan se ven «por lograr» (no castiga). Ideal para felicitar y animar.
+- Sin IA, con tus propios datos (Ley 29733). Costo S/ 0.
+- Archivos: aula/server.js (logros() + en la ficha), aula/public/app.js (v=61, tarjeta de Logros).
+
 9.111.0 · 📊 Exportar notas a Excel con estructura SIAGIE/MINEDU (para superar a la competencia)
 - En cualquier aula → pestaña «📊 Notas» → botón «📊 Exportar SIAGIE». Descarga un Excel (.xlsx) con TODAS las áreas: N°, DNI, Apellidos y Nombres, el nivel de cada área (AD/A/B/C o vigesimal según tu escala) y una columna de «Conclusiones descriptivas» ya redactada para los estudiantes en inicio (C).
 - Puedes elegir el periodo: todo el año o un bimestre (1 a 4).
