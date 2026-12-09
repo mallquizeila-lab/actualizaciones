@@ -217,6 +217,33 @@ API['POST /api/entrar'] = async ({ b, ip }) => {
 };
 API['POST /api/salir'] = async ({ u }) => { if (u) run('delete from sesiones where token=?', u.token); return { ok: 1 }; };
 API['POST /api/clave'] = async ({ u, b }) => { if (!verPass(b.actual, u.hash)) throw 'Tu contraseña actual no es correcta'; if (String(b.nueva || '').length < 8) throw 'La nueva contraseña debe tener al menos 8 caracteres'; run('update usuarios set hash=? where id=?', hashPass(b.nueva), u.id); run('delete from sesiones where usuario_id=? and token<>?', u.id, u.token); return { ok: 1 }; };
+// 🔐 Entrar o registrarse con Google. El ID de cliente es PÚBLICO (va en la página); el dueño lo pega en Ajustes o se pone en AULA_GOOGLE_ID.
+const googleId = () => String(E.AULA_GOOGLE_ID || getS('googleId', '')).trim();
+async function verificarGoogle(cred) {
+  const cid = googleId(); if (!cid) throw 'El acceso con Google aún no está configurado';
+  if (!cred || typeof cred !== 'string' || cred.length > 5000 || !/^[\w.-]+$/.test(cred)) throw 'Credencial de Google no válida';
+  let j; try { const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(cred), { signal: AbortSignal.timeout(10000) }); j = await r.json().catch(() => ({})); if (!r.ok) throw 0; } catch (e) { throw 'No pude verificar tu cuenta de Google. Intenta de nuevo.'; }
+  if (j.aud !== cid) throw 'Esta app de Google no coincide con la configuración';
+  if (j.iss && !/^(https:\/\/)?accounts\.google\.com$/.test(String(j.iss))) throw 'Emisor de Google no válido';
+  if (j.exp && +j.exp * 1000 < Date.now() - 5000) throw 'Tu acceso de Google expiró. Intenta de nuevo.';
+  const email = String(j.email || '').toLowerCase().trim();
+  if (!emailOk(email) || String(j.email_verified) !== 'true') throw 'Tu correo de Google no está verificado';
+  return { email, nombre: limpio(j.name, 80) || email.split('@')[0] };
+}
+API['POST /api/google'] = async ({ b, ip }) => {
+  if (!/^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip) && limite(ip, 'google', 20, 3600e3)) throw 'Demasiados intentos. Espera un rato.';
+  const { email, nombre } = await verificarGoogle(b.credential);
+  const u = q1('select * from usuarios where email=? and activo=1', email);
+  if (u) { audit(u.id, 'entrar', 'google'); return { token: nuevaSesion(u.id), nuevo: false }; }
+  if (q1('select 1 from usuarios where email=?', email)) throw 'Ese correo tiene una cuenta desactivada. Escríbenos.';
+  const esDir = b.tipo === 'colegio' || b.tipo === 'instituto', tipoCentro = b.tipo === 'instituto' ? 'instituto' : 'colegio';
+  const colegio = limpio(b.colegio, 100) || ('Aula de ' + nombre), rol = esDir ? 'director' : 'docente';
+  const cid = run('insert into colegios(nombre, plan, vence, tipo) values(?,?,?,?)', colegio, 'prueba', new Date(Date.now() + PRUEBA_DIAS * DIA).toISOString(), tipoCentro).lastInsertRowid;
+  const uid = run('insert into usuarios(email, nombre, hash, rol, colegio_id) values(?,?,?,?,?)', email, nombre, hashPass(crypto.randomBytes(18).toString('base64url')), rol, cid).lastInsertRowid;
+  audit(uid, 'registro', colegio + ' (google)'); try { crecer.alRegistrar({ uid, cid, b, email, nombre }); } catch (e) { console.log('[ProfeTok] Crecimiento: ' + e.message); }
+  return { token: nuevaSesion(uid), nuevo: true };
+};
+API['GET /api/inicio-config'] = async () => ({ google: !!googleId(), googleId: googleId() });
 // invitación: el docente crea un enlace para el padre (o el alumno) y lo manda por WhatsApp
 API['GET /api/invitacion'] = async ({ url }) => { const i = q1('select * from invitaciones where token=? and usado=0', url.searchParams.get('t')); if (!i || Date.now() - i.creado > 30 * DIA) throw 'Esta invitación ya no es válida. Pide una nueva a tu docente.'; const al = q1('select * from alumnos where id=?', i.alumno_id), col = q1('select nombre from colegios where id=?', al.colegio_id); return { rol: i.rol, alumno: al.nombres, colegio: col.nombre }; };
 API['POST /api/aceptar'] = async ({ b, ip }) => {
@@ -388,7 +415,7 @@ const seguridad = () => { const F = q("select detalle, fecha from auditoria wher
   for (const f of F) { const [c, i] = f.detalle.split(' | '); ips[i] = (ips[i] || 0) + 1; cuentas[c] = (cuentas[c] || 0) + 1; }
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return { dia: F.filter(f => f.fecha > new Date(Date.now() - DIA).toISOString().replace('T', ' ').slice(0, 19)).length, semana: F.length, ips: top(ips), cuentas: top(cuentas), ultimos: F.slice(0, 8) }; };
-API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', '') }; };
+API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', ''), google: googleId(), googleFijo: !!E.AULA_GOOGLE_ID }; };
 API['POST /api/dueno'] = async ({ u, b }) => {
   if (u.rol !== 'dueno') throw 403;
   if (b.accion === 'aprobar') { if (!q1('select 1 from pagos where id=?', +b.id)) throw 404; activarPago(+b.id, 'aprobado por el dueño'); return { ok: 1 }; }
@@ -398,6 +425,7 @@ API['POST /api/dueno'] = async ({ u, b }) => {
   if (b.accion === 'rechazar') { const p = q1('select * from pagos where id=?', +b.id); if (!p) throw 404; run("update pagos set estado='rechazado', revisado=? where id=?", ahora(), p.id); if (p.provisional && p.estado === 'pendiente' && !q1("select 1 from pagos where colegio_id=? and estado='aprobado' and id>?", p.colegio_id, p.id)) run('update colegios set vence=? where id=?', p.vence_antes, p.colegio_id); return { ok: 1 }; } // se quita el acceso provisional
   if (b.accion === 'extender') { const c = q1('select * from colegios where id=?', +b.id); const base = Math.max(Date.now(), c.vence ? new Date(c.vence).getTime() : 0); run('update colegios set vence=?, plan=? where id=?', new Date(base + (+b.dias || 30) * DIA).toISOString(), PLANES[b.plan] ? b.plan : c.plan, c.id); return { ok: 1 }; }
   if (b.accion === 'soporte') { setS('soporteWa', limpio(b.whatsapp, 20).replace(/[^\d+]/g, '')); return { ok: 1 }; }
+  if (b.accion === 'google') { const g = limpio(b.googleId, 200).trim(); if (g && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(g)) throw 'Pega el ID de cliente completo (termina en .apps.googleusercontent.com)'; setS('googleId', g); return { ok: 1, google: !!g }; }
   if (b.accion === 'planes') { const P = {}; for (const k of ['docente', 'colegio']) P[k] = { ...PLANES[k], precio: Math.max(0, +b[k] || PLANES[k].precio) }; P.colegio.docentes = Math.max(1, +b.incluidos || PLANES.colegio.docentes); P.colegio.extra = Math.max(0, +b.extra || PLANES.colegio.extra); Object.assign(PLANES, P); setS('planes', PLANES); return { ok: 1 }; }
   throw 404;
 };
@@ -428,7 +456,7 @@ setInterval(() => { try { saldoM.revisarAuto(activarPago); } catch (e) { console
 // 🔑 olvidé mi contraseña y ☁️ copia de seguridad cifrada en la nube (ver cuenta.js y nube.js)
 const cuentaM = require('./cuenta').crear({ db, q, q1, run, hashPass, nuevaSesion, correo, getS, limpio, veAlumno, emailOk, audit });
 const nubeM = require('./nube').crear({ db, getS, setS, DATA, hoy, limpio });
-const LIBRES = new Set(['POST /api/registro', 'POST /api/entrar', 'GET /api/invitacion', 'POST /api/aceptar', 'GET /api/tic/muro-publico', 'GET /api/tic/piz-abrir', 'POST /api/tic/piz-op', 'GET /api/tic/piz-cambios', ...pagosM.LIBRES, ...crecer.LIBRES, ...izipay.LIBRES, ...cuentaM.LIBRES]);
+const LIBRES = new Set(['POST /api/registro', 'POST /api/entrar', 'POST /api/google', 'GET /api/inicio-config', 'GET /api/invitacion', 'POST /api/aceptar', 'GET /api/tic/muro-publico', 'GET /api/tic/piz-abrir', 'POST /api/tic/piz-op', 'GET /api/tic/piz-cambios', ...pagosM.LIBRES, ...crecer.LIBRES, ...izipay.LIBRES, ...cuentaM.LIBRES]);
 // 📅 asistencia por mes para familias y reuniones con asistencia de padres (ver reuniones.js)
 const reunionesM = require('./reuniones').crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar });
 // 📋 «Mi equipo» del director: cómo va cada docente y cada aula (ver director.js)

@@ -1,3 +1,10 @@
+9.114.0 · 🔐 Entrar y registrarse con Google (gratis, opcional)
+- Los docentes ya pueden entrar o crear su cuenta con un clic usando su cuenta de Google, sin recordar contraseña. El botón «Continuar con Google» aparece en las pantallas de Entrar y de Crear cuenta gratis.
+- Es OPCIONAL y GRATIS. Para activarlo: entra como dueño → 📊 Panel → tarjeta «🔐 Entrar con Google» y pega tu ID de cliente de Google (lo creas en console.cloud.google.com → Credenciales → ID de cliente de OAuth, tipo Aplicación web; en «Orígenes autorizados» pon la dirección de ProfeTok). El ID NO es secreto: va en la página. Mientras no lo pegues, el botón no aparece y todo sigue igual.
+- Si alguien entra con Google por primera vez, se le crea su cuenta con prueba gratis (respeta si eligió Docente/Colegio/Instituto). Si ya tenía cuenta con ese correo, simplemente entra.
+- Seguridad: el servidor verifica el token de Google con Google (oauth2.googleapis.com/tokeninfo), comprueba que el correo esté verificado y que la app coincida. Sin librerías externas, sin costo.
+- Archivos: aula/server.js (POST /api/google, GET /api/inicio-config, setter del dueño), aula/public/app.js (v=64: botón de Google en Entrar/Registro + campo en el Panel del dueño).
+
 9.113.1 · 🎓 Al registrarte ya puedes elegir «Soy director(a) de un instituto»
 - En la pantalla de «Crea tu cuenta gratis», el menú «¿Quién eres?» ahora tiene la opción Instituto (antes solo salían Docente y Colegio). Si la eliges, tu centro se crea directamente como INSTITUTO (modo carreras/ciclos/turnos) y quedas como director(a).
 - La etiqueta y el ejemplo del nombre se adaptan: «Nombre de tu instituto» (Ej: Instituto Tecnológico Túpac Amaru).
