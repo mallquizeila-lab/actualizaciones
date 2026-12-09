@@ -201,8 +201,9 @@ API['POST /api/registro'] = async ({ b, ip }) => { // docente nuevo: crea su col
   const email = String(b.email || '').toLowerCase().trim(); if (!emailOk(email)) throw 'Escribe un correo válido'; if (String(b.clave || '').length < 8) throw 'La contraseña debe tener al menos 8 caracteres';
   if (q1('select 1 from usuarios where email=?', email)) throw 'Ese correo ya tiene cuenta. Inicia sesión.';
   const nombre = limpio(b.nombre, 80), colegio = limpio(b.colegio, 100) || ('Aula de ' + nombre); if (nombre.length < 3) throw 'Escribe tu nombre';
-  const cid = run('insert into colegios(nombre, plan, vence) values(?,?,?)', colegio, 'prueba', new Date(Date.now() + PRUEBA_DIAS * DIA).toISOString()).lastInsertRowid;
-  const rol = b.tipo === 'colegio' ? 'director' : 'docente';
+  const esDir = b.tipo === 'colegio' || b.tipo === 'instituto', tipoCentro = b.tipo === 'instituto' ? 'instituto' : 'colegio';
+  const cid = run('insert into colegios(nombre, plan, vence, tipo) values(?,?,?,?)', colegio, 'prueba', new Date(Date.now() + PRUEBA_DIAS * DIA).toISOString(), tipoCentro).lastInsertRowid;
+  const rol = esDir ? 'director' : 'docente';
   const uid = run('insert into usuarios(email, nombre, hash, rol, colegio_id, telefono) values(?,?,?,?,?,?)', email, nombre, hashPass(b.clave), rol, cid, limpio(b.telefono, 20)).lastInsertRowid;
   audit(uid, 'registro', colegio); try { crecer.alRegistrar({ uid, cid, b, email, nombre }); } catch (e) { console.log('[ProfeTok] Crecimiento: ' + e.message); }
   return { token: nuevaSesion(uid) };

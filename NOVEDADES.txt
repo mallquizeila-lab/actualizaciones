@@ -1,3 +1,8 @@
+9.113.1 · 🎓 Al registrarte ya puedes elegir «Soy director(a) de un instituto»
+- En la pantalla de «Crea tu cuenta gratis», el menú «¿Quién eres?» ahora tiene la opción Instituto (antes solo salían Docente y Colegio). Si la eliges, tu centro se crea directamente como INSTITUTO (modo carreras/ciclos/turnos) y quedas como director(a).
+- La etiqueta y el ejemplo del nombre se adaptan: «Nombre de tu instituto» (Ej: Instituto Tecnológico Túpac Amaru).
+- Archivos: aula/server.js (registro guarda colegios.tipo='instituto' y rol director), aula/public/app.js (v=63: opción Instituto + etiqueta dinámica).
+
 9.113.0 · 🎓 Institutos (carreras técnicas) + 🧑‍💼 rol de Secretaria
 - Ahora ProfeTok también es para INSTITUTOS. En «🏛️ Colegio» eliges el tipo de centro: Colegio o Instituto. En modo Instituto las aulas se manejan como GRUPOS de carrera y las etiquetas cambian a Carrera · Ciclo · Turno, con carreras sugeridas (Cosmetología, Barbería, Computación e Informática, Secretariado, Contabilidad, Sistemas de Uñas, Gastronomía, Enfermería y más). Al crear un grupo de instituto NO se agregan cursos del colegio: tú pones los módulos/cursos de la carrera.
 - Nuevo rol SECRETARIA: el director la agrega en «📋 Mi equipo → 🧑‍💼 Agregar secretaria» (hasta 5, sin costo extra). La secretaria puede tomar la ASISTENCIA (incluida la del QR de portería), matricular alumnos, ver fichas y la información del centro, y mandar comunicados. NO pone notas (eso queda para los docentes).
