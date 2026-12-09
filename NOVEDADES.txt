@@ -1,3 +1,10 @@
+9.111.0 · 📊 Exportar notas a Excel con estructura SIAGIE/MINEDU (para superar a la competencia)
+- En cualquier aula → pestaña «📊 Notas» → botón «📊 Exportar SIAGIE». Descarga un Excel (.xlsx) con TODAS las áreas: N°, DNI, Apellidos y Nombres, el nivel de cada área (AD/A/B/C o vigesimal según tu escala) y una columna de «Conclusiones descriptivas» ya redactada para los estudiantes en inicio (C).
+- Puedes elegir el periodo: todo el año o un bimestre (1 a 4).
+- Hecho sin instalar nada (el Excel se arma dentro de ProfeTok) y sin enviar datos a ninguna IA (Ley 29733). Costo S/ 0.
+- IMPORTANTE: respeta la estructura del MINEDU para transcribir/cargar en SIAGIE. Si tu SIAGIE pide una plantilla con un orden EXACTO de columnas, mándamela y lo dejo calcado para carga directa.
+- Archivos: aula/xlsx.js (nuevo, generador de Excel sin dependencias), aula/reportes.js (nuevo), aula/server.js (ruta /api/reporte-siagie), aula/public/app.js (v=60, botón en Notas).
+
 9.110.0 · 🚦 Alertas tempranas ahora predicen (ven la tendencia) y te avisan solas
 - Antes la alerta era una «foto de hoy». Ahora también mira cómo viene el alumno: 📉 si las notas vienen bajando (compara sus últimas notas con las anteriores), 📉 si la asistencia cae en las últimas 2 semanas, y 🚩 si lleva varias faltas seguidas (posible abandono). Esas señales suman al riesgo y aparecen en Alertas y en la ficha del alumno, sin que hagas nada.
 - Aviso proactivo: un chequeo diario te manda una notificación 🔔 cuando un alumno ENTRA en riesgo alto (o empeora bastante), con el motivo y un enlace directo a Alertas, para que converses a tiempo. No repite: máximo un recordatorio por semana si sigue empeorando.

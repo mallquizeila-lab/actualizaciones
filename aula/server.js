@@ -411,6 +411,9 @@ for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, getS, setS, E });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 
+// 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
+const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
+
 // solo lectura cuando la membresía venció (los datos nunca se borran)
 const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
 
@@ -436,6 +439,9 @@ const server = http.createServer(async (req, res) => {
     if (m) { const t = getS('qr_' + m[1], ''), f = path.join(DATA, `qr-${m[1]}.img`); if (!usuarioDe(req) && !q1('select 1 from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now())) return send(res, 401, { error: 'Inicia sesión' }); if (!t || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': t, 'cache-control': 'private, max-age=300', ...SEG }); return res.end(fs.readFileSync(f)); }
     if (url.pathname === '/api/nube-descargar') { const s4 = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (s4 && q1('select * from usuarios where id=?', s4.usuario_id)), d = nubeM.descarga(yo);
       if (!d) { res.writeHead(403); return res.end(); } if (d.error) return send(res, 400, { error: d.error }); res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': `attachment; filename="${d.nombre}"`, ...SEG }); return res.end(d.datos); }
+    if (url.pathname === '/api/reporte-siagie') { const sR = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (sR && q1('select * from usuarios where id=? and activo=1', sR.usuario_id));
+      if (!yo || !esStaff(yo)) return send(res, 403, { error: 'Sin permiso' }); const au = aulaDe(yo, +url.searchParams.get('aula')); if (!au) return send(res, 403, { error: 'Sin permiso' });
+      const { buf, nombre } = reportesM.siagie(au.id, url.searchParams.get('bim')); res.writeHead(200, { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'content-disposition': `attachment; filename="${nombre}"`, 'cache-control': 'no-store', ...SEG }); return res.end(buf); }
     m = /^\/api\/examen-foto\/(\d+)\/(\d)$/.exec(url.pathname);
     if (m) { const s3 = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (s3 && q1('select * from usuarios where id=?', s3.usuario_id)); const f = yo && correccionM.fotoRuta(yo, m[1], m[2]);
       if (!f || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'image/jpeg', 'cache-control': 'private, max-age=600', ...SEG }); return fs.createReadStream(f).pipe(res); }
