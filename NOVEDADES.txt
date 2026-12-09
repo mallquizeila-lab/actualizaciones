@@ -1,3 +1,12 @@
+9.119.0 · 🧠 Práctica adaptativa (el ejercicio se ajusta a cada alumno)
+- Nueva pestaña «🧠 Práctica» en el aula/grupo: el docente crea ejercicios de opción múltiple por tema y dificultad (1–5). Sirve para institutos (módulos) y colegios.
+- El alumno practica desde su ficha (botón «🧠 Practicar»): resuelve un ejercicio a la vez y el motor elige el siguiente según cómo le va. Cada tema tiene un «dominio» 0–100 que SUBE con los aciertos y BAJA con los errores. El motor da ejercicios que reten sin frustrar y refuerza el tema más flojo.
+- Explicable (no es una caja negra): el alumno y el docente ven POR QUÉ se eligió cada ejercicio. Importa para la confianza y para la Ley 29733 (decisiones automatizadas explicables).
+- En la ficha, docente y familia ven el avance por tema con barras de color. La secretaría NO edita contenido pedagógico.
+- Por reglas, no «IA»: funciona desde el primer alumno, corre en el VPS y cuesta S/ 0. (ML real solo se evaluaría con miles de alumnos; las reglas bastan y se entienden.)
+- Con esto queda COMPLETO el plano 05 (motor adaptativo + certificados). Sin biometría (Ley 29733).
+- Archivos: aula/adaptativo.js (nuevo módulo: banco de ítems, dominio tipo Elo, selección explicable), aula/server.js (lo conecta), aula/public/app.js (v=69: pestaña de ejercicios, pantalla de práctica y avance en la ficha).
+
 9.118.0 · 🎓 Certificados verificables con firma digital (QR)
 - En la ficha de cada alumno hay una tarjeta «🎓 Certificados verificables». El staff (docente/dirección/secretaría) toca «➕ Emitir certificado», escribe el curso o reconocimiento, las horas y un detalle, y queda emitido y FIRMADO al instante.
 - Cada certificado se abre como un diploma listo para imprimir o guardar en PDF (con Libretín, el nombre del centro, el alumno, el curso, las horas y un QR). La familia y el alumno también lo ven y lo descargan.

@@ -499,6 +499,10 @@ for (const [k, f] of Object.entries(vozM.API)) API[k] = f;
 const certM = require('./certificados').crear({ db, q, q1, run, limpio, veAlumno, aulaDe, esStaff, audit, baseUrl: () => getS('urlPublica', '') });
 for (const [k, f] of Object.entries(certM.API)) API[k] = f;
 
+// 🧠 Motor de práctica adaptativa por reglas (ver adaptativo.js) — plano 05
+const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles });
+for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
+
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 

@@ -303,14 +303,14 @@ ${YO.usuario.rol === 'director' ? `<label>Docente a cargo</label><select name="d
   }
 
   async function aula(id, tab) {
-    const sec = YO.usuario.rol === 'secretaria', ocultar = sec ? ['dictar', 'corregir', 'notas'] : [];
-    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
+    const sec = YO.usuario.rol === 'secretaria', ocultar = sec ? ['dictar', 'corregir', 'notas', 'practica'] : [];
+    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
     if (ocultar.includes(tab)) tab = 'alumnos';
     app.innerHTML = marco(menuStaff(), `#/aula/${id}/alumnos`); const M = $('#main');
     let D; try { D = await api('aula?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">${esc(D.aula.nombre)}</h2><small class="muted">${esc([D.aula.nivel, D.aula.grado, D.aula.seccion].filter(Boolean).join(' · '))} · ${D.alumnos.length} alumnos</small></div>${D.aula.meet ? `<a class="btn verde sm" href="${esc(D.aula.meet)}" target="_blank" rel="noopener">🎥 Abrir clase en Meet</a>` : ''}</div>
 <div class="fila" style="margin:12px 0;overflow-x:auto;flex-wrap:nowrap">${TABS.map(([k, t]) => `<a class="btn ${k === tab ? '' : 'sec'} sm" href="#/aula/${id}/${k}">${t}</a>`).join('')}</div><div id="tab"></div>`;
-    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
+    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
   }
   // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura
   const PROV_R = { youtube: ['▶️', 'YouTube'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
@@ -352,6 +352,75 @@ ${R.recursos.length ? `<div class="grid g2" style="margin-top:12px">${R.recursos
       };
     }
     pintar();
+  }
+  // 🧠 Práctica adaptativa (plano 05): banco de ejercicios por tema + dificultad; el alumno practica y el motor
+  // sube/baja la dificultad según su dominio. Explicable (se ve POR QUÉ se eligió cada ejercicio). Sin IA, gratis.
+  async function tPractica(T, D) {
+    if (!D.cursos?.length) { T.innerHTML = `<div class="card vacio">Primero agrega ${esInst() ? 'módulos/áreas' : 'cursos'} en ⚙️ ${esInst() ? 'Grupo' : 'Aula'}.</div>`; return; }
+    let cur = D.cursos[0].id;
+    async function pintar() {
+      let R; try { R = await api('items?curso=' + cur); } catch (e) { T.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!T.isConnected) return;
+      const porTema = {}; R.items.forEach(i => (porTema[i.tema] = porTema[i.tema] || []).push(i));
+      T.innerHTML = `<div class="card"><div class="fila" style="gap:8px;flex-wrap:wrap"><select id="pCur" style="width:auto">${D.cursos.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select><button class="btn sm" id="pAdd">➕ Nuevo ejercicio</button><span style="flex:1"></span>${D.alumnos.length ? `<select id="pAl" style="width:auto"><option value="">— practicar con un alumno —</option>${D.alumnos.map(a => `<option value="${a.id}">${esc(nomCorto(a))}</option>`).join('')}</select>` : ''}</div>
+<p class="small muted" style="margin:8px 0 0">Crea ejercicios de opción múltiple por tema y dificultad (1–5). El alumno practica desde su ficha (botón 🧠) y el motor le da ejercicios que lo reten sin frustrarlo. Tú ves su avance por tema.</p></div>
+${R.items.length ? Object.entries(porTema).map(([tema, its]) => `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">📌 ${esc(tema)} <small class="muted">· ${its.length} ejercicio(s)</small></h3><div class="lista">${its.sort((a, b) => a.dificultad - b.dificultad).map(i => `<div style="flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:220px"><b>${esc(i.enunciado)}</b> <span class="chip">dif ${i.dificultad}/5</span><div class="small muted" style="margin-top:3px">${i.opciones.map((o, k) => `${k === i.correcta ? '✅' : '○'} ${esc(o)}`).join(' &nbsp; ')}</div></div><div class="fila" style="gap:6px"><button class="btn sec sm" data-ied="${i.id}">✏️</button><button class="btn sec sm" data-idl="${i.id}">🗑</button></div></div>`).join('')}</div></div>`).join('') : '<div class="card vacio" style="margin-top:12px">Aún no hay ejercicios. Toca «➕ Nuevo ejercicio».</div>'}`;
+      $('#pCur').onchange = e => { cur = +e.target.value; pintar(); };
+      $('#pAdd').onclick = () => formItem(cur, R.temas, pintar);
+      const pal = $('#pAl'); if (pal) pal.onchange = e => { const aid = +e.target.value; if (aid) { const a = D.alumnos.find(x => x.id === aid); practicar(aid, cur, nomCorto(a), () => {}); e.target.value = ''; } };
+      T.onclick = async e => {
+        const ed = e.target.closest('[data-ied]'); if (ed) return formItem(cur, R.temas, pintar, R.items.find(x => x.id === +ed.dataset.ied));
+        const dl = e.target.closest('[data-idl]'); if (dl && confirm('¿Borrar este ejercicio?')) { await api('item', { curso_id: cur, borrar: +dl.dataset.idl }); toast('🗑 Borrado'); pintar(); }
+      };
+    }
+    pintar();
+  }
+  function formItem(cursoId, temas, recargar, it) {
+    const ops = (it?.opciones && it.opciones.length ? it.opciones : ['', '']).concat(['', '', '', '']).slice(0, 6);
+    const d = modal(`<h2>${it ? '✏️ Editar' : '➕ Nuevo'} ejercicio</h2><form>
+<div class="grid g2"><div><label>Tema</label><input name="tema" list="temasDL" value="${esc(it?.tema || '')}" placeholder="Variables, Fracciones…" required maxlength="60"><datalist id="temasDL">${(temas || []).map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
+<div><label>Dificultad</label><select name="dificultad">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${((it?.dificultad) || 3) === n ? 'selected' : ''}>${n} ${['muy fácil', 'fácil', 'media', 'difícil', 'muy difícil'][n - 1]}</option>`).join('')}</select></div></div>
+<label>Pregunta</label><textarea name="enunciado" rows="2" required maxlength="500" placeholder="¿Cuánto es 2 + 3 × 4?">${esc(it?.enunciado || '')}</textarea>
+<label>Opciones (marca la correcta)</label>
+<div id="opsBox">${ops.map((o, k) => `<label class="fila" style="gap:8px;margin:4px 0"><input type="radio" name="correcta" value="${k}" ${((it?.correcta) || 0) === k ? 'checked' : ''} style="width:auto"><input name="op${k}" value="${esc(o)}" placeholder="Opción ${k + 1}${k > 1 ? ' (opcional)' : ''}" maxlength="200" style="flex:1"></label>`).join('')}</div>
+<div class="fila" style="margin-top:12px"><button class="btn">💾 Guardar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>
+<p class="small muted">Mínimo 2 opciones. El motor usa estos ejercicios para retar a cada alumno según su nivel.</p>`);
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target;
+      const opciones = []; let correcta = 0; const marc = +f.correcta.value || 0;
+      for (let k = 0; k < 6; k++) { const v = (f['op' + k]?.value || '').trim(); if (v) { opciones.push(v); if (k === marc) correcta = opciones.length - 1; } }
+      if (opciones.length < 2) { toast('Pon al menos 2 opciones'); return; }
+      await conBoton(f.querySelector('button'), async () => { await api('item', { id: it?.id, curso_id: cursoId, tema: f.tema.value, dificultad: +f.dificultad.value, enunciado: f.enunciado.value, opciones, correcta }); d.remove(); toast('✅ Guardado'); recargar && recargar(); }); };
+  }
+  // 🧠 Pantalla de práctica adaptativa: un ejercicio a la vez, el motor elige el siguiente y explica por qué
+  async function practicar(alumnoId, cursoId, nombre, onClose) {
+    const d = modal('<div class="vacio">Cargando…</div>'); let racha = 0, hechos = 0;
+    const cargar = async () => {
+      let R; try { R = await api(`practica?alumno=${alumnoId}&curso=${cursoId}`); } catch (e) { d.innerHTML = `<div class="vacio">${esc(e.message)}</div><button class="btn sec" data-cerrar>Cerrar</button>`; return; }
+      render(R.siguiente, R.dominio);
+    };
+    const barras = dom => `<div class="small" style="margin-bottom:10px">${dom.map(t => `<div class="fila" style="gap:8px;align-items:center;margin:2px 0"><span style="width:92px;flex:none" class="muted">${esc(t.tema)}</span><i style="flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><u style="display:block;height:100%;width:${t.valor}%;background:${t.valor >= 70 ? '#16a34a' : t.valor >= 40 ? '#f59e0b' : '#ef4444'}"></u></i><b style="width:34px;text-align:right">${t.valor}</b></div>`).join('')}</div>`;
+    const render = (sig, dom) => {
+      if (!sig) { d.innerHTML = `<h2>🧠 Práctica${nombre ? ' · ' + esc(nombre) : ''}</h2>${barras(dom)}<div class="card vacio">No hay ejercicios en este curso todavía.</div><button class="btn sec" data-cerrar>Cerrar</button>`; return; }
+      d.innerHTML = `<div class="fila entre"><h2 style="margin:0">🧠 Práctica${nombre ? ' · ' + esc(nombre) : ''}</h2><button class="btn sec sm" type="button" data-cerrar>Terminar</button></div>
+${barras(dom)}
+<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila entre"><span class="chip">${esc(sig.tema)} · dif ${sig.item.dificultad}/5</span><span class="small muted">${hechos} resueltos${racha > 1 ? ' · racha ' + racha + ' 🔥' : ''}</span></div>
+<h3 style="margin:10px 0">${esc(sig.item.enunciado)}</h3>
+<div id="ops" class="fila" style="flex-direction:column;gap:8px">${sig.item.opciones.map((o, k) => `<button class="btn sec" data-op="${k}" style="text-align:left;width:100%">${esc(o)}</button>`).join('')}</div>
+<details class="small muted" style="margin-top:10px"><summary>¿Por qué este ejercicio?</summary>${esc(sig.porque)}</details></div>`;
+      const box = d.querySelector('#ops');
+      box.onclick = async e => { const b = e.target.closest('[data-op]'); if (!b) return;
+        box.querySelectorAll('button').forEach(x => x.disabled = true); b.style.borderColor = '#0284c7';
+        let r; try { r = await api('practica-responder', { alumno_id: alumnoId, item_id: sig.item.id, opcion: +b.dataset.op }); } catch (er) { toast(er.message); return; }
+        hechos++; racha = r.correcto ? racha + 1 : 0;
+        box.querySelectorAll('button').forEach((x, k) => { if (k === r.correcta) x.classList.add('verde'); else if (k === +b.dataset.op && !r.correcto) x.style.background = '#fee2e2'; });
+        const delta = r.dominioDespues - r.dominioAntes, flecha = delta >= 0 ? '▲' : '▼';
+        const pie = document.createElement('div'); pie.style.marginTop = '12px'; pie.innerHTML = `<div class="card" style="box-shadow:none;background:${r.correcto ? '#dcfce7' : '#fee2e2'}"><b>${r.correcto ? '✅ ¡Correcto!' : '❌ Casi. Mira la respuesta marcada.'}</b><div class="small">Dominio de "${esc(r.tema)}": ${r.dominioAntes} ${flecha} <b>${r.dominioDespues}</b></div></div><button class="btn" id="sig" style="width:100%;margin-top:10px">Siguiente ▶</button>`;
+        d.querySelector('.card').appendChild(pie);
+        d.querySelector('#sig').onclick = () => { if (r.siguiente) { // refrescar barras con el dominio nuevo
+            const dom2 = (sig.__dom || dom).map(t => t.tema === r.tema ? { ...t, valor: r.dominioDespues, intentos: (t.intentos || 0) + 1 } : t); r.siguiente.__dom = dom2; render(r.siguiente, dom2); } else cargar(); };
+      };
+    };
+    d.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) { d.remove(); onClose && onClose(); } });
+    cargar();
   }
   // 🎙️ Dictar a Libretín: hablas, Libretín ordena (asistencia, notas, bitácora y tareas), revisas y guardas
   function tDictar(T, D) {
@@ -741,13 +810,13 @@ ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-g
 <div class="fila entre" style="align-items:flex-end"><div><h3 style="margin:0">${L.nivelEmoji} Nivel ${L.nivel}: ${esc(L.nivelNombre)}</h3><small class="muted">${L.xp} puntos de esfuerzo${L.siguiente ? ` · faltan ${L.siguiente.faltan} para ${L.siguiente.emoji} ${esc(L.siguiente.nombre)}` : ' · ¡nivel máximo! 🎉'}</small></div><div style="font-weight:800;color:#b45309;white-space:nowrap">${L.ganadas}/${L.insignias.length} 🏅</div></div>
 <div style="height:10px;background:#e2e8f0;border-radius:999px;margin:10px 0;overflow:hidden"><div style="height:100%;width:${L.progreso}%;background:#f59e0b;border-radius:999px"></div></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${L.insignias.map(b => `<div title="${esc(b.desc)}" style="opacity:${b.logrado ? 1 : .4};filter:${b.logrado ? 'none' : 'grayscale(1)'};text-align:center;width:74px"><div style="font-size:26px">${b.emoji}</div><div class="small" style="font-weight:700;line-height:1.1">${esc(b.nombre)}</div><div class="small muted" style="font-size:10px;line-height:1.1">${b.logrado ? '¡logrado!' : esc(b.desc)}</div></div>`).join('')}</div></div>`)(F.logros) : ''}
-<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div id="fCert"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
+<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div id="fPract"></div><div id="fCert"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
 <div class="card"><h3>✅ Asistencia</h3><div id="fFaltas"></div>${F.asistencia.length ? `<div id="fAsisRng" class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[[7, '7 días'], [30, '30 días'], [90, '3 meses']].map(([d, n], i) => `<button data-d="${d}" style="border:1px solid #cbd5e1;background:${i === 1 ? '#0284c7' : '#fff'};color:${i === 1 ? '#fff' : '#334155'};border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;cursor:pointer">${n}</button>`).join('')}</div><div id="fAsisMet"></div>` : '<p class="muted">Aún no hay registros.</p>'}</div>
 <div class="card"><h3>📝 Tareas</h3><div class="lista">${F.tareas.slice(0, 12).map(t => `<div><span>${t.estado === 'entregada' ? '✅' : t.entrega < hoy() ? '⏰' : '📌'}</span><div style="flex:1"><b>${esc(t.titulo)}</b><br><small class="muted">${esc(t.curso || 'General')} · ${fmtF(t.entrega)}</small>${t.descripcion ? `<div class="small">${esc(t.descripcion)}</div>` : ''}</div></div>`).join('') || '<p class="muted">Sin tareas.</p>'}</div></div>
 <div class="card"><h3>📒 Bitácora</h3><div class="lista">${F.incidencias.slice(0, 15).map(i => `<div><span>${{ conducta: '⚠️', 'académica': '📚', salud: '🩺', logro: '🌟' }[i.tipo] || '📌'}</span><div><small class="muted">${fmtF(i.fecha)} · ${esc(i.tipo)}</small><div>${esc(i.descripcion)}</div></div></div>`).join('') || '<p class="muted">Sin registros.</p>'}</div></div>
 <div class="card"><h3>📣 Comunicados</h3><div class="lista">${F.comunicados.slice(0, 8).map(c => `<div data-com="${c.id}" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(c.titulo)}</b><br><small class="muted">${fmtF(c.creado.slice(0, 10))}</small><div class="small">${esc(c.texto)}</div></div></div>`).join('') || '<p class="muted">Sin comunicados.</p>'}</div></div>
 ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div class="lista">${(F.familia || []).map(f => `<div><div><b>${esc(f.nombre)}</b> <span class="chip">${esc(f.parentesco)}</span><br><small class="muted">${esc(f.email)} ${esc(f.telefono || '')}</small></div></div>`).join('') || '<p class="muted">Nadie aún. Usa el botón 👨‍👩‍👧 en la lista de alumnos para invitar.</p>'}</div>${F.alumno.notas_salud ? `<p class="small">🩺 ${esc(F.alumno.notas_salud)}</p>` : ''}<p class="small muted">${F.alumno.consentimiento ? '✅ La familia autorizó el uso de datos (Ley 29733).' : '⚠️ Falta la autorización de la familia (se da al crear su cuenta).'}</p></div>` : ''}</div>`;
-    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); certsAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); avanceAlumno(F); certsAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
   }
   // 🎤 Notas de voz: la familia las escucha; el docente las graba y envía
   async function notasVozAlumno(F) {
@@ -793,6 +862,15 @@ ${R.notas.length ? `<div class="lista" style="margin-top:8px">${R.notas.map(n =>
     let R; try { R = await api('recursos?aula=' + F.aula.id); } catch (e) { return; } if (!R.recursos.length || !Z.isConnected) return;
     Z.innerHTML = `<div class="card" style="margin-top:12px"><h3>🎮 Recursos interactivos</h3><div class="grid g2">${R.recursos.map(r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; return `<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila" style="align-items:flex-start"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span></div>${r.descripcion ? `<p class="small muted" style="margin:4px 0 0">${esc(r.descripcion)}</p>` : ''}</div></div><button class="btn sm" data-ra="${r.id}" style="width:100%;margin-top:6px">▶ Abrir</button></div>`; }).join('')}</div></div>`;
     Z.onclick = e => { const b = e.target.closest('[data-ra]'); if (b) abrirRecurso(R.recursos.find(x => x.id === +b.dataset.ra)); };
+  }
+  // 🧠 Avance de práctica adaptativa en la ficha: dominio por tema + botón para practicar
+  async function avanceAlumno(F) {
+    const Z = $('#fPract'); if (!Z || !F.alumno?.id) return;
+    let R; try { R = await api('avance?alumno=' + F.alumno.id); } catch (e) { return; } if (!R.cursos.length || !Z.isConnected) return;
+    const barra = t => `<div class="fila" style="gap:8px;align-items:center;margin:3px 0"><span style="width:110px;flex:none" class="muted small">${esc(t.tema)}</span><i style="flex:1;height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden"><u style="display:block;height:100%;width:${t.valor}%;background:${t.valor >= 70 ? '#16a34a' : t.valor >= 40 ? '#f59e0b' : '#ef4444'}"></u></i><b class="small" style="width:52px;text-align:right">${t.valor}/100</b></div>`;
+    Z.innerHTML = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 4px">🧠 Práctica adaptativa</h3>${R.cursos.map(c => `<div style="margin-top:8px"><div class="fila entre"><b>${esc(c.nombre)}</b>${R.practicar ? `<button class="btn sm" data-prac="${c.id}">🧠 Practicar</button>` : ''}</div>${c.dominio.map(barra).join('')}</div>`).join('')}
+<p class="small muted" style="margin:10px 0 0">El dominio de cada tema (0–100) sube con los aciertos y baja con los errores. El motor elige ejercicios que reten sin frustrar. 🔒 Cálculo local, sin IA.</p></div>`;
+    Z.onclick = e => { const b = e.target.closest('[data-prac]'); if (b) { const c = R.cursos.find(x => x.id === +b.dataset.prac); practicar(F.alumno.id, c.id, F.alumno.nombres, () => avanceAlumno(F)); } };
   }
   // 🎓 Certificados verificables (firma Ed25519): el staff los emite; la familia/alumno los ve, descarga e imprime
   async function certsAlumno(F) {
