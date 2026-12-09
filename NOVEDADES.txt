@@ -1,3 +1,10 @@
+9.116.0 · 🗂️ Expediente integral del alumno + seguimiento socioemocional
+- Nuevo botón «🗂️ Expediente» en la ficha de cada alumno (lo ven docente y dirección, NO la secretaria). Reúne en una sola vista el semáforo de riesgo, una LÍNEA DE TIEMPO con notas, faltas, bitácora y seguimiento, y un espacio de SEGUIMIENTO SOCIOEMOCIONAL.
+- El docente/tutor registra observaciones por categoría (💗 emocional, 🏠 familiar, ⚠️ conducta, 🩺 salud, 🤝 apoyo, 🌟 logro) y un plan de apoyo.
+- Privacidad (Ley 29733): ese seguimiento se guarda CIFRADO (AES-256-GCM) en el servidor; si alguien copiara la base de datos, no podría leerlo. No se comparte con las familias ni con ninguna IA. Cada lectura y cambio queda en la auditoría del dueño.
+- Opcional para el dueño: puede fijar una clave de cifrado propia con la variable AULA_EXP_KEY en el VPS (así ni con el archivo .db se puede descifrar). Si no la pone, funciona igual con una clave interna.
+- Archivos: aula/expediente.js (nuevo módulo cifrado), aula/server.js (lo conecta), aula/public/app.js (v=66: pantalla Expediente + botón en la ficha).
+
 9.115.0 · 🎮 Recursos interactivos (Genially, Wordwall, YouTube y más)
 - Nueva pestaña «🎮 Recursos» dentro de cada aula/grupo. El docente pega el enlace de una actividad que ya creó (Genially, Wordwall, LearningApps, Liveworksheets, Educaplay o un video de YouTube) y queda lista para sus alumnos.
 - Los alumnos y las familias las abren DENTRO de ProfeTok (en la ficha del alumno), en un visor seguro; si el sitio no permite incrustarse, se abre en una pestaña nueva.

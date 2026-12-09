@@ -179,6 +179,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (rol === 'padre' || rol === 'alumno') { if (p[0] === 'novedades') return novedades(); if (p[0] === 'asistencia') return asistenciaFam(+p[1] || 0, p[2]); if (p[0] === 'alumno' && p[1]) return ficha(+p[1]); if (p[0] === 'libreta' && p[1]) return libreta(+p[1]); return casa(); }
     if (p[0] === 'aula' && p[1]) return aula(+p[1], p[2] || 'alumnos');
     if (p[0] === 'alumno' && p[1]) return ficha(+p[1]);
+    if (p[0] === 'expediente' && p[1]) return expedienteV(+p[1]);
     if (p[0] === 'libreta' && p[1]) return libreta(+p[1]);
     if (p[0] === 'asistente') return asistenteV();
     if (p[0] === 'tic') { app.innerHTML = marco(menuStaff(), '#/tic'); if (window.TIC) window.TIC.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando herramientas…</div>'; return; }
@@ -733,7 +734,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     const pend = F.tareas.filter(t => t.estado !== 'entregada' && t.entrega >= hoy()).length, wa = (F.colegio.whatsapp || '').replace(/\D/g, '');
     M.innerHTML = `${staff ? `<a class="btn sec sm noprint" href="#/aula/${F.aula.id}/alumnos">← ${esc(F.aula.nombre)}</a>` : ''}
 <div class="card" style="margin:10px 0"><div class="fila">${foto({ ...F.alumno }, true)}<div style="flex:1;min-width:0"><h2 style="margin:0">${esc(F.alumno.nombres + ' ' + (F.alumno.apellidos || ''))}</h2><div class="muted">${esc(F.aula.nombre)} · Docente: ${esc(F.docente || '')}</div><span class="chip ${r.nivel}" style="margin-top:6px">${RIESGO[r.nivel]}</span></div></div>
-<div class="fila noprint" style="margin-top:12px">${F.aula.meet ? `<a class="btn verde" href="${esc(F.aula.meet)}" target="_blank" rel="noopener">🎥 Entrar a clase (Meet)</a>` : ''}${wa ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, escribo por ' + F.alumno.nombres + ' (' + F.aula.nombre + ')')}">💬 Escribir al colegio</a>` : ''}<a class="btn sec" href="#/libreta/${id}">🖨️ Libreta</a></div>${F.aula.horario ? `<p class="small muted" style="margin:8px 0 0">🕘 ${esc(F.aula.horario)}</p>` : ''}</div>
+<div class="fila noprint" style="margin-top:12px">${F.aula.meet ? `<a class="btn verde" href="${esc(F.aula.meet)}" target="_blank" rel="noopener">🎥 Entrar a clase (Meet)</a>` : ''}${wa ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, escribo por ' + F.alumno.nombres + ' (' + F.aula.nombre + ')')}">💬 Escribir al colegio</a>` : ''}<a class="btn sec" href="#/libreta/${id}">🖨️ Libreta</a>${['docente', 'director', 'dueno'].includes(YO.usuario.rol) ? `<a class="btn sec" href="#/expediente/${id}">🗂️ Expediente</a>` : ''}</div>${F.aula.horario ? `<p class="small muted" style="margin:8px 0 0">🕘 ${esc(F.aula.horario)}</p>` : ''}</div>
 <div class="grid g4"><div class="card kpi"><b style="color:${colorNota(prom)}">${prom == null ? '–' : vig ? (prom * 5).toFixed(1) : prom >= 3.5 ? 'AD' : prom >= 2.5 ? 'A' : prom >= 1.75 ? 'B' : 'C'}</b><span>Promedio general</span></div><div class="card kpi"><b>${r.asistencia == null ? '–' : r.asistencia + '%'}</b><span>Asistencia (30 días)</span></div><div class="card kpi"><b>${pend}</b><span>Tareas por entregar</span></div><div class="card kpi"><b>${F.incidencias.filter(i => i.tipo === 'logro').length} 🌟</b><span>Logros</span></div></div>
 ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-top:12px"><b>🚦 ${r.nivel === 'alto' ? 'Necesita apoyo' : 'Para tener en cuenta'}:</b> ${esc(r.motivos.join(' · '))}</div>` : ''}
 ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-gradient(135deg,#fef9c3,#e0f2fe);border:none">
@@ -754,6 +755,36 @@ ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div c
     let R; try { R = await api('recursos?aula=' + F.aula.id); } catch (e) { return; } if (!R.recursos.length || !Z.isConnected) return;
     Z.innerHTML = `<div class="card" style="margin-top:12px"><h3>🎮 Recursos interactivos</h3><div class="grid g2">${R.recursos.map(r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; return `<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila" style="align-items:flex-start"><span style="font-size:24px">${ic}</span><div style="flex:1;min-width:0"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span></div>${r.descripcion ? `<p class="small muted" style="margin:4px 0 0">${esc(r.descripcion)}</p>` : ''}</div></div><button class="btn sm" data-ra="${r.id}" style="width:100%;margin-top:6px">▶ Abrir</button></div>`; }).join('')}</div></div>`;
     Z.onclick = e => { const b = e.target.closest('[data-ra]'); if (b) abrirRecurso(R.recursos.find(x => x.id === +b.dataset.ra)); };
+  }
+  // 🗂️ Expediente integral: resumen de riesgo, seguimiento socioemocional (cifrado) y línea de tiempo
+  const CATI_EXP = { emocional: ['💗', 'Emocional'], familiar: ['🏠', 'Familiar'], conducta: ['⚠️', 'Conducta'], salud: ['🩺', 'Salud'], apoyo: ['🤝', 'Apoyo'], logro: ['🌟', 'Logro'] };
+  async function expedienteV(id) {
+    app.innerHTML = marco(menuStaff(), ''); const M = $('#main');
+    async function pintar() {
+      let X; try { X = await api('expediente?alumno=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
+      const r = X.riesgo;
+      M.innerHTML = `<a class="btn sec sm noprint" href="#/alumno/${id}">← Ficha de ${esc(X.alumno.nombres)}</a>
+<div class="card" style="margin:10px 0"><div class="fila entre" style="align-items:flex-start"><div><h2 style="margin:0">🗂️ Expediente de ${esc(X.alumno.nombres + ' ' + (X.alumno.apellidos || ''))}</h2><span class="chip ${r.nivel}" style="margin-top:6px">${RIESGO[r.nivel]}</span></div><button class="btn sm" id="segAdd">➕ Nota de seguimiento</button></div>
+<p class="small muted" style="margin:10px 0 0">🔒 El seguimiento socioemocional se guarda <b>cifrado</b> y solo lo ven docente y dirección. No se comparte con las familias ni con ninguna IA (Ley 29733).</p></div>
+${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:12px"><b>🚦 ${r.nivel === 'alto' ? 'Necesita apoyo' : 'Para tener en cuenta'}:</b> ${esc(r.motivos.join(' · '))}</div>` : ''}
+<div class="grid g2">
+<div class="card"><h3 style="margin-top:0">💗 Seguimiento socioemocional</h3>${X.seguimiento.length ? `<div class="lista">${X.seguimiento.map(s => { const [ic, nom] = CATI_EXP[s.categoria] || ['📝', s.categoria]; return `<div style="align-items:flex-start;flex-wrap:wrap"><span>${ic}</span><div style="flex:1;min-width:160px"><small class="muted">${fmtF(s.fecha)} · ${esc(nom)}${s.autor ? ' · ' + esc(s.autor) : ''}</small><div>${esc(s.nota)}</div>${s.plan ? `<div class="small" style="margin-top:2px"><b>📌 Plan:</b> ${esc(s.plan)}</div>` : ''}</div><button class="btn sec sm" data-edit="${s.id}">✏️</button><button class="btn sec sm" data-del="${s.id}">🗑</button></div>`; }).join('')}</div>` : '<p class="muted">Aún no hay notas. Usa «➕ Nota de seguimiento» para registrar observaciones socioemocionales, acuerdos con la familia o planes de apoyo.</p>'}</div>
+<div class="card"><h3 style="margin-top:0">🕒 Línea de tiempo</h3><div class="lista">${X.timeline.map(t => `<div style="align-items:flex-start"><span>${t.icono}</span><div style="flex:1"><small class="muted">${fmtF(t.fecha)}</small><div class="small">${esc(t.texto)}</div></div></div>`).join('') || '<p class="muted">Sin actividad aún.</p>'}</div></div>
+</div>`;
+      $('#segAdd').onclick = () => formSeg();
+      M.onclick = e => { const ed = e.target.closest('[data-edit]'); if (ed) { formSeg(X.seguimiento.find(s => s.id === +ed.dataset.edit)); return; } const dl = e.target.closest('[data-del]'); if (dl && confirm('¿Borrar esta nota de seguimiento?')) api('seguimiento-borrar', { id: +dl.dataset.del }).then(() => { toast('🗑 Borrado'); pintar(); }).catch(er => toast('⚠️ ' + er.message)); };
+      function formSeg(s) {
+        const d = modal(`<h2>${s ? '✏️ Editar' : '➕ Nueva'} nota de seguimiento</h2><form>
+<label>Categoría</label><select name="categoria">${X.categorias.map(c => { const [ic, nom] = CATI_EXP[c] || ['', c]; return `<option value="${c}" ${s && s.categoria === c ? 'selected' : ''}>${ic} ${nom}</option>`; }).join('')}</select>
+<label>Fecha</label><input type="date" name="fecha" value="${s ? esc(s.fecha) : hoy()}">
+<label>Observación</label><textarea name="nota" rows="3" placeholder="Qué observaste (hechos, no diagnósticos)…">${s ? esc(s.nota) : ''}</textarea>
+<label>Plan de apoyo (opcional)</label><textarea name="plan" rows="2" placeholder="Acción acordada, derivación, seguimiento…">${s ? esc(s.plan) : ''}</textarea>
+<div class="fila" style="margin-top:12px"><button class="btn">Guardar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>
+<p class="small muted">🔒 Se guarda cifrado. Registra hechos y acuerdos; evita datos médicos detallados.</p>`);
+        d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { const f = form(e.target); await api('seguimiento', { alumno_id: id, id: s ? s.id : undefined, categoria: f.categoria, fecha: f.fecha, nota: f.nota, plan: f.plan }); d.remove(); toast('✅ Guardado'); pintar(); }); };
+      }
+    }
+    pintar();
   }
   // 📊 Métricas de asistencia por rango (7 / 30 / 90 días), calculadas desde los registros del alumno
   function pintarAsistencia(arr) {

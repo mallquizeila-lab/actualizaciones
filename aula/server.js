@@ -487,6 +487,10 @@ for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
 for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
 
+// 🗂️ Expediente integral + seguimiento socioemocional cifrado (ver expediente.js) — Ley 29733
+const expedienteM = require('./expediente').crear({ db, q, q1, run, limpio, veAlumno, audit, getS, E, riesgo });
+for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;
+
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 
