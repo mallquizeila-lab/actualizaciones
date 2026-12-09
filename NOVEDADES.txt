@@ -1,3 +1,9 @@
+9.113.0 · 🎓 Institutos (carreras técnicas) + 🧑‍💼 rol de Secretaria
+- Ahora ProfeTok también es para INSTITUTOS. En «🏛️ Colegio» eliges el tipo de centro: Colegio o Instituto. En modo Instituto las aulas se manejan como GRUPOS de carrera y las etiquetas cambian a Carrera · Ciclo · Turno, con carreras sugeridas (Cosmetología, Barbería, Computación e Informática, Secretariado, Contabilidad, Sistemas de Uñas, Gastronomía, Enfermería y más). Al crear un grupo de instituto NO se agregan cursos del colegio: tú pones los módulos/cursos de la carrera.
+- Nuevo rol SECRETARIA: el director la agrega en «📋 Mi equipo → 🧑‍💼 Agregar secretaria» (hasta 5, sin costo extra). La secretaria puede tomar la ASISTENCIA (incluida la del QR de portería), matricular alumnos, ver fichas y la información del centro, y mandar comunicados. NO pone notas (eso queda para los docentes).
+- Permisos cuidados: la secretaria ve todo su colegio/instituto como el director, pero sin notas, sin plan/pagos y sin gestionar el equipo.
+- Todo gratis, sin IA. Archivos: aula/server.js (rol secretaria + colegios.tipo + permisos), aula/public/app.js (v=62: etiquetas de instituto, Agregar/Quitar secretaria, selector de tipo de centro).
+
 9.112.0 · 🏆 Logros: niveles e insignias para motivar a cada alumno
 - En la ficha del alumno (la ve el docente y la familia) aparece una tarjeta de Logros: nivel (Semillita → Explorador → Constante → Campeón → Estrella → Crack → Leyenda), barra de progreso y 8 insignias (Puntualísimo, Mes perfecto, Constante, Cumplidor, Al día, Estrella AD, En subida, Reconocido).
 - Se calcula con el esfuerzo que YA registras: asistencia, tareas entregadas, notas y los «logros» de la bitácora. Nada que llenar aparte.

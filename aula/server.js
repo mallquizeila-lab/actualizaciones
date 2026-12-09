@@ -41,6 +41,8 @@ create table if not exists ajustes (k text primary key, v text);
 create table if not exists riesgo_estado (alumno_id integer primary key, nivel text, puntos integer, avisado text);
 create index if not exists al_aula on alumnos(aula_id); create index if not exists al_col on alumnos(colegio_id); create index if not exists no_al on notas(alumno_id); create index if not exists en_al on entregas(alumno_id); create index if not exists fa_al on familia(alumno_id); create index if not exists inc_aula on incidencias(aula_id, fecha); create index if not exists au_doc on aulas(docente_id); create index if not exists au_col on aulas(colegio_id); create index if not exists us_col on usuarios(colegio_id); create index if not exists ta_aula on tareas(aula_id); create index if not exists ev_curso on evaluaciones(curso_id); create index if not exists co_aula on comunicados(aula_id); create index if not exists ev_aula on evaluaciones(aula_id); create index if not exists as_aula on asistencia(aula_id, fecha); create index if not exists inc_al on incidencias(alumno_id);
 `);
+// 🏫/🎓 un colegio puede ser instituto (carreras técnicas): cambia solo las etiquetas y permite el rol secretaria
+try { db.exec("alter table colegios add column tipo text default 'colegio'"); } catch (e) {}
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
 const setS = (k, v) => run('insert into ajustes(k,v) values(?,?) on conflict(k) do update set v=excluded.v', k, JSON.stringify(v));
 const audit = (uid, accion, detalle = '') => { try { run('insert into auditoria(usuario_id, accion, detalle) values(?,?,?)', uid, accion, String(detalle).slice(0, 300)); } catch (e) {} };
@@ -71,15 +73,16 @@ const membresia = c => { if (!c) return { activa: false }; const v = c.vence ? n
 // dueño: todo · director: su colegio · docente: sus aulas · padre: solo sus hijos · alumno: solo él mismo
 function alumnosVisibles(u) {
   if (u.rol === 'dueno') return null; // sin límite
-  if (u.rol === 'director') return new Set(q('select id from alumnos where colegio_id=?', u.colegio_id).map(r => r.id));
+  if (u.rol === 'director' || u.rol === 'secretaria') return new Set(q('select id from alumnos where colegio_id=?', u.colegio_id).map(r => r.id)); // la secretaria ve a todo el colegio/instituto
   if (u.rol === 'docente') return new Set(q('select a.id from alumnos a join aulas x on x.id=a.aula_id where x.docente_id=?', u.id).map(r => r.id));
   if (u.rol === 'padre') return new Set(q('select alumno_id id from familia where padre_id=?', u.id).map(r => r.id));
   if (u.rol === 'alumno') return new Set(q('select alumno_id id from familia where padre_id=?', u.id).map(r => r.id)); // la cuenta de alumno se vincula igual que la del padre
   return new Set();
 }
 const veAlumno = (u, aid) => { const s = alumnosVisibles(u); return s === null ? !!q1('select 1 from alumnos where id=?', +aid) : s.has(+aid); };
-const aulaDe = (u, aid) => { const a = q1('select * from aulas where id=?', +aid); if (!a) return null; if (u.rol === 'dueno') return a; if (u.rol === 'director' && a.colegio_id === u.colegio_id) return a; if (u.rol === 'docente' && a.docente_id === u.id) return a; return null; };
-const esStaff = u => ['docente', 'director', 'dueno'].includes(u.rol);
+const aulaDe = (u, aid) => { const a = q1('select * from aulas where id=?', +aid); if (!a) return null; if (u.rol === 'dueno') return a; if ((u.rol === 'director' || u.rol === 'secretaria') && a.colegio_id === u.colegio_id) return a; if (u.rol === 'docente' && a.docente_id === u.id) return a; return null; };
+const esStaff = u => ['docente', 'director', 'secretaria', 'dueno'].includes(u.rol);
+const esDocenteOStaff = u => ['docente', 'director', 'dueno'].includes(u.rol); // puede poner notas (la secretaria NO)
 
 // ---------- 🚦 alerta temprana ----------
 // Señales de los últimos 30 días: promedio bajo, faltas, incidencias y tareas sin entregar, MÁS la tendencia (notas que bajan, asistencia que cae, faltas seguidas) → riesgo alto / medio / bajo
@@ -231,11 +234,11 @@ API['POST /api/aceptar'] = async ({ b, ip }) => {
 // --- quién soy ---
 API['GET /api/yo'] = async ({ u }) => {
   const col = u.colegio_id ? q1('select * from colegios where id=?', u.colegio_id) : null;
-  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
+  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
   if (u.rol === 'padre' || u.rol === 'alumno') r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id);
-  if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, u.nombre docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.docente_id=?' : u.rol === 'director' ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, u.rol === 'docente' ? u.id : u.colegio_id || 0);
-  if (u.rol === 'director') { r.docentes = q("select id, nombre, email from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; }
+  if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, u.nombre docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.docente_id=?' : (u.rol === 'director' || u.rol === 'secretaria') ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, u.rol === 'docente' ? u.id : u.colegio_id || 0);
+  if (u.rol === 'director') { r.docentes = q("select id, nombre, email from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
   return r;
 };
 
@@ -244,18 +247,22 @@ API['POST /api/colegio'] = async ({ u, b }) => {
   if (!['docente', 'director'].includes(u.rol)) throw 403; const c = q1('select * from colegios where id=?', u.colegio_id);
   if (u.rol === 'docente' && q1("select 1 from usuarios where colegio_id=? and rol='director'", c.id)) throw 'Los datos del colegio los cambia el director';
   let logo = c.logo; if (b.logo) { const nuevo = guardarImagen(b.logo); borrarArchivo(logo); logo = nuevo; } if (b.quitarLogo) { borrarArchivo(logo); logo = null; }
-  run('update colegios set nombre=?, color=?, lema=?, logo=?, whatsapp=? where id=?', limpio(b.nombre, 100) || c.nombre, /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : c.color, limpio(b.lema, 120), logo, limpio(b.whatsapp, 20).replace(/[^\d+]/g, ''), c.id);
+  const tipo = ['colegio', 'instituto'].includes(b.tipo) ? b.tipo : (c.tipo || 'colegio');
+  run('update colegios set nombre=?, color=?, lema=?, logo=?, whatsapp=?, tipo=? where id=?', limpio(b.nombre, 100) || c.nombre, /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : c.color, limpio(b.lema, 120), logo, limpio(b.whatsapp, 20).replace(/[^\d+]/g, ''), tipo, c.id);
   return { ok: 1 };
 };
-API['POST /api/docente'] = async ({ u, b }) => { // el director agrega docentes a su colegio (hasta 14 incluidos; desde el 15, +S/ 10 al mes cada uno)
+const MAX_SECRE = 5; // secretarias incluidas por colegio/instituto (no ocupan cupo de docentes)
+API['POST /api/docente'] = async ({ u, b }) => { // el director agrega docentes (hasta 14 incluidos; desde el 15, +S/ 10/mes) o secretarias (hasta 5, sin costo extra)
   if (u.rol !== 'director') throw 403; const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col);
-  if (b.quitar) { const d = q1("select * from usuarios where id=? and colegio_id=? and rol='docente'", +b.quitar, u.colegio_id); if (!d) throw 404; run('update usuarios set activo=0 where id=?', d.id); run('delete from sesiones where usuario_id=?', d.id); audit(u.id, 'quitar docente', d.email); return { ok: 1 }; } // sus aulas y datos quedan en el colegio
-  const n = q1("select count(*) n from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id).n, inc = PLANES.colegio.docentes, extra = PLANES.colegio.extra;
-  if (col.plan === 'docente') throw 'Tu plan Docente es solo para ti. Para sumar docentes, pasa al plan Colegio (incluye hasta ' + inc + ' docentes).';
-  if (n >= inc && m.prueba) throw `En la prueba gratis puedes tener hasta ${inc} docentes. Activa el plan Colegio para sumar más (S/ ${extra} al mes por cada docente adicional).`;
-  if (n >= inc && !b.confirmo) return { confirmar: true, docentes: n, incluidos: inc, extra, nuevoMensual: PLANES.colegio.precio + (n + 1 - inc) * extra };
-  const email = String(b.email || '').toLowerCase().trim(); if (!emailOk(email)) throw 'Correo no válido'; const ya = q1('select * from usuarios where email=?', email); if (ya) { if (ya.colegio_id === u.colegio_id && ya.rol === 'docente' && !ya.activo) { run('update usuarios set activo=1 where id=?', ya.id); const c2 = crypto.randomBytes(5).toString('base64url'); run('update usuarios set hash=? where id=?', hashPass(c2), ya.id); return { clave: c2, volvio: true }; } throw 'Ese correo ya tiene cuenta'; }
-  const clave = crypto.randomBytes(5).toString('base64url'); run("insert into usuarios(email, nombre, hash, rol, colegio_id) values(?,?,?,'docente',?)", email, limpio(b.nombre, 80), hashPass(clave), u.colegio_id); return { clave };
+  const esSec = b.rol === 'secretaria', ROL = esSec ? 'secretaria' : 'docente', CARGO = esSec ? 'secretaria' : 'docente';
+  if (b.quitar) { const d = q1("select * from usuarios where id=? and colegio_id=? and rol in ('docente','secretaria')", +b.quitar, u.colegio_id); if (!d) throw 404; run('update usuarios set activo=0 where id=?', d.id); run('delete from sesiones where usuario_id=?', d.id); audit(u.id, 'quitar ' + d.rol, d.email); return { ok: 1 }; } // sus aulas y datos quedan en el colegio
+  if (col.plan === 'docente') throw `Tu plan Docente es solo para ti. Para sumar ${esSec ? 'una secretaria' : 'docentes'}, pasa al plan Colegio/Instituto.`;
+  if (esSec) { const ns = q1("select count(*) n from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id).n; if (ns >= MAX_SECRE) throw `Puedes tener hasta ${MAX_SECRE} secretarias. Escríbenos si necesitas más.`; }
+  else { const n = q1("select count(*) n from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id).n, inc = PLANES.colegio.docentes, extra = PLANES.colegio.extra;
+    if (n >= inc && m.prueba) throw `En la prueba gratis puedes tener hasta ${inc} docentes. Activa el plan Colegio para sumar más (S/ ${extra} al mes por cada docente adicional).`;
+    if (n >= inc && !b.confirmo) return { confirmar: true, docentes: n, incluidos: inc, extra, nuevoMensual: PLANES.colegio.precio + (n + 1 - inc) * extra }; }
+  const email = String(b.email || '').toLowerCase().trim(); if (!emailOk(email)) throw 'Correo no válido'; const ya = q1('select * from usuarios where email=?', email); if (ya) { if (ya.colegio_id === u.colegio_id && ya.rol === ROL && !ya.activo) { run('update usuarios set activo=1 where id=?', ya.id); const c2 = crypto.randomBytes(5).toString('base64url'); run('update usuarios set hash=? where id=?', hashPass(c2), ya.id); return { clave: c2, volvio: true, cargo: CARGO }; } throw 'Ese correo ya tiene cuenta'; }
+  const clave = crypto.randomBytes(5).toString('base64url'); run('insert into usuarios(email, nombre, hash, rol, colegio_id) values(?,?,?,?,?)', email, limpio(b.nombre, 80), hashPass(clave), ROL, u.colegio_id); return { clave, cargo: CARGO };
 };
 
 // --- aulas y cursos ---
@@ -266,7 +273,8 @@ API['POST /api/aula'] = async ({ u, b }) => {
   const n = q1('select count(*) n from aulas where colegio_id=?', u.colegio_id).n, max = m.prueba ? (u.rol === 'director' ? 10 : PLANES.docente.aulas) : (PLANES[col.plan]?.aulas || 2); if (n >= max) throw `Tu plan permite ${max} aulas. Mejora tu plan para crear más.`;
   const docente = u.rol === 'director' && b.docente_id && q1("select id from usuarios where id=? and colegio_id=? and rol='docente'", +b.docente_id, u.colegio_id) ? +b.docente_id : u.id;
   const id = run('insert into aulas(colegio_id, docente_id, nombre, nivel, grado, seccion, escala, meet, horario) values(?,?,?,?,?,?,?,?,?)', u.colegio_id, docente, ...datos).lastInsertRowid;
-  const base = { inicial: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Psicomotriz'], primaria: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Arte y Cultura', 'Educación Física', 'Educación Religiosa', 'Inglés'], secundaria: ['Comunicación', 'Matemática', 'Ciencias Sociales', 'Ciencia y Tecnología', 'DPCC', 'Inglés', 'Arte y Cultura', 'Educación Física', 'EPT'] }[datos[1]] || ['Comunicación', 'Matemática'];
+  // en institutos la «carrera» no tiene cursos base del CNEB: los módulos/cursos los agrega el docente o la secretaria
+  const base = (col.tipo === 'instituto') ? [] : ({ inicial: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Psicomotriz'], primaria: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Arte y Cultura', 'Educación Física', 'Educación Religiosa', 'Inglés'], secundaria: ['Comunicación', 'Matemática', 'Ciencias Sociales', 'Ciencia y Tecnología', 'DPCC', 'Inglés', 'Arte y Cultura', 'Educación Física', 'EPT'] }[datos[1]] || ['Comunicación', 'Matemática']);
   const colores = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6', '#6366f1', '#84cc16'];
   base.forEach((c, i) => run('insert into cursos(aula_id, nombre, color) values(?,?,?)', id, c, colores[i % colores.length])); return { id };
 };
@@ -310,8 +318,9 @@ API['POST /api/asistencia'] = async ({ u, b }) => {
 
 // --- evaluaciones y notas ---
 API['GET /api/registro-notas'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; const cid = +url.searchParams.get('curso'); const ev = q('select * from evaluaciones where aula_id=? and curso_id=? order by fecha, id', a.id, cid); const notas = q('select n.* from notas n join evaluaciones e on e.id=n.evaluacion_id where e.aula_id=? and e.curso_id=?', a.id, cid); return { evaluaciones: ev, notas }; };
-API['POST /api/evaluacion'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Curso no válido'; if (b.borrar) { run('delete from notas where evaluacion_id=?', +b.id); run('delete from evaluaciones where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } return { id: run('insert into evaluaciones(curso_id, aula_id, titulo, fecha, tipo, bimestre) values(?,?,?,?,?,?)', +b.curso_id, a.id, limpio(b.titulo, 80) || 'Evaluación', /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), limpio(b.tipo, 30), Math.min(4, Math.max(1, +b.bimestre || 1))).lastInsertRowid }; };
+API['POST /api/evaluacion'] = async ({ u, b }) => { if (u.rol === 'secretaria') throw 403; const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Curso no válido'; if (b.borrar) { run('delete from notas where evaluacion_id=?', +b.id); run('delete from evaluaciones where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } return { id: run('insert into evaluaciones(curso_id, aula_id, titulo, fecha, tipo, bimestre) values(?,?,?,?,?,?)', +b.curso_id, a.id, limpio(b.titulo, 80) || 'Evaluación', /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), limpio(b.tipo, 30), Math.min(4, Math.max(1, +b.bimestre || 1))).lastInsertRowid }; };
 API['POST /api/notas'] = async ({ u, b }) => {
+  if (u.rol === 'secretaria') throw 403;
   const a = aulaDe(u, b.aula_id); if (!a) throw 403;
   for (const n of (b.notas || []).slice(0, 3000)) { const ev = q1('select * from evaluaciones where id=? and aula_id=?', +n.evaluacion_id, a.id); if (!ev || !q1('select 1 from alumnos where id=? and aula_id=?', +n.alumno_id, a.id)) continue;
     let v = String(n.valor ?? '').trim().toUpperCase(); if (v === '') { run('delete from notas where evaluacion_id=? and alumno_id=?', ev.id, +n.alumno_id); continue; }
