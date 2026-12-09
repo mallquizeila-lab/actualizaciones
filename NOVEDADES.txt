@@ -1,3 +1,9 @@
+9.117.0 · 🎤 Notas de voz para los apoderados
+- En la ficha del alumno, el docente toca «🎙️ Grabar y enviar», habla un mensaje corto (hasta 90 s) y lo manda a la familia. La familia lo escucha en ProfeTok y recibe un aviso en su celular.
+- La TRANSCRIPCIÓN se hace en el propio dispositivo del docente mientras habla (Web Speech, gratis y sin que el audio salga a ningún servicio). El docente revisa y corrige el texto antes de enviar; la familia lo lee junto al audio.
+- Privacidad (Ley 29733): el audio es privado del aula, solo la familia de ese alumno lo escucha, y el docente puede borrarlo. El servidor no llama a ninguna IA: costo S/ 0.
+- Archivos: aula/voz.js (nuevo módulo), aula/avisos.js (aviso tipo «voz»), aula/server.js (lo conecta + ruta de audio privada), aula/public/app.js (v=67: grabadora y lista en la ficha).
+
 9.116.0 · 🗂️ Expediente integral del alumno + seguimiento socioemocional
 - Nuevo botón «🗂️ Expediente» en la ficha de cada alumno (lo ven docente y dirección, NO la secretaria). Reúne en una sola vista el semáforo de riesgo, una LÍNEA DE TIEMPO con notas, faltas, bitácora y seguimiento, y un espacio de SEGUIMIENTO SOCIOEMOCIONAL.
 - El docente/tutor registra observaciones por categoría (💗 emocional, 🏠 familiar, ⚠️ conducta, 🩺 salud, 🤝 apoyo, 🌟 logro) y un plan de apoyo.

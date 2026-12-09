@@ -741,13 +741,51 @@ ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-g
 <div class="fila entre" style="align-items:flex-end"><div><h3 style="margin:0">${L.nivelEmoji} Nivel ${L.nivel}: ${esc(L.nivelNombre)}</h3><small class="muted">${L.xp} puntos de esfuerzo${L.siguiente ? ` · faltan ${L.siguiente.faltan} para ${L.siguiente.emoji} ${esc(L.siguiente.nombre)}` : ' · ¡nivel máximo! 🎉'}</small></div><div style="font-weight:800;color:#b45309;white-space:nowrap">${L.ganadas}/${L.insignias.length} 🏅</div></div>
 <div style="height:10px;background:#e2e8f0;border-radius:999px;margin:10px 0;overflow:hidden"><div style="height:100%;width:${L.progreso}%;background:#f59e0b;border-radius:999px"></div></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${L.insignias.map(b => `<div title="${esc(b.desc)}" style="opacity:${b.logrado ? 1 : .4};filter:${b.logrado ? 'none' : 'grayscale(1)'};text-align:center;width:74px"><div style="font-size:26px">${b.emoji}</div><div class="small" style="font-weight:700;line-height:1.1">${esc(b.nombre)}</div><div class="small muted" style="font-size:10px;line-height:1.1">${b.logrado ? '¡logrado!' : esc(b.desc)}</div></div>`).join('')}</div></div>`)(F.logros) : ''}
-<div id="fFam"></div><div id="fExam"></div><div id="fRec"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
+<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
 <div class="card"><h3>✅ Asistencia</h3><div id="fFaltas"></div>${F.asistencia.length ? `<div id="fAsisRng" class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[[7, '7 días'], [30, '30 días'], [90, '3 meses']].map(([d, n], i) => `<button data-d="${d}" style="border:1px solid #cbd5e1;background:${i === 1 ? '#0284c7' : '#fff'};color:${i === 1 ? '#fff' : '#334155'};border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;cursor:pointer">${n}</button>`).join('')}</div><div id="fAsisMet"></div>` : '<p class="muted">Aún no hay registros.</p>'}</div>
 <div class="card"><h3>📝 Tareas</h3><div class="lista">${F.tareas.slice(0, 12).map(t => `<div><span>${t.estado === 'entregada' ? '✅' : t.entrega < hoy() ? '⏰' : '📌'}</span><div style="flex:1"><b>${esc(t.titulo)}</b><br><small class="muted">${esc(t.curso || 'General')} · ${fmtF(t.entrega)}</small>${t.descripcion ? `<div class="small">${esc(t.descripcion)}</div>` : ''}</div></div>`).join('') || '<p class="muted">Sin tareas.</p>'}</div></div>
 <div class="card"><h3>📒 Bitácora</h3><div class="lista">${F.incidencias.slice(0, 15).map(i => `<div><span>${{ conducta: '⚠️', 'académica': '📚', salud: '🩺', logro: '🌟' }[i.tipo] || '📌'}</span><div><small class="muted">${fmtF(i.fecha)} · ${esc(i.tipo)}</small><div>${esc(i.descripcion)}</div></div></div>`).join('') || '<p class="muted">Sin registros.</p>'}</div></div>
 <div class="card"><h3>📣 Comunicados</h3><div class="lista">${F.comunicados.slice(0, 8).map(c => `<div data-com="${c.id}" style="flex-wrap:wrap"><div style="flex:1;min-width:0"><b>${esc(c.titulo)}</b><br><small class="muted">${fmtF(c.creado.slice(0, 10))}</small><div class="small">${esc(c.texto)}</div></div></div>`).join('') || '<p class="muted">Sin comunicados.</p>'}</div></div>
 ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div class="lista">${(F.familia || []).map(f => `<div><div><b>${esc(f.nombre)}</b> <span class="chip">${esc(f.parentesco)}</span><br><small class="muted">${esc(f.email)} ${esc(f.telefono || '')}</small></div></div>`).join('') || '<p class="muted">Nadie aún. Usa el botón 👨‍👩‍👧 en la lista de alumnos para invitar.</p>'}</div>${F.alumno.notas_salud ? `<p class="small">🩺 ${esc(F.alumno.notas_salud)}</p>` : ''}<p class="small muted">${F.alumno.consentimiento ? '✅ La familia autorizó el uso de datos (Ley 29733).' : '⚠️ Falta la autorización de la familia (se da al crear su cuenta).'}</p></div>` : ''}</div>`;
-    examenesAlumno(id); recursosAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+  }
+  // 🎤 Notas de voz: la familia las escucha; el docente las graba y envía
+  async function notasVozAlumno(F) {
+    const Z = $('#fVoz'); if (!Z || !F.alumno?.id) return;
+    let R; try { R = await api('notas-voz-alumno?id=' + F.alumno.id); } catch (e) { return; } if (!Z.isConnected) return;
+    if (!R.notas.length && !R.gestiona) return; // familia sin notas: no mostrar nada
+    Z.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre"><h3 style="margin:0">🎤 Notas de voz</h3>${R.gestiona ? '<button class="btn sm" id="vozAdd">🎙️ Grabar y enviar</button>' : ''}</div>
+${R.notas.length ? `<div class="lista" style="margin-top:8px">${R.notas.map(n => `<div style="flex-wrap:wrap;align-items:flex-start"><div style="flex:1;min-width:200px"><small class="muted">${fmtF(String(n.fecha).slice(0, 10))}${n.autor ? ' · ' + esc(n.autor) : ''}${n.publicado ? '' : ' · <b>borrador</b>'}${n.duracion ? ' · ' + n.duracion + 's' : ''}</small><audio controls preload="none" src="/api/nota-voz-audio/${n.id}?t=${encodeURIComponent(TOK)}" style="width:100%;margin:4px 0"></audio>${n.transcripcion ? `<div class="small">${esc(n.transcripcion)}</div>` : ''}${n.traduccion ? `<div class="small muted">🌐 ${esc(n.traduccion)}</div>` : ''}</div>${R.gestiona ? `<button class="btn sec sm" data-vdel="${n.id}">🗑</button>` : ''}</div>`).join('')}</div>` : '<p class="muted" style="margin:8px 0 0">Aún no enviaste notas de voz. Toca «🎙️ Grabar y enviar».</p>'}</div>`;
+    const add = $('#vozAdd'); if (add) add.onclick = () => grabarVoz(F, () => notasVozAlumno(F));
+    Z.onclick = async e => { const dl = e.target.closest('[data-vdel]'); if (dl && confirm('¿Borrar esta nota de voz?')) { await api('nota-voz-borrar', { id: +dl.dataset.vdel }); toast('🗑 Borrada'); notasVozAlumno(F); } };
+  }
+  function grabarVoz(F, recargar) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const d = modal(`<h2>🎤 Nota de voz para la familia de ${esc(F.alumno.nombres)}</h2>
+<div class="mic-zona"><button class="mic" id="vMic" type="button">🎙️</button><div class="small muted" id="vEst">Toca el micrófono y habla. Vuelve a tocar para terminar.</div></div>
+<audio id="vPrev" controls style="width:100%;display:none;margin:8px 0"></audio>
+<label>Texto del mensaje (${SR ? 'se escribe solo mientras hablas; corrígelo si hace falta' : 'escríbelo aquí'})</label><textarea id="vTxt" rows="3"></textarea>
+<div class="fila" style="margin-top:12px"><button class="btn" id="vSend" disabled>📨 Enviar a la familia</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div>
+<p class="small muted">La familia escuchará tu voz y leerá el texto; recibirá un aviso. 🔒 Privado de tu aula. Máximo 90 segundos.</p>`);
+    let rec = null, chunks = [], blob = null, dur = 0, t0 = 0, sr = null, base = '', tope = null;
+    const txt = d.querySelector('#vTxt'), est = d.querySelector('#vEst'), prev = d.querySelector('#vPrev'), send = d.querySelector('#vSend'), mic = d.querySelector('#vMic');
+    const mime = ['audio/webm', 'audio/mp4', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    const parar = () => { if (rec && rec.state !== 'inactive') rec.stop(); if (sr) try { sr.stop(); } catch (e) {} clearTimeout(tope); };
+    mic.onclick = async () => {
+      if (rec && rec.state !== 'inactive') { parar(); return; }
+      if (!window.MediaRecorder) { est.textContent = '⚠️ Tu navegador no graba audio. Prueba con Chrome.'; return; }
+      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { est.textContent = '⚠️ Da permiso al micrófono en tu navegador.'; return; }
+      chunks = []; rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); t0 = Date.now();
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = () => { dur = Math.round((Date.now() - t0) / 1000); blob = new Blob(chunks, { type: mime || 'audio/webm' }); prev.src = URL.createObjectURL(blob); prev.style.display = 'block'; mic.classList.remove('on'); est.textContent = `✅ Grabado (${dur}s). Escúchalo, corrige el texto y envía.`; stream.getTracks().forEach(t => t.stop()); if (blob.size) send.disabled = false; };
+      rec.start(); mic.classList.add('on'); est.textContent = '🔴 Grabando… toca otra vez para terminar.';
+      tope = setTimeout(parar, 90000);
+      if (SR) { sr = new SR(); sr.lang = 'es-PE'; sr.continuous = true; sr.interimResults = true; base = txt.value ? txt.value.trim() + ' ' : ''; sr.onresult = e => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); txt.value = base + fin + tmp; }; sr.onerror = () => {}; try { sr.start(); } catch (e) {} }
+    };
+    send.onclick = async () => { if (!blob) return; await conBoton(send, async () => {
+      const audio = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      await api('nota-voz', { alumno_id: F.alumno.id, audio, duracion: dur, transcripcion: txt.value, idioma: 'es-PE' });
+      d.remove(); toast('📨 Nota de voz enviada a la familia'); recargar && recargar(); }); };
   }
   // 🎮 Recursos interactivos visibles en la ficha del alumno (familias, alumnos y docente)
   async function recursosAlumno(F) {

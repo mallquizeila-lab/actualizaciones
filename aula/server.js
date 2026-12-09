@@ -491,6 +491,10 @@ for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
 const expedienteM = require('./expediente').crear({ db, q, q1, run, limpio, veAlumno, audit, getS, E, riesgo });
 for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;
 
+// 🎤 Notas de voz a los apoderados, con transcripción del dispositivo (ver voz.js)
+const vozM = require('./voz').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, avisar: (...a) => avisar(...a), ARCH });
+for (const [k, f] of Object.entries(vozM.API)) API[k] = f;
+
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 
@@ -525,6 +529,9 @@ const server = http.createServer(async (req, res) => {
     m = /^\/api\/examen-foto\/(\d+)\/(\d)$/.exec(url.pathname);
     if (m) { const s3 = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (s3 && q1('select * from usuarios where id=?', s3.usuario_id)); const f = yo && correccionM.fotoRuta(yo, m[1], m[2]);
       if (!f || !fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'image/jpeg', 'cache-control': 'private, max-age=600', ...SEG }); return fs.createReadStream(f).pipe(res); }
+    m = /^\/api\/nota-voz-audio\/(\d+)$/.exec(url.pathname);
+    if (m) { const sv = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (sv && q1('select * from usuarios where id=? and activo=1', sv.usuario_id)); const f = yo && vozM.audioRuta(yo, m[1]);
+      if (!f) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': vozM.ctDe(f), 'cache-control': 'private, max-age=600', ...SEG }); return fs.createReadStream(f).pipe(res); }
     m = /^\/api\/comprobante\/(\d+)$/.exec(url.pathname);
     if (m) { const s2 = q1('select * from sesiones where token=? and expira>?', url.searchParams.get('t') || '', Date.now()), yo = usuarioDe(req) || (s2 && q1('select * from usuarios where id=?', s2.usuario_id)), p = q1('select * from pagos where id=?', +m[1]);
       if (!yo || !p?.comprobante || !(yo.rol === 'dueno' || yo.colegio_id === p.colegio_id)) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'content-type': MIME[path.extname(p.comprobante)] || 'image/jpeg', 'cache-control': 'private, max-age=600', ...SEG }); return fs.createReadStream(path.join(ARCH, p.comprobante)).pipe(res); }
