@@ -36,6 +36,10 @@
     g.restore();
   }
   function rrr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  // ---- formas extra (estrella, corazón, globo de diálogo) ----
+  function starPath(g, cx, cy, rx, ry, picos) { const n = picos || 5; g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? .42 : 1; const px = cx + Math.cos(a) * rx * rr, py = cy + Math.sin(a) * ry * rr; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+  function heartPath(g, x, y, w, h) { const cx = x + w / 2; g.beginPath(); g.moveTo(cx, y + h * .32); g.bezierCurveTo(x + w * .5, y + h * .06, x, y + h * .06, x, y + h * .36); g.bezierCurveTo(x, y + h * .62, cx, y + h * .78, cx, y + h); g.bezierCurveTo(cx, y + h * .78, x + w, y + h * .62, x + w, y + h * .36); g.bezierCurveTo(x + w, y + h * .06, x + w * .5, y + h * .06, cx, y + h * .32); g.closePath(); }
+  function bubblePath(g, x, y, w, h) { const r = Math.min(26, w / 4, h / 4), bh = Math.max(1, h - h * .22); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + bh, r); g.arcTo(x + w, y + bh, x, y + bh, r); g.lineTo(x + w * .34, y + bh); g.lineTo(x + w * .20, y + h); g.lineTo(x + w * .24, y + bh); g.arcTo(x, y + bh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function wrapTxt(g, txt, x, y, maxW, lh) { const words = String(txt).split(/\s+/); let line = '', yy = y; for (const w of words) { const test = line ? line + ' ' + w : w; if (g.measureText(test).width > maxW && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = test; } if (line) g.fillText(line, x, yy); }
   function objPaint(g, o) {
     g.save(); g.globalAlpha = o.alpha != null ? o.alpha : 1; g.strokeStyle = o.color || '#000'; g.fillStyle = o.color || '#000'; g.lineWidth = o.width || 2; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -50,6 +54,10 @@
     else if (o.t === 'rect') { if (o.fill) g.fillRect(o.x, o.y, o.w, o.h); g.strokeRect(o.x, o.y, o.w, o.h); }
     else if (o.t === 'ellipse') { g.beginPath(); g.ellipse(o.x + o.w / 2, o.y + o.h / 2, Math.abs(o.w / 2), Math.abs(o.h / 2), 0, 0, 7); if (o.fill) g.fill(); g.stroke(); }
     else if (o.t === 'triangle') { g.beginPath(); g.moveTo(o.x + o.w / 2, o.y); g.lineTo(o.x, o.y + o.h); g.lineTo(o.x + o.w, o.y + o.h); g.closePath(); if (o.fill) g.fill(); g.stroke(); }
+    else if (o.t === 'rrect') { rrr(g, o.x, o.y, o.w, o.h, Math.min(o.r || 24, o.w / 2, o.h / 2)); if (o.fill) g.fill(); g.stroke(); }
+    else if (o.t === 'star') { starPath(g, o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, o.picos || 5); if (o.fill) g.fill(); g.stroke(); }
+    else if (o.t === 'heart') { heartPath(g, o.x, o.y, o.w, o.h); if (o.fill) g.fill(); g.stroke(); }
+    else if (o.t === 'bubble') { bubblePath(g, o.x, o.y, o.w, o.h); if (o.fill) g.fill(); g.stroke(); }
     else if (o.t === 'text') { g.font = `${o.bold ? '700 ' : ''}${o.size || 28}px ${o.font || 'Arial, sans-serif'}`; g.textBaseline = 'top'; (o.text || '').split('\n').forEach((ln, i) => g.fillText(ln, o.x, o.y + i * (o.size || 28) * 1.25)); }
     else if (o.t === 'note') { g.fillStyle = o.color || '#fde68a'; g.shadowColor = 'rgba(0,0,0,.15)'; g.shadowBlur = 8; g.shadowOffsetY = 3; rrr(g, o.x, o.y, o.w, o.h, 10); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#1f2937'; g.font = '16px Arial, sans-serif'; g.textBaseline = 'top'; wrapTxt(g, o.text || '', o.x + 10, o.y + 10, o.w - 20, 20); }
     else if (o.t === 'image' && o._img) { try { g.drawImage(o._img, o.x, o.y, o.w, o.h); } catch (e) {} }
@@ -226,7 +234,7 @@
 
     // --- barra superior ---
     const tools = diseno
-      ? [['select', '➚', 'Seleccionar'], ['text', '🅰️', 'Texto'], ['rect', '▭', 'Rectángulo'], ['ellipse', '⬭', 'Círculo'], ['triangle', '🔺', 'Triángulo'], ['line', '╱', 'Línea'], ['pen', '✏️', 'Lápiz'], ['image', '🖼️', 'Imagen'], ['note', '🗒️', 'Nota'], ['hand', '✋', 'Mover lienzo']]
+      ? [['select', '➚', 'Seleccionar'], ['text', '🅰️', 'Texto'], ['rect', '▭', 'Rectángulo'], ['rrect', '▢', 'Caja redondeada'], ['ellipse', '⬭', 'Círculo'], ['triangle', '🔺', 'Triángulo'], ['star', '⭐', 'Estrella'], ['heart', '❤️', 'Corazón'], ['bubble', '💬', 'Globo de diálogo'], ['line', '╱', 'Línea'], ['arrow', '↗', 'Flecha'], ['pen', '✏️', 'Lápiz'], ['image', '🖼️', 'Imagen'], ['note', '🗒️', 'Nota'], ['hand', '✋', 'Mover lienzo']]
       : [['select', '➚', 'Seleccionar'], ['pen', '✏️', 'Lápiz'], ['marker', '🖊️', 'Marcador'], ['highlighter', '🖍️', 'Resaltador'], ['eraser', '🧽', 'Borrador'], ['line', '╱', 'Línea'], ['arrow', '↗', 'Flecha'], ['rect', '▭', 'Rectángulo'], ['ellipse', '⬭', 'Círculo'], ['triangle', '🔺', 'Triángulo'], ['text', '🅰️', 'Texto'], ['note', '🗒️', 'Nota'], ['image', '🖼️', 'Imagen'], ['hand', '✋', 'Mover']];
     const bar = el('div', { className: 'tic-bar' });
     bar.appendChild(btn2('‹ Salir', () => cerrar()));
@@ -248,7 +256,10 @@
     bar.appendChild(btn2('↶', () => undo(), 'Deshacer'));
     bar.appendChild(btn2('↷', () => redo(), 'Rehacer'));
     bar.appendChild(btn2('🗑', () => { if (S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } }, 'Borrar seleccionado'));
+    if (diseno) bar.appendChild(btn2('⧉', () => duplicarSel(), 'Duplicar seleccionado (Ctrl+D)'));
+    if (diseno) bar.appendChild(btn2('⊹', () => centrarSel(), 'Centrar en el lienzo'));
     bar.appendChild(sep());
+    bar.appendChild(btn2('🔷 Formas', () => togglePanel('formas')));
     bar.appendChild(btn2('🎨 Fondos', () => togglePanel('fondos')));
     bar.appendChild(btn2('📑 Plantillas', () => togglePanel('plantillas')));
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
@@ -385,6 +396,10 @@
     function moveObj(o, orig, dx, dy) { if (o.t === 'path') o.pts = orig.pts.map(q => ({ x: q.x + dx, y: q.y + dy })); else if (o.t === 'line' || o.t === 'arrow') { o.x1 = orig.x1 + dx; o.y1 = orig.y1 + dy; o.x2 = orig.x2 + dx; o.y2 = orig.y2 + dy; } else { o.x = orig.x + dx; o.y = orig.y + dy; } }
     function resizeObj(o, p, b) { if (o.t === 'text') { o.size = Math.max(10, (p.y - o.y) / ((o.text || 'A').split('\n').length * 1.25)); } else if (o.t === 'line' || o.t === 'arrow') { o.x2 = p.x; o.y2 = p.y; } else if (o.t === 'path') { const sx = (p.x - b.x) / (b.w || 1), sy = (p.y - b.y) / (b.h || 1); o.pts = o.pts.map(q => ({ x: b.x + (q.x - b.x) * Math.max(.05, sx), y: b.y + (q.y - b.y) * Math.max(.05, sy) })); } else { o.w = Math.max(8, p.x - o.x); o.h = Math.max(8, p.y - o.y); } }
     function applySel(prop) { if (S.sel < 0) return; const o = S.objs[S.sel]; if (o.bloq) return; if (prop === 'color' && o.t !== 'image') o.color = S.color; if (prop === 'width') o.width = S.width; if (prop === 'fill' && 'fill' in o) o.fill = S.fill; if (prop === 'bold' && o.t === 'text') o.bold = S.bold; if (prop === 'font' && o.t === 'text') o.font = S.font; if (prop === 'alpha') o.alpha = S.alpha; S.dirty = true; draw(); }
+    // Duplica el objeto seleccionado (lo desplaza un poco y lo deja seleccionado).
+    function duplicarSel() { if (S.sel < 0) return; snap(); const o = S.objs[S.sel]; const c = { ...o }; delete c._img; delete c.nombre; const d = 40; if (c.t === 'line' || c.t === 'arrow') { c.x1 = o.x1 + d; c.y1 = o.y1 + d; c.x2 = o.x2 + d; c.y2 = o.y2 + d; } else if (c.t === 'path') { c.pts = (o.pts || []).map(p => ({ x: p.x + d, y: p.y + d })); } else { c.x = (o.x || 0) + d; c.y = (o.y || 0) + d; } if (c.t === 'image' && c.src) { const im = new Image(); im.onload = draw; im.src = c.src; c._img = im; } S.objs.push(c); S.sel = S.objs.length - 1; draw(); }
+    // Centra el objeto seleccionado en el lienzo ('h' solo horizontal, 'v' solo vertical, sin arg = ambos).
+    function centrarSel(eje) { if (S.sel < 0) return; const o = S.objs[S.sel]; if (o.bloq) return; snap(); const b = bbox(o), orig = { ...o }; if (o.t === 'path') orig.pts = (o.pts || []).map(p => ({ ...p })); let dx = 0, dy = 0; if (eje === 'h' || !eje) dx = (S.W - b.w) / 2 - b.x; if (eje === 'v' || !eje) dy = (S.H - b.h) / 2 - b.y; moveObj(o, orig, dx, dy); S.dirty = true; draw(); }
 
     // ---------- texto / nota con input flotante ----------
     function editarTexto(p, existente) {
@@ -420,12 +435,34 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', formas: '🔷 Formas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'formas' ? panelFormas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : panelAsistente)(side);
+    }
+    // ---------- panel: Formas (inserción de un clic) ----------
+    function panelFormas(c) {
+      c.innerHTML = '<h4>🔷 Formas</h4><p class="small muted" style="margin:0 0 8px">Toca una para ponerla en el centro. Luego cámbiale el color, el tamaño, el relleno o la opacidad desde la barra de arriba.</p>';
+      const grid = el('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px' });
+      const col = S.color || '#0284c7', centro = (w, h) => ({ x: Math.round(S.W / 2 - w / 2), y: Math.round(S.H / 2 - h / 2) });
+      const FORMAS = [
+        ['▭', 'Rectángulo', () => ({ t: 'rect', ...centro(360, 220), w: 360, h: 220, color: col, fill: true, width: 2 })],
+        ['▢', 'Caja redonda', () => ({ t: 'rrect', ...centro(360, 220), w: 360, h: 220, r: 36, color: col, fill: true, width: 2 })],
+        ['⬭', 'Círculo', () => ({ t: 'ellipse', ...centro(300, 300), w: 300, h: 300, color: col, fill: true, width: 2 })],
+        ['○', 'Aro', () => ({ t: 'ellipse', ...centro(300, 300), w: 300, h: 300, color: col, fill: false, width: 12 })],
+        ['🔺', 'Triángulo', () => ({ t: 'triangle', ...centro(320, 300), w: 320, h: 300, color: col, fill: true, width: 2 })],
+        ['⭐', 'Estrella', () => ({ t: 'star', ...centro(320, 320), w: 320, h: 320, picos: 5, color: col, fill: true, width: 2 })],
+        ['✦', 'Destello', () => ({ t: 'star', ...centro(300, 300), w: 300, h: 300, picos: 4, color: col, fill: true, width: 2 })],
+        ['❤️', 'Corazón', () => ({ t: 'heart', ...centro(320, 300), w: 320, h: 300, color: '#ef4444', fill: true, width: 2 })],
+        ['💬', 'Globo', () => ({ t: 'bubble', ...centro(360, 260), w: 360, h: 260, color: col, fill: true, width: 2 })],
+        ['▬', 'Barra', () => ({ t: 'rect', ...centro(520, 90), w: 520, h: 90, color: col, fill: true, width: 2 })],
+        ['╱', 'Línea', () => ({ t: 'line', x1: Math.round(S.W / 2 - 180), y1: Math.round(S.H / 2), x2: Math.round(S.W / 2 + 180), y2: Math.round(S.H / 2), color: col, width: 6 })],
+        ['↗', 'Flecha', () => ({ t: 'arrow', x1: Math.round(S.W / 2 - 180), y1: Math.round(S.H / 2 + 80), x2: Math.round(S.W / 2 + 180), y2: Math.round(S.H / 2 - 80), color: col, width: 6 })]
+      ];
+      for (const [ic, t, mk] of FORMAS) { const b = el('button', { title: t, textContent: ic, style: 'font-size:26px;border:1px solid #eef2f6;border-radius:9px;background:#fff;cursor:pointer;padding:8px 0' }); b.onclick = () => { snap(); S.objs.push(mk()); S.sel = S.objs.length - 1; draw(); }; grid.appendChild(b); }
+      c.appendChild(grid);
     }
     const CLIPART = ['⭐', '🌟', '🏅', '🏆', '🎖️', '🎓', '📚', '📖', '✏️', '✒️', '🖍️', '📌', '📍', '✅', '❌', '➡️', '⬅️', '🔴', '🟢', '🟡', '🔵', '❤️', '💡', '🔔', '🎉', '🎈', '🌈', '☀️', '🍎', '🧠', '👏', '👍', '😀', '🤔', '📝', '🔢', '🧮', '🌍', '🧪', '🎨', '🎵', '⚽', '🏫', '👩‍🏫'];
     function panelClipart(c) {
@@ -722,6 +759,10 @@
         if (o.t === 'rect') { const n = norm(o); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
         else if (o.t === 'ellipse') { const n = norm(o); body += '<ellipse cx="' + (n.x + n.w / 2) + '" cy="' + (n.y + n.h / 2) + '" rx="' + (n.w / 2) + '" ry="' + (n.h / 2) + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
         else if (o.t === 'triangle') { const n = norm(o); body += '<polygon points="' + (n.x + n.w / 2) + ',' + n.y + ' ' + n.x + ',' + (n.y + n.h) + ' ' + (n.x + n.w) + ',' + (n.y + n.h) + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'rrect') { const n = norm(o), r = Math.min(o.r || 24, n.w / 2, n.h / 2); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="' + r + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'star') { const n = norm(o), cx = n.x + n.w / 2, cy = n.y + n.h / 2, np = o.picos || 5; let pts = ''; for (let i = 0; i < np * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / np, rr = i % 2 ? .42 : 1; pts += (cx + Math.cos(a) * n.w / 2 * rr).toFixed(1) + ',' + (cy + Math.sin(a) * n.h / 2 * rr).toFixed(1) + ' '; } body += '<polygon points="' + pts.trim() + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'heart') { const n = norm(o), x = n.x, y = n.y, w = n.w, h = n.h, cx = x + w / 2; const d = 'M ' + cx + ' ' + (y + h * .32) + ' C ' + (x + w * .5) + ' ' + (y + h * .06) + ' ' + x + ' ' + (y + h * .06) + ' ' + x + ' ' + (y + h * .36) + ' C ' + x + ' ' + (y + h * .62) + ' ' + cx + ' ' + (y + h * .78) + ' ' + cx + ' ' + (y + h) + ' C ' + cx + ' ' + (y + h * .78) + ' ' + (x + w) + ' ' + (y + h * .62) + ' ' + (x + w) + ' ' + (y + h * .36) + ' C ' + (x + w) + ' ' + (y + h * .06) + ' ' + (x + w * .5) + ' ' + (y + h * .06) + ' ' + cx + ' ' + (y + h * .32) + ' Z'; body += '<path d="' + d + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
+        else if (o.t === 'bubble') { const n = norm(o), x = n.x, y = n.y, w = n.w, h = n.h, r = Math.min(26, w / 4, h / 4), bh = Math.max(1, h - h * .22); const d = 'M ' + (x + r) + ' ' + y + ' H ' + (x + w - r) + ' Q ' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + ' V ' + (y + bh - r) + ' Q ' + (x + w) + ' ' + (y + bh) + ' ' + (x + w - r) + ' ' + (y + bh) + ' H ' + (x + w * .34) + ' L ' + (x + w * .20) + ' ' + (y + h) + ' L ' + (x + w * .24) + ' ' + (y + bh) + ' H ' + (x + r) + ' Q ' + x + ' ' + (y + bh) + ' ' + x + ' ' + (y + bh - r) + ' V ' + (y + r) + ' Q ' + x + ' ' + y + ' ' + (x + r) + ' ' + y + ' Z'; body += '<path d="' + d + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
         else if (o.t === 'line' || o.t === 'arrow') { body += '<line x1="' + o.x1 + '" y1="' + o.y1 + '" x2="' + o.x2 + '" y2="' + o.y2 + '" stroke="' + col + '" stroke-width="' + wd + '" stroke-linecap="round"' + A(o) + '/>'; if (o.t === 'arrow') { const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = 12 + wd * 1.5; body += '<polyline points="' + (o.x2 - L * Math.cos(a - .4)) + ',' + (o.y2 - L * Math.sin(a - .4)) + ' ' + o.x2 + ',' + o.y2 + ' ' + (o.x2 - L * Math.cos(a + .4)) + ',' + (o.y2 - L * Math.sin(a + .4)) + '" fill="none" stroke="' + col + '" stroke-width="' + wd + '" stroke-linecap="round"/>'; } }
         else if (o.t === 'path') { const pts = (o.pts || []).map(p => p.x + ',' + p.y).join(' '); if (pts) body += '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (o.width || 3) + '" stroke-linecap="round" stroke-linejoin="round"' + A(o) + '/>'; }
         else if (o.t === 'text') { const sz = o.size || 28, lines = String(o.text || '').split('\n'); body += '<text x="' + o.x + '" y="' + (o.y + sz * 0.85) + '" font-family="' + esc(o.font || 'Arial, sans-serif') + '" font-size="' + sz + '" font-weight="' + (o.bold ? '700' : '400') + '" fill="' + col + '"' + A(o) + '>' + lines.map((ln, i) => '<tspan x="' + o.x + '" dy="' + (i ? sz * 1.25 : 0) + '">' + esc(ln) + '</tspan>').join('') + '</text>'; }
@@ -759,7 +800,7 @@
     // ---------- panel de capas ----------
     function panelCapas(c) {
       const lista = el('div'); c.appendChild(lista);
-      const nombreDe = o => o.nombre || (o.t === 'text' ? '“' + String(o.text || '').slice(0, 18) + '”' : o.t === 'image' ? '🖼️ Imagen' : o.t === 'note' ? '🗒️ Nota' : ({ rect: '▭ Rectángulo', ellipse: '⬭ Círculo', triangle: '🔺 Triángulo', line: '╱ Línea', arrow: '↗ Flecha', path: '✏️ Trazo' }[o.t] || o.t));
+      const nombreDe = o => o.nombre || (o.t === 'text' ? '“' + String(o.text || '').slice(0, 18) + '”' : o.t === 'image' ? '🖼️ Imagen' : o.t === 'note' ? '🗒️ Nota' : ({ rect: '▭ Rectángulo', rrect: '▢ Caja redonda', ellipse: '⬭ Círculo', triangle: '🔺 Triángulo', star: '⭐ Estrella', heart: '❤️ Corazón', bubble: '💬 Globo', line: '╱ Línea', arrow: '↗ Flecha', path: '✏️ Trazo' }[o.t] || o.t));
       const pinta = () => {
         lista.innerHTML = S.objs.length ? '' : '<p class="small muted">Aún no hay objetos. Agrega texto, formas o imágenes.</p>';
         for (let i = S.objs.length - 1; i >= 0; i--) {
@@ -795,7 +836,7 @@
 
     // ---------- cerrar ----------
     function cerrar() { if (COL && COL.timer) clearInterval(COL.timer); if (autosaveT) clearInterval(autosaveT); ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
-    function onKey(e) { if (e.key === 'Delete' && S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); } }
+    function onKey(e) { if (e.key === 'Delete' && S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D') && S.sel >= 0) { e.preventDefault(); duplicarSel(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); } }
     window.addEventListener('keydown', onKey);
     if (diseno && !esInvitado) autosaveT = setInterval(() => { if (S.dirty && S.objs.length) { setGuardo('Guardando…'); guardar(true); } }, 6000);
     canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });

@@ -1,3 +1,10 @@
+9.128.0 · 🎨 ProfeCrea tipo Canva: muchas más plantillas y herramientas
+- +23 plantillas nuevas (ahora 39 diseños × 12 colores = 468 listas), con foco en el Perú: Fiestas Patrias 🇵🇪, Día del Logro, Día de la Madre/Padre, Día del Maestro, Día del Niño, Aniversario y Clausura. También: lonchera y menú saludable, lavado de manos, señalética (zona segura ante sismo, ruta de evacuación, cartel de puerta), reglamento, calendario mensual, semáforo de conducta, encargados de la semana, control de asistencia, credencial, separador, valor del mes y cartel motivacional.
+- Formas nuevas en el editor: caja redondeada, estrella (5 y 4 picos), corazón y globo de diálogo (además de rectángulo, círculo, triángulo, línea y flecha). Nuevo panel «🔷 Formas» para ponerlas de un clic en el centro y luego cambiarles color, tamaño, relleno u opacidad.
+- Acciones rápidas sobre lo seleccionado: «⧉ Duplicar» (o Ctrl+D) y «⊹ Centrar en el lienzo».
+- Todo exporta bien a PNG, SVG (vectorial) y PDF, y respeta tu marca de agua PROFETOK.
+- Archivos: aula/public/plantillas.js, aula/public/tic.js, index.html (tic.js?v=29, plantillas.js?v=2).
+
 9.127.0 · 🖼️ Imágenes: Gemini primero + respaldo gratis que nunca falla
 - Importante (lo verifiqué): Google cobra por generar imágenes vía API (no hay plan gratis para imágenes; la clave gratis solo da texto). Por eso "100% Gemini gratis" no es posible hoy. La app de Gemini sí da imágenes gratis, pero eso NO es la API que usa tu clave.
 - Solución para que SIEMPRE tengas imagen buena: 1) si tu clave Gemini tiene imágenes activas (facturación en Google AI Studio), se usa Gemini (máxima calidad, dice "✅ Creada con tu Gemini"); 2) si no, se usa un modelo abierto gratis (FLUX) con el MISMO prompt afinado por Gemini, para que salga fiel y profesional (ya no esas imágenes feas: el problema antes era la traducción del texto, ahora Gemini arma el prompt en inglés respetando exactamente lo que pides).
