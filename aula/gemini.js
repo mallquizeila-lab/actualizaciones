@@ -119,9 +119,14 @@ async function callGeminiResiliente(apiKey, model, messages, opt = {}) {
   try { return { texto: await callGemini(apiKey, messages, Object.assign({}, opt, { model })), modelo: model }; }
   catch (e) {
     if (e instanceof ErrClave) throw e;
-    if (!/no est[aá] disponible|respondi[oó] 404|not found|NOT_FOUND|is not supported|no se encontr/i.test(e.message || '')) throw e;
-    const mejor = await mejorModelo(apiKey, { timeout: opt.timeout || 20000 }); // puede lanzar ErrClave
-    if (!mejor || mejor === model) throw e;
+    const msg = e.message || '';
+    // Reintentamos con el modelo FLASH más nuevo (mejor cupo gratis) tanto si el modelo no existe (404)
+    // como si se agotó el cupo (429) o Gemini está sobrecargado (503): así la clave del docente aguanta mucho más.
+    const faltaModelo = /no est[aá] disponible|respondi[oó] 404|not found|NOT_FOUND|is not supported|no se encontr/i.test(msg);
+    const cupoOcupado = /cupo|agot[oó]|quota|RESOURCE_EXHAUSTED|overload|sobrecarg|UNAVAILABLE|unavailable|503|try again/i.test(msg);
+    if (!faltaModelo && !cupoOcupado) throw e;
+    let mejor; try { mejor = await mejorModelo(apiKey, { timeout: opt.timeout || 20000 }); } catch (e2) { if (e2 instanceof ErrClave) throw e2; throw e; } // ErrClave = clave mala: la mostramos
+    if (!mejor || mejor === model) throw e; // ya estaba en el mejor modelo y aun así falló: dejamos caer al respaldo
     return { texto: await callGemini(apiKey, messages, Object.assign({}, opt, { model: mejor })), modelo: mejor };
   }
 }

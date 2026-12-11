@@ -1,3 +1,9 @@
+9.124.0 · 🤖 Tu Gemini aguanta mucho más (menos "no respondió")
+- Si tu clave de Gemini se queda sin cupo del día (429) o Google está sobrecargado (503), Libretín ahora salta solo al modelo Flash más nuevo (que tiene más cupo gratis) antes de usar el respaldo. Resultado: tu Gemini personal responde muchas más veces.
+- El aviso cuando entra el respaldo ahora es más claro y menos alarmante: te dice que igual te respondió Gemini (el de ProfeTok) y que toques «Probar» si se repite.
+- Consejo: si tu clave está en el modelo «Pro», cámbiala a «Flash» (botón «✨ Modelo más nuevo» en «Conecta tu IA»): el tramo gratis de Flash es mucho mayor.
+- Archivos: aula/gemini.js, aula/public/app.js.
+
 9.123.0 · 🎙️ Voz de Libretín más humana (Ava) y que pronuncia bien
 - Libretín ahora habla con una voz neural multilingüe mucho más natural (Ava para la voz femenina, Andrew para la masculina), en vez de la voz anterior. Se nota en el recorrido «Aprende a usarlo» y en el chat por voz.
 - Corrige la pronunciación: ya no deletrea «TIC» en inglés; lo dice como palabra en español. También respeta «ProfeTok».
