@@ -18,7 +18,7 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
   const notaDe = (a, pts, tot) => { const p = tot ? pts / tot : 0; return a.escala === 'vigesimal' ? String(Math.round(p * 200) / 10) : p >= 0.9 ? 'AD' : p >= 0.7 ? 'A' : p >= 0.55 ? 'B' : 'C'; };
 
   async function ia(messages, max = 4000) {
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(180000), body: JSON.stringify({ messages, max, json: true }) });
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(180000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
     const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato. Intenta de nuevo.'); return JSON.parse(m[0]);
   }

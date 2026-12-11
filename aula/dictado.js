@@ -31,7 +31,7 @@ Responde SOLO con JSON con esta forma (listas vacías si no aplica):
 {"asistencia":[{"a":"A3","estado":"F|T|P|J"}],"demas_presentes":true|false,"notas":[{"a":"A3","curso":"C12","evaluacion":"título corto","valor":"18 o AD"}],"bitacora":[{"a":"A3","tipo":"conducta|logro|académica|salud|otro","texto":"redactado breve, respetuoso y objetivo","visible_padre":true}],"tareas":[{"curso":"C12","titulo":"...","descripcion":"...","entrega":"YYYY-MM-DD"}],"dudas":["nombres o datos que no entendiste"]}
 Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los demás presentes» → demas_presentes true. Usa SOLO códigos de la lista; si un nombre no coincide con nadie o es ambiguo, ponlo en "dudas" y no inventes. Para salud o temas delicados, visible_padre false y texto prudente.`;
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(90000),
-      body: JSON.stringify({ messages: [{ role: 'system', content: sistema }, { role: 'user', content: anonimizar(texto, P) }], max: 3000, json: true }) });
+      body: JSON.stringify({ messages: [{ role: 'system', content: sistema }, { role: 'user', content: anonimizar(texto, P) }], max: 3000, json: true, prefiere: true }) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error || 'La IA no respondió');
     const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato'); return JSON.parse(m[0]);
   }

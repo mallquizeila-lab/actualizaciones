@@ -53,7 +53,7 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
         return { texto: g.texto.trim(), motor: 'tuya' };
       } catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
     }
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000 }), signal: AbortSignal.timeout(180000) });
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000, prefiere: true }), signal: AbortSignal.timeout(180000) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');
     return { texto: j.text.trim(), motor: 'profetok' };
   }

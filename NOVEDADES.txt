@@ -1,3 +1,9 @@
+9.121.0 · 🤖 Libretín siempre con Gemini (en todo el asistente)
+- Ahora Libretín usa Google Gemini de primera en TODOS los apartados del asistente: el chat por voz, «Mi asistente», la Pizarra/ProfeCrea, las Presentaciones, la Música y la corrección de exámenes y el dictado. Antes solo algunos lo tenían fijo.
+- Si el docente conecta su propia clave Gemini (gratis), usa su cupo; si no, usa la IA compartida de ProfeTok, que también responde con Gemini.
+- Se mantiene un respaldo automático SOLO para que Libretín nunca se quede mudo si Gemini falla un instante; en condiciones normales siempre responde Gemini.
+- Archivos: aula/interactivo.js, aula/asistente.js, aula/correccion.js, aula/dictado.js (todas las llamadas del asistente piden Gemini).
+
 9.120.0 · 📌 Recados del equipo (mensajería interna entre staff)
 - Nueva sección «📌 Recados» para dirección, docentes y secretaría del mismo colegio/instituto. Tres formas en una:
   • 📣 Tablón: un recado para TODO el equipo (lo ven todos).

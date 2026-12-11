@@ -175,7 +175,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
     }
     if (!compartida) return null;
     // 2) IA compartida de ProfeTok. prefiere=Gemini (rápido y actual) por defecto; rapido=true solo para chat/herramientas cortas.
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max, rapido: !!opt.rapido, prefiere: !!opt.prefiere }), signal: AbortSignal.timeout(120000) });
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max, rapido: !!opt.rapido, prefiere: true }), signal: AbortSignal.timeout(120000) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error || !j.text) throw new Error(j.error || 'La IA no respondió. Intenta de nuevo en un momento.');
     return j.text;
