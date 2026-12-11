@@ -286,34 +286,54 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // Límite 15 imágenes al día por docente. Privacidad (Ley 29733): solo sale el texto que escribe el docente,
   // NUNCA datos de alumnos; safe=true para contenido apto de escuela.
   const IMG_TOPE = 15;
-  // Helper compartido: genera una imagen EXCLUSIVAMENTE con la clave Gemini del docente (nada de servicios externos tipo Pollinations).
-  // Devuelve {img} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
+  const IMG_BASE = E.IMAGEN_IA_URL || 'https://image.pollinations.ai/prompt/';
+  const SIN_RESPALDO_IMG = /^(1|true|si|sí)$/i.test(String(E.SIN_RESPALDO_IMG || '')); // si se activa, SOLO Gemini (sin respaldo gratis)
+  // Genera una imagen. Orden: 1) Gemini del docente (máxima calidad; en Google la imagen por API es de pago),
+  // 2) respaldo gratis (modelo abierto) con el MISMO prompt afinado, para que el docente nunca se quede sin imagen.
+  // Devuelve {img, motor} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
   async function generarImagenIA(descripcion, W, H, u) {
     const idea = limpio(descripcion, 400);
     if (!idea) return { aviso: 'Dime qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).' };
-    // Imágenes = SOLO Gemini del docente. Sin clave conectada, no generamos (no usamos Pollinations ni otro externo).
+    W = Math.max(256, Math.min(1280, Math.round(+W || 1024))); H = Math.max(256, Math.min(1280, Math.round(+H || 1024)));
     const kImg = (u && u.id) ? leerClave(u.id) : null;
-    if (!kImg) return { aviso: 'Para crear imágenes conecta tu Gemini (gratis) en «Mi asistente → Conecta tu IA». Libretín las genera con tu propia IA, con mejor calidad.' };
-    // Afinamos el prompt con la MISMA clave Gemini: fiel a la descripción y de calidad profesional (si falla, usamos la idea tal cual).
+    // Afinamos el prompt a inglés fiel y profesional. Con la clave del docente (texto Gemini, gratis) o con la IA compartida.
     let prompt = idea;
+    const sysPrompt = 'Convierte la idea en un PROMPT de imagen EN INGLÉS, fiel y detallado (máx 60 palabras): respeta EXACTAMENTE lo que pide el usuario (sujeto, pose, acción, lugar, luz). Estilo fotográfico/ilustración profesional, buena composición e iluminación. Apto para escuela: sin texto escrito dentro de la imagen, sin personas reales identificables, sin marcas ni logos. Devuelve SOLO el prompt.';
     try {
-      const mej = await gem.callGeminiResiliente(kImg.key, kImg.modelo, [
-        { role: 'system', content: 'Convierte la idea en un PROMPT de imagen EN INGLÉS, fiel y detallado (máx 60 palabras): respeta EXACTAMENTE lo que pide el usuario (sujeto, pose, acción, lugar, luz). Estilo fotográfico/ilustración profesional, buena composición e iluminación. Apto para escuela: sin texto escrito dentro de la imagen, sin personas reales identificables, sin marcas ni logos. Devuelve SOLO el prompt.' },
-        { role: 'user', content: idea }
-      ], { max: 180, rapido: true, timeout: 25000 });
-      if (mej && mej.texto) prompt = mej.texto.trim().replace(/^["']|["']$/g, '').slice(0, 600);
-    } catch (e) { /* si el afinado falla, seguimos con la idea original */ }
-    try {
-      const gi = await gem.generarImagen(kImg.key, prompt, { model: kImg.modelo, timeout: 90000 });
-      if (gi && gi.img) return { img: gi.img, motor: 'gemini' };
-      return { aviso: 'Tu Gemini no devolvió una imagen esta vez. Intenta de nuevo o cambia un poco la descripción.' };
-    } catch (e) {
-      if (e instanceof gem.ErrClave) return { aviso: 'Tu clave de Gemini no puede generar imágenes todavía. Revísala en «Conecta tu IA» (o activa la generación de imágenes en Google AI Studio).' };
-      const m = String(e.message || '');
-      if (/cupo|agot|quota|RESOURCE_EXHAUSTED|429/i.test(m)) return { aviso: 'Tu cupo de imágenes de Gemini por hoy se agotó. Intenta más tarde.' };
-      if (/no est|404|not found|NOT_FOUND|not supported/i.test(m)) return { aviso: 'Tu clave de Gemini aún no tiene disponible la generación de imágenes. Actívala en Google AI Studio e intenta de nuevo.' };
-      return { aviso: 'Tu Gemini no pudo crear la imagen ahora (' + m.slice(0, 80) + '). Intenta de nuevo en un momento.' };
+      if (kImg) {
+        const mej = await gem.callGeminiResiliente(kImg.key, kImg.modelo, [{ role: 'system', content: sysPrompt }, { role: 'user', content: idea }], { max: 180, rapido: true, timeout: 25000 });
+        if (mej && mej.texto) prompt = mej.texto.trim().replace(/^["']|["']$/g, '').slice(0, 600);
+      } else if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
+        const en = await ia([{ role: 'system', content: sysPrompt }, { role: 'user', content: idea }], 180, { rapido: true, u });
+        if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 600);
+      }
+    } catch (e) { /* si el afinado falla, usamos la idea tal cual */ }
+    // 1) Gemini del docente (máxima calidad). En Google la generación de imágenes por API requiere facturación activa.
+    let geminiMsg = '';
+    if (kImg) {
+      try {
+        const gi = await gem.generarImagen(kImg.key, prompt, { model: kImg.modelo, timeout: 90000 });
+        if (gi && gi.img) return { img: gi.img, motor: 'gemini' };
+      } catch (e) {
+        const m = String(e.message || '');
+        if (e instanceof gem.ErrClave) geminiMsg = 'Tu clave de Gemini no pudo (revísala en «Conecta tu IA»).';
+        else if (/no est|404|not found|NOT_FOUND|not supported/i.test(m)) geminiMsg = 'Tu Gemini aún no tiene imágenes (en Google son de pago: activa facturación para calidad Gemini).';
+        else if (/cupo|agot|quota|RESOURCE_EXHAUSTED|429/i.test(m)) geminiMsg = 'Tu cupo de imágenes Gemini se agotó.';
+      }
     }
+    if (SIN_RESPALDO_IMG) return { aviso: (geminiMsg || 'Gemini no generó la imagen.') + ' (Respaldo gratis desactivado.)' };
+    // 2) Respaldo gratis (modelo abierto FLUX) con el prompt afinado, para no dejar al docente sin imagen.
+    const url = IMG_BASE + encodeURIComponent(prompt + ', professional, highly detailed, sharp focus, good lighting') + `?width=${W}&height=${H}&model=flux&nologo=true&enhance=true&safe=true&seed=` + Math.floor(Math.random() * 1e6);
+    let r;
+    try { r = await fetch(url, { signal: AbortSignal.timeout(90000), headers: { accept: 'image/*' } }); }
+    catch (e) { return { aviso: (geminiMsg ? geminiMsg + ' ' : '') + 'El generador gratis no respondió. Intenta de nuevo en un momento.' }; }
+    if (!r || !r.ok) return { aviso: (geminiMsg ? geminiMsg + ' ' : '') + 'El generador gratis está ocupado ahora. Intenta de nuevo.' };
+    const ct = (r.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+    if (!/^image\//.test(ct)) return { aviso: 'No se pudo generar la imagen. Intenta con otra descripción.' };
+    let buf;
+    try { buf = Buffer.from(await r.arrayBuffer()); } catch (e) { return { aviso: 'No se pudo leer la imagen. Intenta de nuevo.' }; }
+    if (!buf.length || buf.length > 4e6) return { aviso: 'La imagen salió muy pesada. Intenta con un tamaño menor.' };
+    return { img: 'data:' + ct + ';base64,' + buf.toString('base64'), motor: 'libre' };
   }
   API['POST /api/tic/imagen-ia'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
@@ -321,7 +341,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (!limpio(b.prompt, 300)) throw 'Escribe qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).';
     const res = await generarImagenIA(b.prompt, b.w, b.h, u);
     if (res.img) imgSuma(u.id); // solo cuenta cuando sí hubo imagen
-    return res.img ? { img: res.img, restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) } : res;
+    return res.img ? { img: res.img, motor: res.motor, restantes: Math.max(0, IMG_TOPE - imgUsadas(u.id)) } : res;
   };
 
   // ===== 📌 Muro Digital (estilo Padlet): tarjetas con texto, color e imagen; enlace público para compartir =====

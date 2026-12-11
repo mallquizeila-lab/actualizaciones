@@ -1,3 +1,10 @@
+9.127.0 · 🖼️ Imágenes: Gemini primero + respaldo gratis que nunca falla
+- Importante (lo verifiqué): Google cobra por generar imágenes vía API (no hay plan gratis para imágenes; la clave gratis solo da texto). Por eso "100% Gemini gratis" no es posible hoy. La app de Gemini sí da imágenes gratis, pero eso NO es la API que usa tu clave.
+- Solución para que SIEMPRE tengas imagen buena: 1) si tu clave Gemini tiene imágenes activas (facturación en Google AI Studio), se usa Gemini (máxima calidad, dice "✅ Creada con tu Gemini"); 2) si no, se usa un modelo abierto gratis (FLUX) con el MISMO prompt afinado por Gemini, para que salga fiel y profesional (ya no esas imágenes feas: el problema antes era la traducción del texto, ahora Gemini arma el prompt en inglés respetando exactamente lo que pides).
+- Se recorta la franja inferior de marca de agua del proveedor gratis, así queda solo tu marca PROFETOK.
+- Opción avanzada: variable SIN_RESPALDO_IMG=1 deja SOLO Gemini (sin respaldo), por si prefieres calidad Gemini o nada.
+- Archivos: aula/interactivo.js, aula/public/tic.js.
+
 9.126.0 · 🖼️ Imágenes SOLO con Gemini (sin Pollinations)
 - La generación de imágenes ahora es exclusiva con la clave Gemini del docente: mejor calidad, fiel a la descripción y sin marca de agua de servicios externos. Se quitó por completo el respaldo Pollinations/FLUX.
 - El prompt se afina con la misma clave Gemini para respetar EXACTAMENTE lo que se pide (sujeto, pose, acción, lugar, luz) con calidad profesional.

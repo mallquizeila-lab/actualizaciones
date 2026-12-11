@@ -607,13 +607,13 @@
               prev.innerHTML = ''; prev.appendChild(el('img', { src, style: 'max-width:100%;border:1px solid #e2e8f0;border-radius:10px;display:block' }));
             };
             img.src = r.img;
-            estado.textContent = 'Listo ✓' + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
+            estado.textContent = (r.motor === 'gemini' ? '✅ Creada con tu Gemini' : 'Listo ✓') + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
           } else { estado.textContent = '⚠️ No se pudo generar. Intenta con otra descripción.'; }
         } catch (e) { estado.textContent = '⚠️ ' + e.message; }
         finally { b.disabled = false; b.textContent = '✨ Crear imagen'; }
       };
       b.onclick = generar; c.appendChild(b); c.appendChild(estado); c.appendChild(prev);
-      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Modelo abierto FLUX · gratis · hasta 15 al día. Vuelve a dar «Crear imagen» para otra versión distinta.</p>');
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Primero intenta con <b>tu Gemini</b> (si tu clave tiene activada la generación de imágenes en Google AI Studio); si no, usa un modelo abierto gratis. Hasta 15 al día. Vuelve a dar «Crear imagen» para otra versión distinta.</p>');
     }
 
     // ---------- panel: Brand Kit (colores, fuentes y logo del docente) ----------
