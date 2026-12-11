@@ -1,3 +1,9 @@
+9.123.0 · 🎙️ Voz de Libretín más humana (Ava) y que pronuncia bien
+- Libretín ahora habla con una voz neural multilingüe mucho más natural (Ava para la voz femenina, Andrew para la masculina), en vez de la voz anterior. Se nota en el recorrido «Aprende a usarlo» y en el chat por voz.
+- Corrige la pronunciación: ya no deletrea «TIC» en inglés; lo dice como palabra en español. También respeta «ProfeTok».
+- Sigue siendo 100% gratis (edge-tts, 0 créditos) y, si Edge falla, cae a la voz de respaldo como siempre.
+- Archivo: server.js (endpoint /api/libretin-voz de ShortForge).
+
 9.122.0 · 🧰 Tres herramientas de aula nuevas (gratis) + recorrido actualizado
 - ⭐ Puntos de la clase: premia con estrellitas a cada alumno (como ClassDojo). Trae tu lista real de alumnos, se ordenan solos por puntaje y todo se guarda en el dispositivo. Botones + / − y «Reiniciar».
 - 🔳 Generador de QR: escribe un enlace o texto y crea un QR al instante para proyectar o imprimir (para que alumnos y familias entren a un formulario, video o tu Muro con la cámara). Sin internet extra, gratis.

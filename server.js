@@ -339,14 +339,16 @@ async function api(u, q, U, r) {
     // (reasoning bajo) y corta a los 12 s: solo para el chat corto, nunca para láminas/exámenes largos.
     const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido }); return { text: r.text || '' };
   }
-  // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal es-PE (Camila/Alex), nada de voz robot.
+  // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal multilingüe (Ava/Andrew), humana y clara, nada de voz robot.
   if (u === '/api/libretin-voz' && P) {
     const ipq = String(q.socket.remoteAddress || ''); if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ipq) || !E.LIBRETIN_IA_TOKEN || q.headers['x-sf-token'] !== E.LIBRETIN_IA_TOKEN) throw new Error('No autorizado');
     const o = await json(q);
     const texto = String(o.text || o.texto || '').replace(/\s+/g, ' ').slice(0, 800).trim();
     if (!texto) throw new Error('Sin texto');
-    const voz = o.voz === 'M' ? 'es-PE-AlexNeural' : 'es-PE-CamilaNeural';
-    const url = await tts.preview({ voice: voz, rate: 0, pitch: 0 }, texto); // '/files/cache/voz-xxx.mp3'
+    // Voz natural de Libretín: Ava (F) / Andrew (M), multilingües, suenan humanas. Normalizamos siglas para que las pronuncie bien en español (no deletrea "TIC" en inglés).
+    const voz = o.voz === 'M' ? 'en-US-AndrewMultilingualNeural' : 'en-US-AvaMultilingualNeural';
+    const textoVoz = texto.replace(/\bT\.?\s?I\.?\s?C\.?s?\b/g, 'tic').replace(/\bPROFETOK\b/gi, 'ProfeTok');
+    const url = await tts.preview({ voice: voz, rate: 0, pitch: 0 }, textoVoz); // '/files/cache/voz-xxx.mp3'
     const f = path.join(DATA, url.replace(/^\/files\//, ''));
     if (!fs.existsSync(f)) throw new Error('No se generó la voz');
     return { audio: 'data:audio/mpeg;base64,' + fs.readFileSync(f).toString('base64') };
