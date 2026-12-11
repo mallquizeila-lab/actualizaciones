@@ -1,17 +1,17 @@
-# Graph Report - actualizaciones  (2026-12-09)
+# Graph Report - actualizaciones  (2026-12-11)
 
 ## Corpus Check
-- 203 files · ~790,896 words
+- 204 files · ~792,935 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 31 file(s) not represented in the graph (top: .xml 10, (none) 7, .bat 4)
 
 ## Summary
-- 4963 nodes · 10882 edges · 220 communities (161 shown, 59 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 1049 edges (avg confidence: 0.85)
+- 4969 nodes · 10892 edges · 231 communities (161 shown, 70 thin omitted)
+- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 1045 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0a1decc5`
+- Built from commit: `e4690a48`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,7 +20,7 @@
 - parseJSON
 - aula/public/app.js
 - It
-- zi
+- .setAttribute
 - yupicards.js
 - hc
 - viral/server.js
@@ -37,7 +37,7 @@
 - huerto.js
 - draw.js
 - .copy
-- comments.js
+- store.js
 - ai.js
 - Dt
 - Mi
@@ -52,8 +52,8 @@
 - ie
 - li
 - worker.js
-- constructor
-- server
+- Bs
+- Plano 02 — Expediente integral del alumno ("gemelo digital")
 - api
 - Ce
 - accion
@@ -69,7 +69,7 @@
 - uh
 - perfil.js
 - yupicards_online.js
-- .copy
+- Mo
 - perfect-freehand.js
 - Kl
 - kn
@@ -93,14 +93,14 @@
 - Mt
 - anim/director.js
 - .constructor
-- ba
+- .setFromMatrixPosition
 - An
-- Ye
+- bs
 - json
 - sc
 - anim/render.js
 - package.json
-- Bs
+- constructor
 - _i
 - ze
 - clipper_viral.py
@@ -108,16 +108,16 @@
 - nube.js
 - prompts.js
 - recop.js
-- rn
+- pl
 - 🎓 ProfeTok · sistema para docentes y familias
 - abrir
 - api
 - .copy
 - ys
 - xl
-- ks
+- zi
 - Xe
-- lib/avisos.js
+- Co
 - libretin.js
 - construir
 - arte.js
@@ -171,7 +171,6 @@
 - herramientas-aula.js
 - abrirMuro
 - 🔎 Buscador de primeros clientes — ProfeTok
-- .updateMatrix
 - .constructor
 - correccion.js
 - Plano 05 — Motor de aprendizaje adaptativo + certificación
@@ -188,10 +187,10 @@
 - _this
 - 🧰 Catálogo de IA de código abierto (para ShortForge, ProfeTok y Yupitok)
 - dominios.js
-- autoGSC
+- diario
 - GLTFLightsExtension
 - fs
-- demo.js
+- ref_path
 - crear
 - public/amigos.js
 - sonido.js
@@ -218,41 +217,51 @@
 - Sl
 - Vc
 - actualizar.sh
+- na
+- lib/crecer.js
+- adjuntos.js
+- .fromBufferAttribute
+- Lt
+- ba
+- bo
+- To
+- oo
+- clone
 
 ## God Nodes (most connected - your core abstractions)
 1. `api()` - 121 edges
 2. `oe` - 112 edges
 3. `It` - 88 edges
 4. `api()` - 70 edges
-5. `parseJSON()` - 68 edges
-6. `api()` - 67 edges
+5. `api()` - 70 edges
+6. `parseJSON()` - 68 edges
 7. `abrirEditor()` - 64 edges
 8. `ie` - 61 edges
 9. `li` - 60 edges
 10. `Zt` - 57 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `🚪 Portería con QR — porteria.js` --references--> `alInstante()`  [INFERRED]
-  PROFETOK.md → aula/avisos.js
+- `2. De dónde sale cada parte (reutilizar, no reinventar)` --references--> `riesgo()`  [INFERRED]
+  aula/planos/02-expediente-integral.md → aula/server.js
+- `6. Reportes y "planes de intervención"` --references--> `riesgo()`  [INFERRED]
+  aula/planos/02-expediente-integral.md → aula/server.js
 - `decode()` --indirect_call--> `stream()`  [INFERRED]
   aula/public/lib/jsQR.js → viral/herramientas/prueba_carga.js
 - `p()` --indirect_call--> `O()`  [INFERRED]
   aula/public/lib/perfect-freehand.js → viral/public/three.min.js
-- `cargar_config()` --indirect_call--> `f()`  [INFERRED]
-  fake-live-tiktok/listener.py → aula/demo/video/editar2.py
-- `main()` --indirect_call--> `f()`  [INFERRED]
-  python/voz_clonada.py → aula/demo/video/editar2.py
+- `🚪 Portería con QR — porteria.js` --references--> `alInstante()`  [INFERRED]
+  PROFETOK.md → aula/avisos.js
 
 ## Import Cycles
-- 2-file cycle: `lib/ai.js -> lib/avisos.js -> lib/ai.js`
 - 2-file cycle: `lib/avisos.js -> lib/publish.js -> lib/avisos.js`
-- 2-file cycle: `lib/agencia.js -> lib/trabajos.js -> lib/agencia.js`
+- 2-file cycle: `lib/ai.js -> lib/avisos.js -> lib/ai.js`
+- 2-file cycle: `lib/publish.js -> lib/redes.js -> lib/publish.js`
 - 2-file cycle: `lib/agencia.js -> lib/webs.js -> lib/agencia.js`
+- 2-file cycle: `lib/agencia.js -> lib/trabajos.js -> lib/agencia.js`
 - 2-file cycle: `lib/trabajos.js -> lib/webs.js -> lib/trabajos.js`
 - 2-file cycle: `lib/comments.js -> lib/publish.js -> lib/comments.js`
 - 2-file cycle: `lib/crecer.js -> lib/publish.js -> lib/crecer.js`
 - 2-file cycle: `lib/seo.js -> lib/worker.js -> lib/seo.js`
-- 2-file cycle: `lib/publish.js -> lib/redes.js -> lib/publish.js`
 - 3-file cycle: `lib/avisos.js -> lib/publish.js -> lib/comments.js -> lib/avisos.js`
 - 3-file cycle: `lib/crecer.js -> lib/publish.js -> lib/redes.js -> lib/crecer.js`
 - 3-file cycle: `lib/agencia.js -> lib/trabajos.js -> lib/webs.js -> lib/agencia.js`
@@ -265,7 +274,7 @@
 - 4-file cycle: `lib/agencia.js -> lib/textosPortal.js -> lib/webs.js -> lib/og.js -> lib/agencia.js`
 - 4-file cycle: `lib/agencia.js -> lib/textosPortal.js -> lib/webs.js -> lib/trabajos.js -> lib/agencia.js`
 
-## Communities (220 total, 59 thin omitted)
+## Communities (231 total, 70 thin omitted)
 
 ### Community 0 - "three.min.js"
 Cohesion: 0.03
@@ -273,43 +282,35 @@ Nodes (62): _activateAction(), _addInactiveAction(), _addInactiveBinding(), Ar()
 
 ### Community 1 - "parseJSON"
 Cohesion: 0.04
-Nodes (103): analizar(), frames(), fs, guionDe(), path, reviewP(), AMBIENTES, casa() (+95 more)
+Nodes (117): AMBIENTES, casa(), compilar(), flashGlitch(), norm(), plan(), SFX_REGLAS, zoomExpr() (+109 more)
 
 ### Community 2 - "aula/public/app.js"
 Cohesion: 0.07
-Nodes (89): pagina(), abrirRecurso(), activarPush(), api(), asistenciaFam(), asistenteV(), aula(), avanceAlumno() (+81 more)
+Nodes (85): abrirHilo(), abrirRecurso(), activarPush(), api(), asistenciaFam(), asistenteV(), aula(), avanceAlumno() (+77 more)
 
-### Community 3 - "It"
-Cohesion: 0.03
-Nodes (8): Co, go(), It, Ki(), moveTo(), oo, Ro, To
-
-### Community 4 - "zi"
-Cohesion: 0.04
-Nodes (20): Al, Ci, Do, El, gl, p(), Io, v() (+12 more)
+### Community 4 - ".setAttribute"
+Cohesion: 0.08
+Nodes (11): Al, Ci, El, p(), v(), lo, Ml, Po (+3 more)
 
 ### Community 5 - "yupicards.js"
 Cohesion: 0.08
 Nodes (77): compartir(), entrar(), inicio(), marcador(), pintar(), unir(), abrirSobre(), album() (+69 more)
 
 ### Community 6 - "hc"
-Cohesion: 0.03
-Nodes (33): bindSkeletons(), clone(), dc, fc, hc, lc, load(), loadAsync() (+25 more)
+Cohesion: 0.04
+Nodes (27): bindSkeletons(), dc, hc, load(), loadAsync(), mc, c(), l() (+19 more)
 
 ### Community 7 - "viral/server.js"
 Cohesion: 0.03
 Nodes (74): ACAD, altDe(), APOYO_LINKS, CACHE_ARCH, CAT_EN, CAT_ES, CATALOGO, catalogoPro() (+66 more)
 
 ### Community 8 - "util.js"
-Cohesion: 0.05
-Nodes (67): autoNoche(), buscar(), cmp(), estado(), fs, instalar(), INTENTO, liberarEspacio() (+59 more)
+Cohesion: 0.09
+Nodes (46): autoNoche(), buscar(), cmp(), estado(), fs, instalar(), INTENTO, liberarEspacio() (+38 more)
 
 ### Community 9 - "api"
 Cohesion: 0.07
-Nodes (75): crearPreguntas(), accionGuia(), accionLink(), AJ(), ajustesEmbajador(), analizarLink(), ARC, borrarCampana() (+67 more)
-
-### Community 10 - "oe"
-Cohesion: 0.04
-Nodes (3): oe, Tl, Us
+Nodes (80): crearPreguntas(), accionGuia(), accionLink(), AJ(), ajustesEmbajador(), analizarLink(), ARC, armar() (+72 more)
 
 ### Community 11 - "abrirEditor"
 Cohesion: 0.06
@@ -317,11 +318,11 @@ Nodes (64): abrirEditor(), abrirQuitarFondo(), ajustar(), apiPub(), aplicarOps()
 
 ### Community 12 - "aula/server.js"
 Cohesion: 0.04
-Nodes (52): activarPago(), adaptM, ahora(), API, ARCH, asistente, audit(), avisar() (+44 more)
+Nodes (77): activarPago(), adaptM, ahora(), alumnosVisibles(), aNum(), API, ARCH, asistente (+69 more)
 
 ### Community 13 - "publish.js"
-Cohesion: 0.07
-Nodes (62): cruzada(), despuesDeFacebook(), enlaces(), fs, graph(), historia(), kitGrupos(), limpio() (+54 more)
+Cohesion: 0.06
+Nodes (75): action(), AUTO_OK, autoSend(), C, check(), claveDe(), fbFetch(), FILE (+67 more)
 
 ### Community 14 - "crear"
 Cohesion: 0.07
@@ -336,8 +337,8 @@ Cohesion: 0.05
 Nodes (13): Ft(), kt(), Kt, qs, $s, setFromCartesianCoords(), setFromVector3(), St() (+5 more)
 
 ### Community 17 - "Ti"
-Cohesion: 0.06
-Nodes (6): Ai, Ei, Lt(), na, Rt(), Ti
+Cohesion: 0.09
+Nodes (3): Ai, Ei, Ti
 
 ### Community 18 - "huerto.js"
 Cohesion: 0.08
@@ -348,20 +349,20 @@ Cohesion: 0.09
 Nodes (47): actor(), bibliotecaBG(), boca(), bosqueNocheBG(), botas(), BR, candle(), cascoGriego() (+39 more)
 
 ### Community 20 - ".copy"
-Cohesion: 0.05
-Nodes (15): $a, bi, bl, distanceToPoint(), Dl, Fl, Ga, Il (+7 more)
+Cohesion: 0.04
+Nodes (19): _a(), $a, bi, bl, distanceToPoint(), Dl, Fl, Ga (+11 more)
 
-### Community 21 - "comments.js"
-Cohesion: 0.10
-Nodes (45): action(), AUTO_OK, autoSend(), C, check(), claveDe(), fbFetch(), FILE (+37 more)
+### Community 21 - "store.js"
+Cohesion: 0.14
+Nodes (28): comentarios(), diario(), escanear(), googleTrends(), radarP(), start(), T(), wikipedia() (+20 more)
 
 ### Community 22 - "ai.js"
 Cohesion: 0.09
-Nodes (43): active(), agotado, altCache, ask(), askStream(), BUSY, callOne(), cmpVer() (+35 more)
+Nodes (44): active(), agotado, altCache, ask(), askStream(), BUSY, callOne(), cmpVer() (+36 more)
 
 ### Community 24 - "Mi"
-Cohesion: 0.07
-Nodes (24): al(), cl(), dl(), el(), hl(), Ho(), il(), jo() (+16 more)
+Cohesion: 0.13
+Nodes (21): al(), cl(), dl(), el(), hl(), Ho(), il(), jo() (+13 more)
 
 ### Community 25 - "difusion.js"
 Cohesion: 0.08
@@ -373,7 +374,7 @@ Nodes (29): ACT, ADJ_ICO, adjPend(), almacenEstado(), AP_RAPIDOS, AP_TIPOS, AYUD
 
 ### Community 27 - "lib/webs.js"
 Cohesion: 0.08
-Nodes (42): autoCrear(), chequeo(), clienteP(), coherentes(), cola, COMUNES, crypto, CSS() (+34 more)
+Nodes (40): autoGSC(), automatizar(), avisar(), baseDe(), clienteP(), cola, COMUNES, conectarDominio() (+32 more)
 
 ### Community 28 - "trabajos.js"
 Cohesion: 0.12
@@ -384,40 +385,36 @@ Cohesion: 0.05
 Nodes (36): defaults, runs-on, steps, run, YC_KEY_ALIAS, YC_KEY_PASSWORD, YC_KEYSTORE_FILE, YC_KEYSTORE_PASSWORD (+28 more)
 
 ### Community 30 - "agencia.js"
-Cohesion: 0.11
-Nodes (40): accion(), anotarConsulta(), avisar(), C, cfg(), chat(), chatNegocio(), conocimiento() (+32 more)
+Cohesion: 0.12
+Nodes (38): accion(), anotarConsulta(), avisar(), C, cfg(), chat(), chatNegocio(), conocimiento() (+30 more)
 
 ### Community 31 - "centroia.js"
 Cohesion: 0.11
-Nodes (38): accion(), activo(), archivo(), bajarVideo(), candidatos(), cfg(), comfy(), configurar() (+30 more)
+Nodes (37): accion(), activo(), archivo(), bajarVideo(), candidatos(), cfg(), comfy(), configurar() (+29 more)
 
 ### Community 32 - "server.js"
-Cohesion: 0.07
-Nodes (30): chatSystem(), DIR, fs, hacer(), hoy(), iniciar(), path, clavesPorVencer() (+22 more)
+Cohesion: 0.06
+Nodes (36): DIR, buscar(), CATS, descargar(), fs, path, state, DIR (+28 more)
 
 ### Community 35 - "worker.js"
-Cohesion: 0.12
-Nodes (35): armar(), shortYupitok(), { execFile }, num(), revisar(), addDays(), pick(), addOwnVideo() (+27 more)
+Cohesion: 0.13
+Nodes (31): { execFile }, num(), revisar(), addDays(), addOwnVideo(), conTimeout(), delDia(), EN_VUELO (+23 more)
 
-### Community 36 - "constructor"
-Cohesion: 0.07
-Nodes (16): constructor(), a(), o(), ee, _initMemoryManager(), Ja, qc, Qt() (+8 more)
+### Community 36 - "Bs"
+Cohesion: 0.05
+Nodes (16): Bs(), x(), y(), cn, ee, Gn(), hn, ne (+8 more)
 
-### Community 37 - "server"
-Cohesion: 0.08
-Nodes (35): 0. Qué es y qué NO es, 1. Ley 29733 (datos personales) — reglas duras, 2. De dónde sale cada parte (reutilizar, no reinventar), 3. Tabla nueva: `seguimiento`, 4. Cifrado de campo (sin librerías externas), 5. Vista "Expediente" (UI), 6. Reportes y "planes de intervención", 7. Endpoints (borrador) (+27 more)
+### Community 37 - "Plano 02 — Expediente integral del alumno ("gemelo digital")"
+Cohesion: 0.17
+Nodes (11): 0. Qué es y qué NO es, 1. Ley 29733 (datos personales) — reglas duras, 2. De dónde sale cada parte (reutilizar, no reinventar), 3. Tabla nueva: `seguimiento`, 4. Cifrado de campo (sin librerías externas), 5. Vista "Expediente" (UI), 6. Reportes y "planes de intervención", 7. Endpoints (borrador) (+3 more)
 
 ### Community 38 - "api"
 Cohesion: 0.07
 Nodes (36): acadLecc(), actividadSegura(), admin(), api(), archivo(), clientIp(), clip(), csv() (+28 more)
 
-### Community 39 - "Ce"
-Cohesion: 0.09
-Nodes (3): _a(), Ce, vn
-
 ### Community 40 - "accion"
-Cohesion: 0.22
-Nodes (34): accion(), ai(), aprobarBuenas(), ASSETS(), aWebp(), datosDesdePortal(), diario(), enCola() (+26 more)
+Cohesion: 0.30
+Nodes (26): parseJSON(), accion(), ai(), ASSETS(), aWebp(), datosDesdePortal(), estudioNicho(), fotoReal() (+18 more)
 
 ### Community 43 - "libretin-3d.js"
 Cohesion: 0.13
@@ -428,12 +425,12 @@ Cohesion: 0.12
 Nodes (30): A, accion(), ajustes(), BASE(), contexto(), crear(), crearDibujo(), crecerHoy() (+22 more)
 
 ### Community 45 - "imagenes.js"
-Cohesion: 0.13
-Nodes (31): imagenBase(), costo(), cupo(), DIMS, fs, generar(), guardar(), hoyUTC() (+23 more)
+Cohesion: 0.15
+Nodes (20): imagenBase(), costo(), DIMS, fs, generar(), guardar(), hoyUTC(), limpiar() (+12 more)
 
 ### Community 46 - "viral.js"
 Cohesion: 0.08
-Nodes (32): admin(), ARQ_EN, arteJob, BIN, CF_EXE, crypto, DATOS, destacar() (+24 more)
+Nodes (34): admin(), ARQ_EN, arteJob, BIN, CF_EXE, crypto, DATOS, DIR (+26 more)
 
 ### Community 47 - "chat.js"
 Cohesion: 0.11
@@ -443,6 +440,10 @@ Nodes (25): apodo(), AVATARES, crear(), admin(), bot(), emitir(), http(), jugar(
 Cohesion: 0.07
 Nodes (5): bind(), getValue(), hh, setValue(), subscribe_()
 
+### Community 50 - "uh"
+Cohesion: 0.07
+Nodes (18): ks(), et(), F(), G(), H(), it(), k(), nt() (+10 more)
+
 ### Community 51 - "perfil.js"
 Cohesion: 0.17
 Nodes (24): avanzar(), aviso(), codigo(), crearCuenta(), entrar(), entrarSocial(), evento(), ganar() (+16 more)
@@ -451,37 +452,33 @@ Nodes (24): avanzar(), aviso(), codigo(), crearCuenta(), entrar(), entrarSocial(
 Cohesion: 0.16
 Nodes (28): azar(), BOTS, codigoNuevo(), COLS, crear(), avisar(), botsAtrapan(), empezar() (+20 more)
 
-### Community 53 - ".copy"
-Cohesion: 0.08
-Nodes (3): clampPoint(), ic, Mo
-
 ### Community 54 - "perfect-freehand.js"
 Cohesion: 0.19
 Nodes (26): A(), b(), c(), d(), ee(), f(), g(), h() (+18 more)
 
 ### Community 55 - "Kl"
-Cohesion: 0.10
-Nodes (7): Gl(), Jl, kl(), Kl, _l, Ql, Vl()
+Cohesion: 0.05
+Nodes (10): ec, Gl(), ic, Jl, kl(), Kl, Ql, rc (+2 more)
 
 ### Community 56 - "kn"
-Cohesion: 0.15
-Nodes (7): Gn(), Hn(), Ji, jn(), kn, Vn(), Wn()
+Cohesion: 0.11
+Nodes (11): en(), Hn(), Ji, jn(), kn, Qi(), rn, tn() (+3 more)
 
 ### Community 57 - "ref_crypto"
-Cohesion: 0.08
-Nodes (13): crypto, crear(), crypto, crypto, crypto, crear(), crypto, fs (+5 more)
+Cohesion: 0.10
+Nodes (10): crypto, crear(), crypto, crypto, crypto, huella(), crear(), avisar() (+2 more)
 
 ### Community 58 - "crear"
-Cohesion: 0.14
-Nodes (25): crear(), alPagar(), alRegistrar(), avisarDueno(), contacto(), fichas(), porCorreo(), porPush() (+17 more)
+Cohesion: 0.11
+Nodes (32): crear(), alPagar(), alRegistrar(), avisarDueno(), contacto(), fichas(), pagina(), porCorreo() (+24 more)
 
 ### Community 59 - "jsQR.js"
 Cohesion: 0.14
 Nodes (23): computeDimension(), countBlackWhiteRun(), countBlackWhiteRunTowardsPoint(), decode(), decodeAlphanumeric(), decodeByte(), decodeKanji(), decodeNumeric() (+15 more)
 
 ### Community 60 - "store.js"
-Cohesion: 0.16
-Nodes (25): auto(), buscar(), clip(), frases(), fs, fuente(), grupos(), guardar() (+17 more)
+Cohesion: 0.30
+Nodes (15): auto(), buscar(), clip(), frases(), fs, fuente(), grupos(), guardar() (+7 more)
 
 ### Community 61 - "jugar"
 Cohesion: 0.15
@@ -500,8 +497,8 @@ Cohesion: 0.21
 Nodes (27): academia(), avisoCampeones(), avisoHoraFeliz(), avisoRacha(), avisoReto(), contar(), cuentos(), descEs() (+19 more)
 
 ### Community 66 - "omniroute.js"
-Cohesion: 0.19
-Nodes (25): ajustar(), anota(), arrancar(), cfg(), CLAVES, cli(), corriendo(), detener() (+17 more)
+Cohesion: 0.20
+Nodes (24): ajustar(), anota(), arrancar(), cfg(), CLAVES, cli(), corriendo(), detener() (+16 more)
 
 ### Community 67 - "esc"
 Cohesion: 0.10
@@ -528,8 +525,8 @@ Cohesion: 0.18
 Nodes (21): alt(), iniciar(), animar(), bucle(), construir(), portal(), decorar(), emojiSprite() (+13 more)
 
 ### Community 74 - "Mt"
-Cohesion: 0.08
-Nodes (15): cn, Cn(), Gs(), hn, Mt(), wt(), Ln(), _n() (+7 more)
+Cohesion: 0.09
+Nodes (15): Cn(), Gs(), Mt(), wt(), Kn(), Ln(), _n(), Ot() (+7 more)
 
 ### Community 75 - "anim/director.js"
 Cohesion: 0.13
@@ -539,17 +536,9 @@ Nodes (23): aBeat(), anotarFaltan(), bannerLimpio(), clamp(), crypto, DIR, escri
 Cohesion: 0.09
 Nodes (5): GLTFLoader, GLTFMaterialsEmissiveStrengthExtension, GLTFMaterialsIorExtension, GLTFMeshGpuInstancing, GLTFMeshoptCompression
 
-### Community 77 - "ba"
-Cohesion: 0.10
-Nodes (3): Ac, ba, ec
-
 ### Community 78 - "An"
 Cohesion: 0.09
 Nodes (8): An(), d(), f(), g(), u(), so, vo(), wo
-
-### Community 79 - "Ye"
-Cohesion: 0.10
-Nodes (4): bs, Ss, ws(), Ye
 
 ### Community 80 - "json"
 Cohesion: 0.13
@@ -567,9 +556,13 @@ Nodes (20): beatBatalla(), beatMar(), dominio(), drawSrc, elegirTema(), EMOJI_MA
 Cohesion: 0.12
 Nodes (20): @capacitor/android, @capacitor/cli, @capacitor-community/admob, @capacitor/core, @capacitor/splash-screen, dependencies, @capacitor/android@^6.1.0, @capacitor-community/admob@^6.0.0 (+12 more)
 
-### Community 84 - "Bs"
+### Community 84 - "constructor"
+Cohesion: 0.06
+Nodes (15): constructor(), a(), o(), Do, _initMemoryManager(), Io, Ja, _l (+7 more)
+
+### Community 86 - "ze"
 Cohesion: 0.11
-Nodes (8): Bs(), x(), y(), ne, vs(), vt, xs(), zs
+Nodes (3): clampPoint(), ro(), ze
 
 ### Community 87 - "clipper_viral.py"
 Cohesion: 0.19
@@ -585,15 +578,15 @@ Nodes (17): cifrar(), crear(), armar(), descarga(), s3(), subir(), crypto, desci
 
 ### Community 90 - "prompts.js"
 Cohesion: 0.22
-Nodes (19): recrearP(), charLine(), charsOf(), criticP(), ENTRET, factP(), FORMATS, inspireP() (+11 more)
+Nodes (19): recrearP(), charLine(), charsOf(), chatSystem(), criticP(), ENTRET, factP(), FORMATS (+11 more)
 
 ### Community 91 - "recop.js"
 Cohesion: 0.22
 Nodes (19): auto(), build(), dur(), esShort(), esViral(), { execFileSync }, fileOf(), fmt() (+11 more)
 
-### Community 92 - "rn"
-Cohesion: 0.11
-Nodes (10): add(), en(), fl(), ln, ml(), pl, Qi(), rn (+2 more)
+### Community 92 - "pl"
+Cohesion: 0.29
+Nodes (3): fl(), ml(), pl
 
 ### Community 93 - "🎓 ProfeTok · sistema para docentes y familias"
 Cohesion: 0.12
@@ -611,20 +604,20 @@ Nodes (19): api(), cargarApoyo(), cargarCI(), cargarLB(), libretinCard(), loadBr
 Cohesion: 0.11
 Nodes (13): cs(), ds(), hs(), ls(), ms(), os(), Rs(), _s() (+5 more)
 
-### Community 99 - "ks"
-Cohesion: 0.23
-Nodes (18): ks(), B(), et(), F(), G(), H(), it(), k() (+10 more)
+### Community 99 - "zi"
+Cohesion: 0.09
+Nodes (5): Dh(), gl, tl(), updateMatrixWorld(), zi
 
-### Community 101 - "lib/avisos.js"
-Cohesion: 0.24
-Nodes (17): anunciarProgramados(), avisar(), comunidad(), comunidadP(), detectarChat(), diario(), fs, horaTikTok() (+9 more)
+### Community 101 - "Co"
+Cohesion: 0.16
+Nodes (3): Co, moveTo(), Ro
 
 ### Community 102 - "libretin.js"
-Cohesion: 0.20
-Nodes (17): apagar(), crypto, DATOS, DIR, encender(), encenderProc(), enlacePrueba(), estado() (+9 more)
+Cohesion: 0.18
+Nodes (18): apagar(), crypto, DATOS, DIR, encender(), encenderProc(), enlacePrueba(), estado() (+10 more)
 
 ### Community 103 - "construir"
-Cohesion: 0.24
+Cohesion: 0.22
 Nodes (18): baseYupitok(), botWidget(), conBot(), conMedios(), construir(), esc(), fechaLarga(), formContacto() (+10 more)
 
 ### Community 104 - "arte.js"
@@ -668,7 +661,7 @@ Cohesion: 0.12
 Nodes (7): agent, BASE, fs, http, https, lat, stream()
 
 ### Community 114 - "js"
-Cohesion: 0.19
+Cohesion: 0.16
 Nodes (5): copy(), dispose(), Hs, js, setSize()
 
 ### Community 115 - "Js"
@@ -692,8 +685,8 @@ Cohesion: 0.24
 Nodes (14): analizar(), borrar(), desarmarP(), DIR, FILE, fs, get(), ideas() (+6 more)
 
 ### Community 120 - "huerto_frases.js"
-Cohesion: 0.14
-Nodes (13): add(), DEF, ENE, FRASES, fs, idFrase(), lista, morado (+5 more)
+Cohesion: 0.12
+Nodes (14): add(), DEF, ENE, FRASES, fs, idFrase(), lista, morado (+6 more)
 
 ### Community 121 - "rs"
 Cohesion: 0.14
@@ -712,8 +705,8 @@ Cohesion: 0.15
 Nodes (8): Et(), Vs, xn(), i(), r(), Xs, N(), O()
 
 ### Community 126 - "parseObject"
-Cohesion: 0.14
-Nodes (3): bc, parseObject(), ta
+Cohesion: 0.11
+Nodes (5): bc, fc, gc, parseObject(), ta
 
 ### Community 127 - "adsRevision"
 Cohesion: 0.20
@@ -730,6 +723,10 @@ Nodes (11): crear(), promCurso(), siagie(), colLetra(), crc32(), hojaXml(), libr
 ### Community 130 - "videoCard"
 Cohesion: 0.18
 Nodes (13): ayuda(), coberturasBox(), copyBox(), eligeBox(), filaCobHTML(), fname(), fondoBox(), fondoOpciones() (+5 more)
+
+### Community 131 - "an"
+Cohesion: 0.17
+Nodes (3): add(), an, ln
 
 ### Community 134 - "crear"
 Cohesion: 0.20
@@ -748,8 +745,8 @@ Cohesion: 0.23
 Nodes (11): quince(), claro(), crypto, fs, FUENTES, generar(), lineas(), paraWeb() (+3 more)
 
 ### Community 138 - "media.js"
-Cohesion: 0.30
-Nodes (11): bajarVideo(), download(), fotoWeb(), fs, pexels(), pexelsVideo(), photo(), pixabay() (+3 more)
+Cohesion: 0.29
+Nodes (12): bajarVideo(), download(), fotoWeb(), fs, pexels(), pexelsVideo(), photo(), pixabay() (+4 more)
 
 ### Community 139 - "textosPortal.js"
 Cohesion: 0.32
@@ -760,8 +757,8 @@ Cohesion: 0.33
 Nodes (12): setKeys(), ajustes(), apagar(), apagarTunel(), claves(), configurar(), encender(), encenderPagina() (+4 more)
 
 ### Community 141 - "say"
-Cohesion: 0.27
-Nodes (12): descargarCloudflared(), grabarLista(), huertoMedios(), idNarrador(), listaGlory(), listaHuerto(), listaNarrador(), say() (+4 more)
+Cohesion: 0.23
+Nodes (15): listo(), arteGlory(), destacar(), escenasIA(), grabarLista(), huertoMedios(), listaNarrador(), promptArte() (+7 more)
 
 ### Community 142 - "🎭 Biblia de personajes de Yupitok"
 Cohesion: 0.17
@@ -782,6 +779,10 @@ Nodes (10): 0. La realidad de estas plataformas, 1. Qué construimos (realista y
 ### Community 147 - "Herramientas instaladas (revisadas con SkillSpector antes de instalar)"
 Cohesion: 0.18
 Nodes (10): 🌐 Agent Reach — leer YouTube, Reddit, X, GitHub y más (solo lectura), 🧰 Catálogo de IA de código abierto, 🗺️ Graphify — mapa del código, Guía para Claude en este repositorio, Herramientas instaladas (revisadas con SkillSpector antes de instalar), 🎬 Lemo-Opuscar (plugin) — videos hechos con código, ✂️ Ponytail — DESINSTALADO, Reglas del usuario (no romper) (+2 more)
+
+### Community 148 - "Pn"
+Cohesion: 0.18
+Nodes (3): Cc, lc, Pn
 
 ### Community 151 - "Plano 01 — Arquitectura offline-first y sincronización"
 Cohesion: 0.20
@@ -804,8 +805,8 @@ Cohesion: 0.24
 Nodes (3): no, a(), o()
 
 ### Community 157 - "correccion.js"
-Cohesion: 0.28
-Nodes (6): crear(), corregirIA(), ia(), memoria(), fs, path
+Cohesion: 0.47
+Nodes (4): crear(), corregirIA(), ia(), memoria()
 
 ### Community 158 - "Plano 05 — Motor de aprendizaje adaptativo + certificación"
 Cohesion: 0.22
@@ -851,17 +852,17 @@ Nodes (7): 🤖 Agentes y automatización, 🧰 Catálogo de IA de código abier
 Cohesion: 0.43
 Nodes (6): bootstrap(), cache, consultar(), disponible(), limpiar(), sugerir()
 
-### Community 172 - "autoGSC"
-Cohesion: 0.43
-Nodes (8): autoGSC(), automatizar(), avisar(), baseDe(), conectarDominio(), domOk(), googleTok(), vivo()
+### Community 172 - "diario"
+Cohesion: 0.18
+Nodes (20): aprobarBuenas(), autoCrear(), chequeo(), coherentes(), cuposPiloto(), diario(), enCrecimiento(), guiasDia() (+12 more)
 
 ### Community 174 - "fs"
 Cohesion: 0.46
 Nodes (6): fs(), G(), j(), V(), X(), Y()
 
-### Community 175 - "demo.js"
-Cohesion: 0.33
-Nodes (6): crear(), armar(), borrar(), crypto, fs, path
+### Community 175 - "ref_path"
+Cohesion: 0.07
+Nodes (25): fs, path, crear(), armar(), borrar(), crypto, fs, path (+17 more)
 
 ### Community 176 - "crear"
 Cohesion: 0.33
@@ -911,25 +912,33 @@ Nodes (4): DEBIAN_FRONTEND, rojo(), instalar.sh script, verde()
 Cohesion: 0.83
 Nodes (3): clic(), enviar(), pintar()
 
+### Community 221 - "lib/crecer.js"
+Cohesion: 0.27
+Nodes (12): cruzada(), despuesDeFacebook(), enlaces(), fs, graph(), historia(), kitGrupos(), limpio() (+4 more)
+
+### Community 222 - "adjuntos.js"
+Cohesion: 0.29
+Nodes (10): armar(), DIR, fs, guardar(), imagen(), limpiar(), okId(), path (+2 more)
+
 ## Knowledge Gaps
-- **5 isolated node(s):** `RFC-8291`, `RFC-8292`, `RFC-8291`, `RFC-8292`, `DEBIAN_FRONTEND`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1569 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **59 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **5 isolated node(s):** `RFC-8291`, `RFC-8292`, `DEBIAN_FRONTEND`, `RFC-8291`, `RFC-8292`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1571 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **70 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `t()` connect `hc` to `three.min.js`, `zi`, `arcade.js`, `Ti`, `huerto_frases.js`?**
-  _High betweenness centrality (0.141) - this node is a cross-community bridge._
+- **Why does `t()` connect `huerto_frases.js` to `three.min.js`, `.setAttribute`, `clone`, `arcade.js`, `Ti`?**
+  _High betweenness centrality (0.128) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `api()` (e.g. with `actividadSegura()` and `archivo()`) actually correct?**
   _`api()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `RFC-8291`, `RFC-8292`, `RFC-8291` to the rest of the system?**
+- **What connects `RFC-8291`, `RFC-8292`, `DEBIAN_FRONTEND` to the rest of the system?**
   _5 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `three.min.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.026094938368738527 - nodes in this community are weakly interconnected._
-- **Why does `Ti` connect `Ti` to `three.min.js`, `zi`, `constructor`, `hc`, `Bs`, `kn`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+  _Cohesion score 0.025963808025177025 - nodes in this community are weakly interconnected._
+- **Why does `Ti` connect `Ti` to `three.min.js`, `Lt`, `zi`, `Bs`, `.setAttribute`, `hc`, `huerto_frases.js`, `constructor`, `kn`, `na`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `parseJSON` be split into smaller, more focused modules?**
-  _Cohesion score 0.04454614797864226 - nodes in this community are weakly interconnected._
-- **Should `aula/public/app.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.065684899485741 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.03828537874339401 - nodes in this community are weakly interconnected._
+- **Why does `ks()` connect `uh` to `three.min.js`, `Mt`, `Js`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
