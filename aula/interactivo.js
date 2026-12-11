@@ -299,6 +299,14 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
         if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 300);
       }
     } catch (e) {}
+    // 1) Si el docente conectó su Gemini, generamos con SU clave (mejor calidad y estilo, su cupo). Flux abajo es el respaldo gratis.
+    const kImg = (u && u.id) ? leerClave(u.id) : null;
+    if (kImg) {
+      try {
+        const gi = await gem.generarImagen(kImg.key, prompt + ' · colorful digital illustration, friendly, kid-safe, no text', { model: kImg.modelo, timeout: 90000 });
+        if (gi && gi.img) return { img: gi.img, motor: 'gemini' };
+      } catch (e) { /* 404/429/clave inválida → caemos a Flux (gratis) */ }
+    }
     const url = IMG_BASE + encodeURIComponent(prompt) + `?width=${W}&height=${H}&model=flux&nologo=true&safe=true&seed=` + Math.floor(Math.random() * 1e6);
     let r;
     try { r = await fetch(url, { signal: AbortSignal.timeout(90000), headers: { accept: 'image/*' } }); }

@@ -773,7 +773,36 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
 <div class="card" id="miIA" style="background:linear-gradient(135deg,#f0fdf4,#fff)"><div class="small muted">Cargando…</div></div>
 <div class="card"><div class="fila" style="margin-bottom:8px"><b>Para el aula:</b><select id="asAula" style="width:auto">${A.aulas.map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('') || '<option value="">(crea tu aula)</option>'}</select></div><div class="fila" style="gap:6px">${ACCIONES.map(([i, t], k) => `<button class="btn sec sm" data-acc="${k}">${i} ${t}</button>`).join('')}</div></div>
 <div id="chat" style="display:flex;flex-direction:column;gap:10px">${A.historial.length ? A.historial.map(burbuja).join('') : `<div class="card vacio">👆 Elige una opción de arriba o escríbeme lo que necesitas.<br><small>Ejemplo: «Crea una ficha de comprensión lectora sobre la leyenda de Manco Cápac para 4.° grado».</small></div>`}</div>
-<form id="asF" class="card" style="position:sticky;bottom:8px;display:flex;gap:8px;align-items:flex-end"><button type="button" id="asMic" class="btn sec" title="Hablar: dicta lo que necesitas" style="flex:0 0 auto;font-size:1.25rem;padding:10px 14px">🎤</button><textarea name="mensaje" rows="2" placeholder="Escribe o toca el 🎤 y dicta lo que necesitas… (cambia lo que está entre [corchetes])" style="flex:1;resize:vertical"></textarea><button class="btn">Enviar ➤</button></form>
+<style>
+.gbar{position:sticky;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.gbar .adj{display:flex;gap:6px;flex-wrap:wrap}
+.gbar .chip-adj{display:flex;align-items:center;gap:6px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:4px 8px;font-size:.85rem;max-width:230px}
+.gbar .chip-adj img{width:30px;height:30px;object-fit:cover;border-radius:6px}
+.gbar .chip-adj b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gbar .chip-adj .qx{cursor:pointer;border:none;background:none;font-size:1rem;color:#475569;padding:0 2px}
+.gbar .pill{display:flex;align-items:flex-end;gap:4px;background:#fff;border:1px solid #cbd5e1;border-radius:26px;padding:6px 6px 6px 8px;box-shadow:0 2px 10px rgba(2,8,23,.06)}
+.gbar textarea{flex:1;border:none;outline:none;resize:none;max-height:150px;font:inherit;padding:9px 4px;background:transparent;color:inherit}
+.gbar .ic{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:none;background:#f1f5f9;font-size:1.3rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.gbar .ic:hover{background:#e2e8f0}
+.gbar .send{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-size:1.2rem;cursor:pointer}
+.gbar .send:disabled{opacity:.5}
+.gmenu{position:fixed;z-index:60;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 10px 34px rgba(2,8,23,.2);padding:6px;min-width:216px}
+.gmenu button{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:11px 12px;border-radius:10px;font:inherit;cursor:pointer;text-align:left;color:#0f172a}
+.gmenu button:hover{background:#f1f5f9}
+.gmenu .em{font-size:1.35rem;width:26px;text-align:center}
+.gmenu small{display:block;color:#64748b;font-size:.78rem}
+</style>
+<form id="asF" class="gbar">
+  <div class="adj" id="asAdj"></div>
+  <div class="pill">
+    <button type="button" class="ic" id="asMas" title="Adjuntar foto, imagen o archivo" aria-label="Adjuntar">＋</button>
+    <textarea name="mensaje" rows="1" placeholder="Pregúntale a Libretín…"></textarea>
+    <button type="button" class="ic" id="asMic" title="Dictar con el micrófono" aria-label="Dictar">🎤</button>
+    <button class="send" title="Enviar" aria-label="Enviar">➤</button>
+  </div>
+  <input type="file" id="asFoto" accept="image/*" capture="environment" hidden>
+  <input type="file" id="asArch" accept=".txt,.md,.csv,.rtf,.json,text/plain" hidden>
+</form>
 <div class="cent" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn sec sm" data-llamar>📞 Hablar con Libretín</button><button class="btn sec sm" data-borrar>🗑 Borrar conversación</button>${A.listo ? '' : '<p class="small muted">⏳ El asistente se está activando.</p>'}</div></div>`;
     montarMiIA();
     const chat = $('#chat'), F = $('#asF'), textos = Object.fromEntries(A.historial.map(m => [m.id, m.texto]));
@@ -783,6 +812,49 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       const toggleMic = window.LIBRETIN.dictado(F.mensaje, { onEstado: on => { asMic.textContent = on ? '⏹️' : '🎤'; asMic.style.background = on ? '#ef4444' : ''; asMic.style.color = on ? '#fff' : ''; }, onTexto: () => F.mensaje.focus() });
       asMic.onclick = toggleMic;
     } else if (asMic) { asMic.style.display = 'none'; }
+    // 📎 Adjuntos estilo Gemini: 📷 Foto (Libretín la lee), 🖼️ Imagen (la genera) y 📄 Texto/archivo.
+    let pend = null; // {tipo:'foto',url,nombre} | {tipo:'texto',nombre,contenido}
+    const asAdj = $('#asAdj'), asMas = $('#asMas'), asFoto = $('#asFoto'), asArch = $('#asArch'), ta = F.mensaje;
+    const autoGrow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(150, ta.scrollHeight) + 'px'; };
+    ta.addEventListener('input', autoGrow);
+    const renderAdj = () => {
+      if (!pend) { asAdj.innerHTML = ''; return; }
+      asAdj.innerHTML = `<div class="chip-adj">${pend.tipo === 'foto' ? `<img src="${pend.url}" alt="">` : '📄'} <b>${esc(pend.nombre || (pend.tipo === 'foto' ? 'Foto' : 'Documento'))}</b> <button type="button" class="qx" title="Quitar">✕</button></div>`;
+      asAdj.querySelector('.qx').onclick = () => { pend = null; renderAdj(); };
+    };
+    const comprimirFoto = file => new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => { const img = new Image(); img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight; const MX = 1280; if (w > MX || h > MX) { const s = MX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+        try { res(c.toDataURL('image/jpeg', 0.82)); } catch (e) { rej(e); }
+      }; img.onerror = rej; img.src = fr.result; };
+      fr.onerror = rej; fr.readAsDataURL(file);
+    });
+    const cerrarMenu = () => { document.querySelector('.gmenu')?.remove(); document.removeEventListener('click', fueraMenu, true); };
+    function fueraMenu(e) { if (!e.target.closest('.gmenu') && e.target !== asMas) cerrarMenu(); }
+    asMas.onclick = () => {
+      if (document.querySelector('.gmenu')) return cerrarMenu();
+      const m = document.createElement('div'); m.className = 'gmenu';
+      m.innerHTML = `<button data-m="foto"><span class="em">📷</span><span>Foto<small>Libretín la lee y te ayuda</small></span></button>
+        <button data-m="imagen"><span class="em">🖼️</span><span>Imagen<small>Crea una imagen con IA</small></span></button>
+        <button data-m="arch"><span class="em">📄</span><span>Texto o archivo<small>Sube un .txt para trabajarlo</small></span></button>`;
+      document.body.appendChild(m);
+      const r = asMas.getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = (r.top - m.offsetHeight - 8) + 'px';
+      m.onclick = ev => { const b = ev.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m; cerrarMenu(); if (k === 'foto') asFoto.click(); else if (k === 'arch') asArch.click(); else generarImagenChat(); };
+      setTimeout(() => document.addEventListener('click', fueraMenu, true), 0);
+    };
+    asFoto.onchange = async () => { const f = asFoto.files[0]; asFoto.value = ''; if (!f) return; if (!/^image\//.test(f.type)) return toast('Elige una imagen'); try { const url = await comprimirFoto(f); pend = { tipo: 'foto', url, nombre: f.name }; renderAdj(); toast('🙏 Evita fotos con nombres o caras de alumnos'); ta.focus(); } catch (e) { toast('No pude leer la foto'); } };
+    asArch.onchange = () => { const f = asArch.files[0]; asArch.value = ''; if (!f) return; if (f.size > 600000) return toast('El archivo es muy grande (máx ~500 KB de texto)'); const fr = new FileReader(); fr.onload = () => { pend = { tipo: 'texto', nombre: f.name, contenido: String(fr.result || '').slice(0, 12000) }; renderAdj(); ta.focus(); }; fr.onerror = () => toast('No pude leer el archivo'); fr.readAsText(f); };
+    const generarImagenChat = async () => {
+      let p = ta.value.trim(); if (!p) { p = (prompt('¿Qué imagen quieres que cree Libretín?') || '').trim(); if (!p) return; }
+      if (p.length < 3) return toast('Describe la imagen, profe');
+      ta.value = ''; autoGrow(); chat.querySelector('.vacio')?.remove();
+      chat.insertAdjacentHTML('beforeend', burbuja({ rol: 'user', texto: '🖼️ ' + p }) + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está dibujando…</div>'); $('#pensando').scrollIntoView({ block: 'end' });
+      try { const r = await api('tic/imagen-ia', { prompt: p, w: 1024, h: 1024 }); $('#pensando')?.remove();
+        if (r.img) { chat.insertAdjacentHTML('beforeend', `<div class="card" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><img src="${r.img}" alt="imagen" style="max-width:100%;border-radius:12px"><div class="fila noprint" style="margin-top:8px;gap:6px"><a class="btn sec sm" href="${r.img}" download="imagen-profetok.png">⬇️ Descargar</a></div></div>`); chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+        else toast(r.aviso || 'No se pudo generar la imagen'); } catch (e) { $('#pensando')?.remove(); toast(e.message || 'No se pudo generar la imagen'); }
+    };
     setTimeout(() => chat.lastElementChild?.scrollIntoView({ block: 'end' }), 50);
     M.onclick = async e => {
       if (e.target.closest('[data-llamar]')) { if (window.LIBRETIN && window.LIBRETIN.llamada) window.LIBRETIN.llamada(ctxLib); else toast('Actualiza la página, profe'); return; }
@@ -792,10 +864,17 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       const co = e.target.closest('[data-correo]'); if (co) { const t = textos[co.dataset.correo] || '', aula = +($('#asAula')?.value || 0); if (!aula) return toast('Primero crea tu aula'); const tit = (/^#+\s*(.+)$/m.exec(t)?.[1] || 'Mensaje de tu docente').replace(/\*/g, '').slice(0, 100); sessionStorage.setItem('prefill', JSON.stringify({ asunto: tit, cuerpo: t.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').slice(0, 3800) })); location.hash = `#/aula/${aula}/correos`; }
       if (e.target.closest('[data-borrar]') && confirm('¿Borrar toda la conversación?')) { await api('asistente-borrar', {}); asistenteV(); }
     };
-    F.mensaje.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) F.requestSubmit(); };
-    F.onsubmit = async e => { e.preventDefault(); const t = F.mensaje.value.trim(); if (!t) return; if (/\[[^\]]+\]/.test(t) && !confirm('Todavía hay partes entre [corchetes]. ¿Enviar así?')) return;
-      chat.querySelector('.vacio')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ rol: 'user', texto: t }) + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está escribiendo…</div>'); F.mensaje.value = ''; $('#pensando').scrollIntoView({ block: 'end' });
-      await conBoton(F.querySelector('button'), async () => { try { const r = await api('asistente', { mensaje: t }); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; throw er; } }); };
+    const esTactil = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+    F.mensaje.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!e.shiftKey && !esTactil))) { e.preventDefault(); F.requestSubmit(); } };
+    F.onsubmit = async e => { e.preventDefault(); const t = F.mensaje.value.trim();
+      if (!t && !pend) return;
+      const envio = { mensaje: t }; let userHTML;
+      if (pend && pend.tipo === 'foto') { envio.imagen = pend.url; userHTML = `<div style="align-self:flex-end;max-width:85%;background:var(--c);color:#fff;border-radius:16px 16px 4px 16px;padding:8px"><img src="${pend.url}" alt="" style="max-width:220px;border-radius:10px;display:block">${t ? `<div style="padding:6px 4px 2px;white-space:pre-wrap">${esc(t)}</div>` : ''}</div>`; }
+      else if (pend && pend.tipo === 'texto') { envio.mensaje = (t ? t + '\n\n' : '') + `--- Documento adjunto («${pend.nombre}») ---\n` + pend.contenido; userHTML = burbuja({ rol: 'user', texto: (t || '(documento adjunto)') + `\n📄 ${pend.nombre}` }); }
+      else { if (/\[[^\]]+\]/.test(t) && !confirm('Todavía hay partes entre [corchetes]. ¿Enviar así?')) return; userHTML = burbuja({ rol: 'user', texto: t }); }
+      const pendPrev = pend; pend = null; renderAdj();
+      chat.querySelector('.vacio')?.remove(); chat.insertAdjacentHTML('beforeend', userHTML + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está ' + (envio.imagen ? 'mirando la foto…' : 'escribiendo…') + '</div>'); F.mensaje.value = ''; autoGrow(); $('#pensando').scrollIntoView({ block: 'end' });
+      await conBoton(F.querySelector('.send'), async () => { try { const r = await api('asistente', envio); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; pend = pendPrev; renderAdj(); throw er; } }); };
   }
   // ⚡ Conectar mi IA (Gemini): el docente pega su clave gratis y Libretín usa su cupo (sin costo para ProfeTok).
   async function montarMiIA() {

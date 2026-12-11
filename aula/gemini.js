@@ -36,12 +36,28 @@ function descifrar(blob, secreto) {
 }
 
 // Convierte mensajes estilo OpenAI (system/user/assistant) al formato de Gemini (systemInstruction + contents).
+// Convierte partes estilo OpenAI (string o arreglo con {type:'text'|'image_url'}) a partes de Gemini (texto + inlineData para imágenes).
+function partesDe(content) {
+  if (typeof content === 'string') return content ? [{ text: content }] : [];
+  if (!Array.isArray(content)) return [{ text: String(content) }];
+  const parts = [];
+  for (const p of content) {
+    if (!p) continue;
+    if (p.type === 'text' && p.text) parts.push({ text: String(p.text) });
+    else if (p.type === 'image_url' && p.image_url && p.image_url.url) {
+      const mm = /^data:([^;,]+);base64,(.+)$/s.exec(p.image_url.url);
+      if (mm) parts.push({ inlineData: { mimeType: mm[1], data: mm[2] } }); // foto que Libretín lee (visión)
+    } else if (typeof p === 'string' && p) parts.push({ text: p });
+  }
+  return parts;
+}
 function aContenidos(messages) {
   const sys = [], contents = [];
   for (const m of messages || []) {
     if (!m || m.content == null) continue;
-    if (m.role === 'system') { sys.push(String(m.content)); continue; }
-    contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] });
+    if (m.role === 'system') { sys.push(typeof m.content === 'string' ? m.content : partesDe(m.content).map(x => x.text || '').join(' ')); continue; }
+    const parts = partesDe(m.content);
+    if (parts.length) contents.push({ role: m.role === 'assistant' ? 'model' : 'user', parts });
   }
   return { sys: sys.join('\n\n'), contents };
 }
@@ -131,4 +147,34 @@ async function callGeminiResiliente(apiKey, model, messages, opt = {}) {
   }
 }
 
-module.exports = { callGemini, callGeminiResiliente, listarModelos, mejorModelo, cifrar, descifrar, aContenidos, MODELO_DEF, MODELOS, ErrClave };
+// 🖼️ Genera una imagen con la clave Gemini del docente (mejor calidad/estilo que el respaldo gratis).
+// Prueba los modelos de imagen de Gemini en orden; devuelve { img: dataURL, modelo } o lanza Error (ErrClave si la clave falla).
+const MODELOS_IMG = ['gemini-2.5-flash-image', 'gemini-2.0-flash-preview-image-generation', 'gemini-2.0-flash-exp-image-generation'];
+async function generarImagen(apiKey, prompt, opt = {}) {
+  const texto = String(prompt || '').trim().slice(0, 1500);
+  if (!texto) throw new Error('Sin descripción de imagen');
+  const lista = []; if (opt.model && /image/i.test(opt.model)) lista.push(opt.model.replace(/^models\//, '')); for (const m of MODELOS_IMG) if (!lista.includes(m)) lista.push(m);
+  let ultErr;
+  for (const model of lista) {
+    const body = { contents: [{ role: 'user', parts: [{ text: texto }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } };
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    let r, j;
+    try { r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(opt.timeout || 90000) }); j = await r.json().catch(() => ({})); }
+    catch (e) { ultErr = e; continue; }
+    if (!r.ok) {
+      const err = (j && j.error) || {}; const msg = err.message || ('Gemini respondió ' + r.status);
+      if (r.status === 400 && /API_KEY_INVALID|API key not valid|not valid/i.test(msg)) throw new ErrClave('La clave de Gemini no es válida.');
+      if (r.status === 401 || r.status === 403) throw new ErrClave('Tu clave de Gemini no tiene permiso para generar imágenes.');
+      ultErr = new Error(msg); continue; // 404 (modelo no disponible) o 429 (cupo): probamos el siguiente modelo
+    }
+    const parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || [];
+    const img = parts.find(p => p && p.inlineData && /^image\//.test(p.inlineData.mimeType || ''));
+    if (img) return { img: 'data:' + img.inlineData.mimeType + ';base64,' + img.inlineData.data, modelo: model };
+    const cand = (j.candidates || [])[0];
+    if (cand && (cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT')) throw new Error('Gemini bloqueó esa imagen por seguridad. Cambia la descripción.');
+    ultErr = new Error('El modelo no devolvió imagen');
+  }
+  throw ultErr || new Error('No se pudo generar la imagen con Gemini');
+}
+
+module.exports = { callGemini, callGeminiResiliente, generarImagen, listarModelos, mejorModelo, cifrar, descifrar, aContenidos, MODELO_DEF, MODELOS, MODELOS_IMG, ErrClave };

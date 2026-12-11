@@ -40,12 +40,14 @@ IMÁGENES: ProfeTok SÍ crea imágenes con IA gratis. Si te piden una imagen, di
 IDENTIDAD: Eres Libretín y estás siempre al día. NUNCA digas que tu información está «actualizada a» algún año (2024, 2023…) ni hables de «fecha de corte», «versión» o «entrenamiento», ni te llames «Genimi»: suena desactualizado. Si preguntan qué versión eres o de qué año es tu información, di con naturalidad que estás al día dentro de ProfeTok y sigue ayudando.
 Datos del docente (para personalizar):\n${contexto(u)}`;
 
-  async function preguntar(u, texto) {
+  async function preguntar(u, texto, imagen) {
     const hist = q('select rol, texto from asistente where usuario_id=? order by id desc limit 12', u.id).reverse();
     // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
     const propia = claveDocente(u.id);
     const sys = SISTEMA(u) + (propia ? '\n\nNOTA TÉCNICA: En este momento funcionas con el modelo Google Gemini que el propio docente conectó dentro de ProfeTok (usando su cupo gratis). Sigues siendo Libretín. Si el docente te pregunta con qué inteligencia artificial o qué modelo funcionas, confírmale con naturalidad y con la verdad: que funcionas con Google Gemini conectado por él o ella dentro de ProfeTok.' : '');
-    const messages = [{ role: 'system', content: sys }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), { role: 'user', content: texto }];
+    // Si el docente adjuntó una foto, Libretín la LEE (visión): el último mensaje lleva texto + imagen.
+    const ultimo = imagen ? { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url: imagen } }] } : { role: 'user', content: texto };
+    const messages = [{ role: 'system', content: sys }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), ultimo];
     if (propia) {
       try {
         const g = await gem.callGeminiResiliente(propia.key, propia.modelo, messages, { max: 4000 });
@@ -71,9 +73,15 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
     const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col), lim = LIM[m.prueba ? 'prueba' : col.plan] || 40;
     // Con su propia IA (Gemini) conectada NO se aplica el límite del plan: usa su cupo gratis.
     if (!suIA && usoMes(u) >= lim) throw `Usaste tus ${lim} consultas de este mes. Conecta tu propia IA gratis (arriba, «Conecta tu propia IA») para no tener límite, o mejora tu plan.`;
-    const texto = String(b.mensaje || '').replace(/[<>]/g, '').trim().slice(0, 4000); if (texto.length < 2) throw 'Escribe tu pregunta';
-    const { texto: resp, motor } = await preguntar(u, texto);
-    run("insert into asistente(usuario_id, rol, texto) values(?, 'user', ?)", u.id, texto); const id = run("insert into asistente(usuario_id, rol, texto) values(?, 'bot', ?)", u.id, resp.slice(0, 20000)).lastInsertRowid;
+    // Foto opcional (que Libretín lee). Validamos que sea imagen y no muy pesada (~4 MB en base64).
+    let imagen = null;
+    if (b.imagen && typeof b.imagen === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 5.5e6) throw 'La foto es muy pesada. Toma una más liviana o recórtala.'; imagen = b.imagen; }
+    const texto = String(b.mensaje || '').replace(/[<>]/g, '').trim().slice(0, 4000);
+    if (texto.length < 2 && !imagen) throw 'Escribe tu pregunta';
+    const textoIA = texto.length >= 2 ? texto : 'Mira esta foto y ayúdame: dime qué es y qué puedo hacer con ella en mi clase.';
+    const { texto: resp, motor } = await preguntar(u, textoIA, imagen);
+    const guardaUser = (texto.length >= 2 ? texto : '') + (imagen ? ' 📷 (foto)' : '');
+    run("insert into asistente(usuario_id, rol, texto) values(?, 'user', ?)", u.id, guardaUser.trim()); const id = run("insert into asistente(usuario_id, rol, texto) values(?, 'bot', ?)", u.id, resp.slice(0, 20000)).lastInsertRowid;
     return { id, texto: resp, uso: usoMes(u), limite: suIA ? 0 : lim, motor };
   };
   API['POST /api/asistente-borrar'] = async ({ u }) => { run('delete from asistente where usuario_id=?', u.id); return { ok: 1 }; };

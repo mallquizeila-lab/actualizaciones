@@ -1,3 +1,12 @@
+9.125.0 · 💬 Chat de Libretín estilo Gemini (foto, imagen y archivo)
+- Nueva barra de escribir igual que Gemini: redonda, con «Pregúntale a Libretín…», micrófono y botón de enviar. En computadora, Enter envía (Shift+Enter hace salto de línea).
+- Botón «＋» con menú: 📷 Foto, 🖼️ Imagen y 📄 Texto o archivo.
+  • 📷 Foto: el docente sube/toma una foto y Libretín la LEE (visión) y responde. (La foto se comprime en el celular; recordatorio en pantalla de no subir caras ni nombres de alumnos — Ley 29733.)
+  • 🖼️ Imagen: Libretín crea una imagen con IA y la muestra en el chat, con botón de descargar.
+  • 📄 Texto o archivo: sube un .txt y Libretín lo trabaja (lo resume, lo mejora, saca preguntas, etc.).
+- 🖼️ Las imágenes ahora se generan con la CLAVE GEMINI del docente (mejor calidad y estilo, usando su cupo). Si su Gemini no puede, cae al generador gratis de respaldo (FLUX). También la clave propia del docente ya LEE imágenes (visión).
+- Archivos: aula/public/app.js, aula/asistente.js, aula/gemini.js, aula/interactivo.js.
+
 9.124.0 · 🤖 Tu Gemini aguanta mucho más (menos "no respondió")
 - Si tu clave de Gemini se queda sin cupo del día (429) o Google está sobrecargado (503), Libretín ahora salta solo al modelo Flash más nuevo (que tiene más cupo gratis) antes de usar el respaldo. Resultado: tu Gemini personal responde muchas más veces.
 - El aviso cuando entra el respaldo ahora es más claro y menos alarmante: te dice que igual te respondió Gemini (el de ProfeTok) y que toques «Probar» si se repite.
