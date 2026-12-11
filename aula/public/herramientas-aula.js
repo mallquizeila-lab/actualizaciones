@@ -52,6 +52,12 @@
 .ha-pip{background:#0f172a;border-radius:50%;align-self:center;justify-self:center;width:20px;height:20px}
 .ha-sem{width:min(60vw,260px);height:min(60vw,260px);border-radius:50%;transition:.2s;box-shadow:0 0 60px -10px currentColor}
 .ha-small{opacity:.7;font-size:14px}
+.ha-pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:min(94vw,960px);max-height:64vh;overflow:auto;padding:4px}
+.ha-pt{background:rgba(255,255,255,.1);border-radius:14px;padding:12px;text-align:center}
+.ha-pt-n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ha-pt-v{font-size:30px;font-weight:800;margin-top:4px}
+.ha-qr{background:#fff;border-radius:16px;padding:14px;width:min(70vw,320px);min-height:120px;display:grid;place-items:center}
+.ha-qr svg{width:100%;height:auto;display:block}
 `));
   }
 
@@ -197,5 +203,83 @@
     });
   }
 
-  window.HAULA = { temporizador, ruleta, grupos, dados, semaforo };
+  // 🔧 cargar un script externo una sola vez (p. ej. el generador de QR)
+  function cargarJS(src, globalListo) { return new Promise((res, rej) => { if (globalListo && window[globalListo]) return res(); const s = el('script', { src }); s.onload = res; s.onerror = () => rej(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); }); }
+
+  // ⭐ Tablero de puntos (estrellitas) — por alumno, estilo ClassDojo. Usa tus alumnos reales y se guarda en el equipo.
+  function puntos(ctx) {
+    abrir('⭐ Puntos de la clase', (c, ov) => {
+      const KEY = 'haula_puntos';
+      let datos = (() => { try { return JSON.parse(LS.get(KEY) || '{}'); } catch (e) { return {}; } })(); // { nombre: puntos }
+      const guardar = () => LS.set(KEY, JSON.stringify(datos));
+      const grid = el('div', { className: 'ha-pts' });
+      const pintar = () => {
+        const nombres = Object.keys(datos);
+        grid.innerHTML = '';
+        if (!nombres.length) { grid.appendChild(el('div', { className: 'ha-small' }, 'Toca «📋 Mis alumnos» para empezar, o «➕ Agregar» uno por uno.')); return; }
+        nombres.sort((a, b) => datos[b] - datos[a] || a.localeCompare(b));
+        nombres.forEach((n, i) => {
+          const card = el('div', { className: 'ha-pt' }); card.style.borderTop = '5px solid ' + COLORES[i % COLORES.length];
+          card.appendChild(el('div', { className: 'ha-pt-n' }, String(n).slice(0, 18)));
+          const val = el('div', { className: 'ha-pt-v' }, '⭐ ' + datos[n]);
+          card.appendChild(val);
+          const row = el('div', { className: 'ha-row', style: 'gap:6px;margin-top:6px' });
+          const menos = el('button', { className: 'ha-chip', textContent: '➖' }); menos.onclick = () => { datos[n]--; guardar(); val.textContent = '⭐ ' + datos[n]; };
+          const mas = el('button', { className: 'ha-chip', style: 'background:#22c55e', textContent: '➕' }); mas.onclick = () => { datos[n]++; guardar(); val.textContent = '⭐ ' + datos[n]; card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 220 }); };
+          row.appendChild(menos); row.appendChild(mas); card.appendChild(row);
+          grid.appendChild(card);
+        });
+      };
+      const barra = el('div', { className: 'ha-row' });
+      const bAlum = el('button', { className: 'ha-btn sec', textContent: '📋 Mis alumnos' });
+      bAlum.onclick = async () => { const n = await misAlumnos(ctx); if (n && n.length) { const nuevo = {}; n.forEach(x => nuevo[x] = datos[x] || 0); datos = nuevo; guardar(); pintar(); } };
+      const bAdd = el('button', { className: 'ha-btn sec', textContent: '➕ Agregar' });
+      bAdd.onclick = () => { const nm = prompt('Nombre:'); if (nm && nm.trim()) { datos[nm.trim()] = datos[nm.trim()] || 0; guardar(); pintar(); } };
+      const bReset = el('button', { className: 'ha-btn sec', textContent: '🔄 Reiniciar puntos' });
+      bReset.onclick = () => { if (confirm('¿Poner todos los puntos en 0?')) { Object.keys(datos).forEach(k => datos[k] = 0); guardar(); pintar(); } };
+      barra.appendChild(bAlum); barra.appendChild(bAdd); barra.appendChild(bReset);
+      c.appendChild(barra); c.appendChild(grid); pintar();
+    });
+  }
+
+  // 🔳 Generador de QR — pega un enlace o texto y proyecta/imprime el QR. Usa /lib/qrcode.js (gratis, offline).
+  function qr() {
+    abrir('🔳 Generador de QR', async (c) => {
+      const ta = el('textarea', { className: 'ha-ta', placeholder: 'Pega aquí un enlace (https://…) o un texto' });
+      const caja = el('div', { className: 'ha-qr' });
+      const row = el('div', { className: 'ha-row' });
+      const bGen = el('button', { className: 'ha-btn', textContent: '🔳 Generar QR' });
+      const bImp = el('button', { className: 'ha-btn sec', textContent: '🖨️ Imprimir' });
+      try { await cargarJS('/lib/qrcode.js', 'qrcode'); } catch (e) { caja.innerHTML = '<div class="ha-small">No se pudo cargar el generador de QR.</div>'; }
+      const generar = () => { const t = ta.value.trim(); if (!t) { caja.innerHTML = '<div class="ha-small">Escribe algo primero.</div>'; return; } try { const x = window.qrcode(0, 'M'); x.addData(t); x.make(); caja.innerHTML = x.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); } catch (e) { caja.innerHTML = '<div class="ha-small">El texto es muy largo para un QR.</div>'; } };
+      bGen.onclick = generar;
+      bImp.onclick = () => { if (!caja.querySelector('svg')) return; const w = window.open('', '_blank'); if (!w) return; w.document.write('<title>QR</title><div style="display:grid;place-items:center;height:100vh">' + caja.innerHTML + '</div>'); w.document.close(); w.focus(); w.print(); };
+      row.appendChild(bGen); row.appendChild(bImp);
+      c.appendChild(ta); c.appendChild(row); c.appendChild(caja);
+      ta.oninput = () => { if (caja.querySelector('svg')) generar(); };
+    });
+  }
+
+  // 🔊 Lector por voz — escribe o pega un texto y Libretín lo lee en voz alta (texto a voz del navegador, gratis).
+  function lector() {
+    abrir('🔊 Lector por voz', (c, ov) => {
+      const ss = window.speechSynthesis;
+      if (!ss) { c.appendChild(el('div', { className: 'ha-small' }, 'Tu navegador no tiene lector de voz. Prueba con Chrome.')); return; }
+      const ta = el('textarea', { className: 'ha-ta', placeholder: 'Escribe o pega el texto que quieres que se lea en voz alta…' });
+      const vel = el('input', { type: 'range', min: '0.6', max: '1.4', step: '0.1', value: '1' });
+      const velLbl = el('span', { className: 'ha-small' }, 'Velocidad');
+      const row = el('div', { className: 'ha-row' });
+      const bPlay = el('button', { className: 'ha-btn', textContent: '▶️ Leer' });
+      const bStop = el('button', { className: 'ha-btn sec', textContent: '⏹️ Parar' });
+      const elegirVoz = () => (ss.getVoices() || []).find(v => /es[-_]PE/i.test(v.lang)) || (ss.getVoices() || []).find(v => /^es/i.test(v.lang)) || null;
+      bPlay.onclick = () => { const t = ta.value.trim(); if (!t) return; ss.cancel(); const u = new SpeechSynthesisUtterance(t); const v = elegirVoz(); if (v) u.voice = v; u.lang = (v && v.lang) || 'es-ES'; u.rate = parseFloat(vel.value) || 1; ss.speak(u); };
+      bStop.onclick = () => ss.cancel();
+      row.appendChild(bPlay); row.appendChild(bStop);
+      const velRow = el('div', { className: 'ha-row', style: 'align-items:center' }); velRow.appendChild(velLbl); velRow.appendChild(vel);
+      c.appendChild(ta); c.appendChild(velRow); c.appendChild(row);
+      ov._limpiar = () => { try { ss.cancel(); } catch (e) {} };
+    });
+  }
+
+  window.HAULA = { temporizador, ruleta, grupos, dados, semaforo, puntos, qr, lector };
 })();

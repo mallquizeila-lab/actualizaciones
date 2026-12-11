@@ -1,3 +1,10 @@
+9.122.0 · 🧰 Tres herramientas de aula nuevas (gratis) + recorrido actualizado
+- ⭐ Puntos de la clase: premia con estrellitas a cada alumno (como ClassDojo). Trae tu lista real de alumnos, se ordenan solos por puntaje y todo se guarda en el dispositivo. Botones + / − y «Reiniciar».
+- 🔳 Generador de QR: escribe un enlace o texto y crea un QR al instante para proyectar o imprimir (para que alumnos y familias entren a un formulario, video o tu Muro con la cámara). Sin internet extra, gratis.
+- 🔊 Lector por voz: escribe un texto y Libretín lo lee en voz alta, con velocidad ajustable. Ideal para dictados, instrucciones o apoyar a quien está aprendiendo a leer.
+- El recorrido «🎓 Aprende a usarlo» ahora también presenta estas tres herramientas nuevas.
+- Archivos: aula/public/herramientas-aula.js, aula/public/tic.js. Todo funciona en celular, tablet y PC, y cuesta 0 consultas.
+
 9.121.0 · 🤖 Libretín siempre con Gemini (en todo el asistente)
 - Ahora Libretín usa Google Gemini de primera en TODOS los apartados del asistente: el chat por voz, «Mi asistente», la Pizarra/ProfeCrea, las Presentaciones, la Música y la corrección de exámenes y el dictado. Antes solo algunos lo tenían fijo.
 - Si el docente conecta su propia clave Gemini (gratis), usa su cupo; si no, usa la IA compartida de ProfeTok, que también responde con Gemini.
