@@ -1,3 +1,13 @@
+9.120.0 · 📌 Recados del equipo (mensajería interna entre staff)
+- Nueva sección «📌 Recados» para dirección, docentes y secretaría del mismo colegio/instituto. Tres formas en una:
+  • 📣 Tablón: un recado para TODO el equipo (lo ven todos).
+  • 👤 Dirigido: un recado a una persona específica (ej.: la secretaria le pide algo a un profe).
+  • 💬 Conversación: se responde de ida y vuelta en el mismo hilo (estilo chat).
+- Aviso al celular (push) cuando te llega un recado, insignia con los no leídos en el menú, y «✅ Marcar como hecho» para los encargos (ej.: «traer las notas del módulo 2» → el profe lo marca hecho y la secretaria lo ve).
+- Pensado para el día a día del instituto: la secretaria coordina con los profesores encargos, reuniones y trabajos sin usar WhatsApp personal.
+- Privacidad: los recados son privados del colegio/instituto; nadie de otro centro los ve, y las familias/alumnos no tienen acceso. Sin IA, costo S/ 0.
+- Archivos: aula/recados.js (nuevo módulo: hilos, dirigido/tablón, leído y hecho, avisos), aula/server.js (lo conecta + contador en «yo»), aula/public/app.js (v=70: sección Recados, redactar, hilo tipo chat, insignia en el menú).
+
 9.119.0 · 🧠 Práctica adaptativa (el ejercicio se ajusta a cada alumno)
 - Nueva pestaña «🧠 Práctica» en el aula/grupo: el docente crea ejercicios de opción múltiple por tema y dificultad (1–5). Sirve para institutos (módulos) y colegios.
 - El alumno practica desde su ficha (botón «🧠 Practicar»): resuelve un ejercicio a la vez y el motor elige el siguiente según cómo le va. Cada tema tiene un «dominio» 0–100 que SUBE con los aciertos y BAJA con los errores. El motor da ejercicios que reten sin frustrar y refuerza el tema más flojo.

@@ -164,7 +164,7 @@ ${padre ? `<label style="display:flex;gap:8px;align-items:flex-start;font-weight
     return `<div class="top" style="--col:${esc(c.color || '#0284c7')}"><div class="in"><div class="logo">${c.logo ? `<img src="/api/foto/logo/${c.id}?t=${encodeURIComponent(TOK)}" alt="">` : '🎓'}</div><div class="t"><b>${esc(c.nombre)}</b><small>${esc(c.lema || YO.usuario.nombre)}</small></div>${['docente', 'director'].includes(YO.usuario.rol) && m && m.gratis ? `<span class="chip" style="background:#dcfce7;color:#166534">🎁 Gratis hasta fin de año</span>` : ['docente', 'director'].includes(YO.usuario.rol) && m && (m.prueba || m.dias <= 5) ? `<a class="chip" href="#/plan" style="background:#fff">${m.activa ? (m.prueba ? `🎁 Prueba: ${m.dias} día${m.dias === 1 ? '' : 's'}` : `⏳ Vence en ${m.dias} días`) : '⚠️ Membresía vencida'}</a>` : ''}${['docente', 'director'].includes(YO.usuario.rol) ? '<button class="btn sec sm" data-tour title="Aprende a usar ProfeTok">🎓</button>' : ''}<a class="btn sec sm" href="#/cuenta" title="Mi cuenta">👤</a></div></div>
 ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.rol) && pushPosible() && Notification.permission === 'default' && !LS.get('pt_push') ? `<div class="aviso-push"><span>${YO.usuario.rol === 'padre' ? '🔔 Activa los avisos para enterarte al instante de las notas y logros de tu hijo(a).' : YO.usuario.rol === 'dueno' ? '🔔 Activa los avisos para enterarte al instante de cada pago por Yape o Plin.' : '🔔 Activa los avisos: te recordamos tareas pendientes, alumnos en riesgo y novedades.'}</span><button class="btn sm" data-apush>Activar</button><button class="btn sec sm" data-npush>Ahora no</button></div>` : ''}${['docente', 'director'].includes(YO.usuario.rol) && m && m.activa && !m.gratis && !YO.auto && ((!m.prueba && m.dias <= 10) || (m.prueba && m.dias <= 3)) && !location.hash.startsWith('#/plan') ? `<div class="aviso-renovar"><span>⏳ ${m.prueba ? 'Tu prueba termina' : 'Tu plan vence'} en <b>${m.dias} día${m.dias === 1 ? '' : 's'}</b>.${m.dias >= 7 ? ` 🎁 Renueva hoy y gana <b>${YO.bonoPronto} días gratis</b>.` : ' Renueva para no pausar tu registro.'}</span><a class="btn amar sm" href="#/plan?renovar=1">🔄 Renovar en 1 clic</a></div>` : ''}<nav class="menu"><div class="in">${menu.map(([h, t]) => `<a href="${h}" class="${actual === h ? 'on' : ''}">${t}</a>`).join('')}</div></nav><main id="main"><div class="vacio">Cargando…</div></main>`;
   }
-  const menuStaff = () => [['#/inicio', '🏠 Inicio'], ['#/porteria', '🚪 Portería QR'], ...(YO.usuario.rol === 'director' ? [['#/equipo', '📋 Mi equipo']] : []), ['#/asistente', '🤖 Mi asistente'], ['#/tic', '🧰 Herramientas TIC'], ...(YO.aulas || []).map(a => [`#/aula/${a.id}/alumnos`, '🏫 ' + a.nombre]), ['#/colegio', '🏛️ ' + (YO.colegio?.tipo === 'instituto' ? 'Instituto' : 'Colegio')], ...(YO.usuario.rol !== 'secretaria' ? [['#/plan', '💳 Plan']] : []), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
+  const menuStaff = () => [['#/inicio', '🏠 Inicio'], ['#/porteria', '🚪 Portería QR'], ...(YO.usuario.rol === 'director' ? [['#/equipo', '📋 Mi equipo']] : []), ['#/recados', '📌 Recados' + (YO.recadosPend ? ` (${YO.recadosPend})` : '')], ['#/asistente', '🤖 Mi asistente'], ['#/tic', '🧰 Herramientas TIC'], ...(YO.aulas || []).map(a => [`#/aula/${a.id}/alumnos`, '🏫 ' + a.nombre]), ['#/colegio', '🏛️ ' + (YO.colegio?.tipo === 'instituto' ? 'Instituto' : 'Colegio')], ...(YO.usuario.rol !== 'secretaria' ? [['#/plan', '💳 Plan']] : []), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
 
   // ================= Router =================
   async function render() {
@@ -185,6 +185,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (p[0] === 'tic') { app.innerHTML = marco(menuStaff(), '#/tic'); if (window.TIC) window.TIC.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando herramientas…</div>'; return; }
     if (p[0] === 'colegio') return colegio();
     if (p[0] === 'equipo' && rol === 'director') return equipoV();
+    if (p[0] === 'recados' && !['padre', 'alumno', 'dueno'].includes(rol)) return recadosV();
     if (p[0] === 'porteria') return porteriaV();
     if (p[0] === 'fotochecks' && p[1]) return fotochecks(+p[1]);
     if (p[0] === 'plan') return plan();
@@ -264,6 +265,46 @@ ${E.aulas.length ? `<div class="card" style="padding:0"><div style="overflow-x:a
       if (t) await conBoton(t, async () => { const r = await api('equipo-recordar', { docente_id: +t.dataset.rec, tipo: t.dataset.t }); const d = E.docentes.find(x => x.id === +t.dataset.rec);
         if (r.enviado) toast(`🔔 Listo: le llegó el recordatorio a ${r.nombre.split(' ')[0]}`); else { toast(`📧 ${r.nombre.split(' ')[0]} aún no activa las notificaciones: te abro un correo para enviárselo`); location.href = `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent('Un recordatorio de la dirección')}&body=${encodeURIComponent(`Hola ${r.nombre.split(' ')[0]}, cuando puedas, ${t.dataset.t === 'notas' ? 'registra las últimas notas en ProfeTok para que las familias las vean' : t.dataset.t === 'mensajes' ? 'revisa los mensajes de las familias en ProfeTok' : 'registra la asistencia de hoy en ProfeTok'}. ¡Gracias por tu trabajo! 💙`)}`; }
         equipoV(); }); };
+  }
+  // 📌 Recados del equipo: mensajería interna del staff (tablón + dirigido + conversación)
+  const horaCorta = t => { if (!t) return ''; const d = new Date(/Z|T/.test(t) ? t : t.replace(' ', 'T') + 'Z'); const hoyS = new Date().toDateString(); return d.toDateString() === hoyS ? d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('es-PE', { day: 'numeric', month: 'short' }); };
+  async function recadosV() {
+    app.innerHTML = marco(menuStaff(), '#/recados'); const M = $('#main'); M.innerHTML = '<div class="card vacio">Cargando…</div>';
+    let R; try { R = await api('recados'); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
+    YO.recadosPend = R.pendientes;
+    M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">📌 Recados del equipo</h2><small class="muted">Mensajes internos entre dirección, docentes y secretaría. 🔒 Privados del ${esInst() ? 'instituto' : 'colegio'}.</small></div><button class="btn sm" id="recNuevo">➕ Nuevo recado</button></div>
+<div style="margin-top:12px">${R.hilos.length ? R.hilos.map(h => `<div class="card fila entre" data-hilo="${h.id}" style="cursor:pointer;align-items:flex-start;${h.noLeidos ? 'border-left:4px solid #0284c7' : ''}"><div style="min-width:0;flex:1"><div class="fila" style="gap:6px;flex-wrap:wrap"><b>${h.esEquipo ? '📣 Todo el equipo' : esc(h.titulo)}</b>${h.hecho ? '<span class="chip" style="background:#dcfce7;color:#16a34a">✅ Hecho</span>' : ''}${h.noLeidos ? `<span class="chip" style="background:#0284c7;color:#fff">${h.noLeidos} nuevo${h.noLeidos > 1 ? 's' : ''}</span>` : ''}</div><div class="small muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${esc(h.ultimo)}</div></div><small class="muted" style="white-space:nowrap;margin-left:8px">${horaCorta(h.cuando)}</small></div>`).join('') : `<div class="card vacio">Aún no hay recados. Toca «➕ Nuevo recado» para escribirle a un compañero o a todo el equipo.</div>`}</div>`;
+    $('#recNuevo').onclick = () => nuevoRecado(R.equipo, () => recadosV());
+    M.onclick = e => { const h = e.target.closest('[data-hilo]'); if (h) abrirHilo(+h.dataset.hilo); };
+  }
+  function nuevoRecado(equipo, recargar, paraFijo) {
+    const d = modal(`<h2>📌 Nuevo recado</h2><form>
+<label>¿Para quién?</label><select name="para_id" ${paraFijo ? 'disabled' : ''}>${paraFijo ? `<option value="${paraFijo.id}" selected>${esc(paraFijo.nombre)}</option>` : `<option value="equipo">📣 Todo el equipo</option>${(equipo || []).map(p => `<option value="${p.id}">${esc(p.nombre)} · ${p.rol === 'director' ? 'dirección' : p.rol === 'secretaria' ? 'secretaría' : 'docente'}</option>`).join('')}`}</select>
+<label style="margin-top:8px">Mensaje</label><textarea name="texto" rows="4" required maxlength="2000" placeholder="Ej.: Profe, mañana reunión de coordinación 7 p. m. ¿Puede traer las notas del módulo 2?"></textarea>
+<div class="fila" style="margin-top:12px"><button class="btn">📨 Enviar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div>
+<p class="small muted">Le llega un aviso al celular. ${paraFijo ? '' : 'Si eliges «Todo el equipo», lo verán todos.'}</p></form>`);
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target;
+      await conBoton(f.querySelector('button'), async () => { const r = await api('recado', { para_id: paraFijo ? paraFijo.id : f.para_id.value, texto: f.texto.value }); d.remove(); toast('📨 Recado enviado'); recargar ? recargar() : abrirHilo(r.hilo); }); };
+  }
+  async function abrirHilo(hiloId) {
+    const d = modal('<div class="vacio">Cargando…</div>');
+    const pintar = async () => {
+      let R; try { R = await api('recados'); } catch (e) { d.innerHTML = `<div class="vacio">${esc(e.message)}</div><button class="btn sec" data-cerrar>Cerrar</button>`; return; }
+      const h = R.hilos.find(x => x.id === hiloId); if (!h) { d.remove(); recadosV(); return; }
+      api('recado-visto', { hilo: hiloId }).then(() => { YO.recadosPend = Math.max(0, (YO.recadosPend || 0) - h.noLeidos); }).catch(() => {});
+      const puedeHecho = h.dirigido;
+      d.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">${h.esEquipo ? '📣 Todo el equipo' : esc(h.titulo)}</h2>${h.hecho ? `<small style="color:#16a34a">✅ Hecho por ${esc(h.hecho_por)}</small>` : ''}</div><button class="btn sec sm" type="button" data-cerrar>Cerrar</button></div>
+<div id="hiloMsgs" style="display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:52vh;overflow:auto">${h.mensajes.map(m => `<div style="align-self:${m.mio ? 'flex-end' : 'flex-start'};max-width:85%"><div class="card" style="box-shadow:none;background:${m.mio ? '#dbeafe' : '#f1f5f9'};padding:8px 12px">${h.esEquipo && !m.mio ? `<div class="small" style="font-weight:700">${esc(m.de)}</div>` : ''}<div>${esc(m.texto)}</div><div class="small muted" style="text-align:right">${horaCorta(m.creado)}${m.mio ? ` · <a href="#" data-del="${m.id}" style="color:#dc2626">borrar</a>` : ''}</div></div></div>`).join('')}</div>
+<form id="repF" class="fila" style="gap:6px"><input name="texto" placeholder="Escribe una respuesta…" autocomplete="off" required maxlength="2000" style="flex:1"><button class="btn sm">Enviar</button></form>
+${puedeHecho ? `<button class="btn ${h.hecho ? 'sec' : 'verde'} sm" id="hechoBtn" style="margin-top:8px;width:100%">${h.hecho ? '↩️ Reabrir encargo' : '✅ Marcar como hecho'}</button>` : ''}`;
+      const msgs = d.querySelector('#hiloMsgs'); msgs.scrollTop = msgs.scrollHeight;
+      d.querySelector('#repF').onsubmit = async ev => { ev.preventDefault(); const inp = ev.target.texto; const t = inp.value.trim(); if (!t) return;
+        await conBoton(ev.target.querySelector('button'), async () => { await api('recado', { hilo: hiloId, texto: t }); inp.value = ''; pintar(); }); };
+      const hb = d.querySelector('#hechoBtn'); if (hb) hb.onclick = async () => { await conBoton(hb, async () => { await api('recado-hecho', { hilo: hiloId, hecho: !h.hecho }); pintar(); }); };
+      msgs.onclick = async ev => { const del = ev.target.closest('[data-del]'); if (del) { ev.preventDefault(); if (!confirm('¿Borrar este mensaje?')) return; await api('recado-borrar', { id: +del.dataset.del }); pintar(); } };
+    };
+    d.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) { d.remove(); recadosV(); } });
+    pintar();
   }
   // 📬 bandeja del docente: justificaciones y mensajes de las familias
   async function bandeja() {

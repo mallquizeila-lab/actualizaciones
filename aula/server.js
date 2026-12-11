@@ -264,6 +264,7 @@ API['GET /api/yo'] = async ({ u }) => {
   const col = u.colegio_id ? q1('select * from colegios where id=?', u.colegio_id) : null;
   const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
+  if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
   if (u.rol === 'padre' || u.rol === 'alumno') r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id);
   if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, u.nombre docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.docente_id=?' : (u.rol === 'director' || u.rol === 'secretaria') ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, u.rol === 'docente' ? u.id : u.colegio_id || 0);
   if (u.rol === 'director') { r.docentes = q("select id, nombre, email from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
@@ -502,6 +503,10 @@ for (const [k, f] of Object.entries(certM.API)) API[k] = f;
 // 🧠 Motor de práctica adaptativa por reglas (ver adaptativo.js) — plano 05
 const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles });
 for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
+
+// 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
+const recadosM = require('./recados').crear({ db, q, q1, run, limpio, esStaff, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
+for (const [k, f] of Object.entries(recadosM.API)) API[k] = f;
 
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
