@@ -285,39 +285,35 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // 🖼️ Generar imagen con IA — modelo de CÓDIGO ABIERTO (FLUX vía Pollinations.ai): gratis, sin clave, 0 créditos.
   // Límite 15 imágenes al día por docente. Privacidad (Ley 29733): solo sale el texto que escribe el docente,
   // NUNCA datos de alumnos; safe=true para contenido apto de escuela.
-  const IMG_BASE = E.IMAGEN_IA_URL || 'https://image.pollinations.ai/prompt/';
   const IMG_TOPE = 15;
-  // Helper compartido: genera una imagen con FLUX (Pollinations). Devuelve {img} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
+  // Helper compartido: genera una imagen EXCLUSIVAMENTE con la clave Gemini del docente (nada de servicios externos tipo Pollinations).
+  // Devuelve {img} o {aviso}. NO cuenta el cupo (eso lo hace quien llama al tener éxito).
   async function generarImagenIA(descripcion, W, H, u) {
-    let prompt = limpio(descripcion, 300);
-    if (!prompt) return { aviso: 'Dime qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).' };
-    W = Math.max(256, Math.min(1280, Math.round(+W || 1024))); H = Math.max(256, Math.min(1280, Math.round(+H || 1024)));
-    // Mejora/traduce el prompt a inglés para mejor resultado del modelo (gratis, best-effort; si falla, usa el original).
-    try {
-      if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
-        const en = await ia([{ role: 'system', content: 'Convierte la idea del usuario en un PROMPT de imagen en inglés: breve, visual y concreto (máx 40 palabras). Apto para niños: sin violencia, sin marcas, sin texto escrito dentro de la imagen, sin personas reales identificables. Devuelve SOLO el prompt, sin comillas ni explicación.' }, { role: 'user', content: prompt }], 120, { rapido: true, u });
-        if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 300);
-      }
-    } catch (e) {}
-    // 1) Si el docente conectó su Gemini, generamos con SU clave (mejor calidad y estilo, su cupo). Flux abajo es el respaldo gratis.
+    const idea = limpio(descripcion, 400);
+    if (!idea) return { aviso: 'Dime qué imagen quieres (ej.: «un salón de clases alegre, estilo caricatura»).' };
+    // Imágenes = SOLO Gemini del docente. Sin clave conectada, no generamos (no usamos Pollinations ni otro externo).
     const kImg = (u && u.id) ? leerClave(u.id) : null;
-    if (kImg) {
-      try {
-        const gi = await gem.generarImagen(kImg.key, prompt + ' · colorful digital illustration, friendly, kid-safe, no text', { model: kImg.modelo, timeout: 90000 });
-        if (gi && gi.img) return { img: gi.img, motor: 'gemini' };
-      } catch (e) { /* 404/429/clave inválida → caemos a Flux (gratis) */ }
+    if (!kImg) return { aviso: 'Para crear imágenes conecta tu Gemini (gratis) en «Mi asistente → Conecta tu IA». Libretín las genera con tu propia IA, con mejor calidad.' };
+    // Afinamos el prompt con la MISMA clave Gemini: fiel a la descripción y de calidad profesional (si falla, usamos la idea tal cual).
+    let prompt = idea;
+    try {
+      const mej = await gem.callGeminiResiliente(kImg.key, kImg.modelo, [
+        { role: 'system', content: 'Convierte la idea en un PROMPT de imagen EN INGLÉS, fiel y detallado (máx 60 palabras): respeta EXACTAMENTE lo que pide el usuario (sujeto, pose, acción, lugar, luz). Estilo fotográfico/ilustración profesional, buena composición e iluminación. Apto para escuela: sin texto escrito dentro de la imagen, sin personas reales identificables, sin marcas ni logos. Devuelve SOLO el prompt.' },
+        { role: 'user', content: idea }
+      ], { max: 180, rapido: true, timeout: 25000 });
+      if (mej && mej.texto) prompt = mej.texto.trim().replace(/^["']|["']$/g, '').slice(0, 600);
+    } catch (e) { /* si el afinado falla, seguimos con la idea original */ }
+    try {
+      const gi = await gem.generarImagen(kImg.key, prompt, { model: kImg.modelo, timeout: 90000 });
+      if (gi && gi.img) return { img: gi.img, motor: 'gemini' };
+      return { aviso: 'Tu Gemini no devolvió una imagen esta vez. Intenta de nuevo o cambia un poco la descripción.' };
+    } catch (e) {
+      if (e instanceof gem.ErrClave) return { aviso: 'Tu clave de Gemini no puede generar imágenes todavía. Revísala en «Conecta tu IA» (o activa la generación de imágenes en Google AI Studio).' };
+      const m = String(e.message || '');
+      if (/cupo|agot|quota|RESOURCE_EXHAUSTED|429/i.test(m)) return { aviso: 'Tu cupo de imágenes de Gemini por hoy se agotó. Intenta más tarde.' };
+      if (/no est|404|not found|NOT_FOUND|not supported/i.test(m)) return { aviso: 'Tu clave de Gemini aún no tiene disponible la generación de imágenes. Actívala en Google AI Studio e intenta de nuevo.' };
+      return { aviso: 'Tu Gemini no pudo crear la imagen ahora (' + m.slice(0, 80) + '). Intenta de nuevo en un momento.' };
     }
-    const url = IMG_BASE + encodeURIComponent(prompt) + `?width=${W}&height=${H}&model=flux&nologo=true&safe=true&seed=` + Math.floor(Math.random() * 1e6);
-    let r;
-    try { r = await fetch(url, { signal: AbortSignal.timeout(90000), headers: { accept: 'image/*' } }); }
-    catch (e) { return { aviso: 'La IA de imágenes no respondió (puede estar ocupada). Intenta de nuevo en un momento.' }; }
-    if (!r || !r.ok) return { aviso: 'La IA de imágenes está ocupada ahora. Intenta de nuevo en un momento.' };
-    const ct = (r.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
-    if (!/^image\//.test(ct)) return { aviso: 'No se pudo generar la imagen. Intenta con otra descripción.' };
-    let buf;
-    try { buf = Buffer.from(await r.arrayBuffer()); } catch (e) { return { aviso: 'No se pudo leer la imagen. Intenta de nuevo.' }; }
-    if (!buf.length || buf.length > 4e6) return { aviso: 'La imagen salió muy pesada. Intenta con un tamaño menor.' };
-    return { img: 'data:' + ct + ';base64,' + buf.toString('base64') };
   }
   API['POST /api/tic/imagen-ia'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
@@ -472,7 +468,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
     const hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: String(h.texto || '').slice(0, 1500) })) : [];
     let img = ''; if (b.imagen && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 3e6) throw 'La imagen pesa mucho. Tómala más liviana.'; img = b.imagen; }
-    // 🖼️ Si el docente pide CREAR/DIBUJAR una imagen (y no adjuntó una foto), la generamos con FLUX y la devolvemos en el chat.
+    // 🖼️ Si el docente pide CREAR/DIBUJAR una imagen (y no adjuntó una foto), la generamos con SU Gemini y la devolvemos en el chat.
     const pideImagen = !img && /\b(crea|cr[eé]a|h[aá]z|hazme|hace?me|dibuj|gener|dise[nñ]|ilustr|p[ií]nt|imag[ií]name|quiero|necesito)\w*\b[\s\S]{0,40}\b(imagen|im[aá]genes|dibujo|ilustraci|logo|logotipo|afiche|p[oó]ster|poster|personaje|caricatura|sticker|paisaje|mascota|[ií]cono|icono)\b/i.test(msg);
     if (pideImagen) {
       if (imgUsadas(u.id) >= IMG_TOPE) return { texto: `Me encantaría, profe, pero ya usaste tus ${IMG_TOPE} imágenes con IA de hoy. Mañana creamos más. 🙂` };

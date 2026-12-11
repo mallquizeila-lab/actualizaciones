@@ -149,7 +149,7 @@ async function callGeminiResiliente(apiKey, model, messages, opt = {}) {
 
 // 🖼️ Genera una imagen con la clave Gemini del docente (mejor calidad/estilo que el respaldo gratis).
 // Prueba los modelos de imagen de Gemini en orden; devuelve { img: dataURL, modelo } o lanza Error (ErrClave si la clave falla).
-const MODELOS_IMG = ['gemini-2.5-flash-image', 'gemini-2.0-flash-preview-image-generation', 'gemini-2.0-flash-exp-image-generation'];
+const MODELOS_IMG = ['gemini-2.5-flash-image', 'gemini-2.5-flash-image-preview', 'gemini-2.0-flash-preview-image-generation', 'gemini-2.0-flash-exp-image-generation'];
 async function generarImagen(apiKey, prompt, opt = {}) {
   const texto = String(prompt || '').trim().slice(0, 1500);
   if (!texto) throw new Error('Sin descripción de imagen');

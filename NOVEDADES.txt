@@ -1,3 +1,10 @@
+9.126.0 · 🖼️ Imágenes SOLO con Gemini (sin Pollinations)
+- La generación de imágenes ahora es exclusiva con la clave Gemini del docente: mejor calidad, fiel a la descripción y sin marca de agua de servicios externos. Se quitó por completo el respaldo Pollinations/FLUX.
+- El prompt se afina con la misma clave Gemini para respetar EXACTAMENTE lo que se pide (sujeto, pose, acción, lugar, luz) con calidad profesional.
+- Si el docente no tiene Gemini conectado, Libretín NO genera con otro servicio: le pide conectar su Gemini gratis (Mi asistente → Conecta tu IA). Si la clave aún no tiene imágenes habilitadas o se agotó el cupo, muestra un aviso claro.
+- Nota: la generación de imágenes de Gemini requiere que la clave del docente tenga habilitada esa función en Google AI Studio.
+- Archivos: aula/gemini.js, aula/interactivo.js.
+
 9.125.0 · 💬 Chat de Libretín estilo Gemini (foto, imagen y archivo)
 - Nueva barra de escribir igual que Gemini: redonda, con «Pregúntale a Libretín…», micrófono y botón de enviar. En computadora, Enter envía (Shift+Enter hace salto de línea).
 - Botón «＋» con menú: 📷 Foto, 🖼️ Imagen y 📄 Texto o archivo.
