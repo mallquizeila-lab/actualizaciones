@@ -605,9 +605,25 @@
       c.appendChild(ej);
     }
 
-    // ---------- panel: Imagen con IA (modelo abierto FLUX, gratis, 15/día) ----------
+    // Inserta una imagen (dataURL) centrada en el lienzo, reescalada si es muy grande. Reutilizable (puente Gemini, pegar, soltar, subir).
+    function agregarImagenAlLienzo(dataURL, maxLado) {
+      const img = new Image();
+      img.onload = () => {
+        const max = maxLado || 1400, sc = Math.min(1, max / Math.max(img.width, img.height));
+        const cw = Math.max(1, Math.round(img.width * sc)), ch = Math.max(1, Math.round(img.height * sc));
+        const cv = el('canvas', { width: cw, height: ch }); cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+        const src = (cw * ch > 500000) ? cv.toDataURL('image/jpeg', .9) : cv.toDataURL('image/png');
+        const fin = new Image();
+        fin.onload = () => { snap(); const w = Math.min(S.W * .7, cw), h = w * ch / cw; S.objs.push({ t: 'image', x: S.W / 2 - w / 2, y: S.H / 2 - h / 2, w, h, src, _img: fin }); S.sel = S.objs.length - 1; draw(); toast('🖼️ Imagen agregada'); };
+        fin.src = src;
+      };
+      img.onerror = () => toast('⚠️ No se pudo leer la imagen');
+      img.src = dataURL;
+    }
+
+    // ---------- panel: Imagen con IA (puente gratis con Gemini + opción automática) ----------
     function panelImagen(c) {
-      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 6px">Describe la imagen y la IA la crea. Se agrega a tu diseño y puedes moverla o quitarle el fondo.</p>');
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:0 0 6px">Describe la imagen; créala gratis en Gemini y tráela, o deja que la IA la haga sola. Se agrega a tu diseño y puedes moverla o quitarle el fondo.</p>');
       c.insertAdjacentHTML('beforeend', '<p class="small" style="margin:0 0 8px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px">🔒 No escribas nombres ni datos de alumnos. Describe solo la escena o el dibujo.</p>');
       const ta = el('textarea', { placeholder: 'Ej.: un salón de clases alegre con útiles escolares, estilo caricatura, colores vivos', style: 'width:100%;min-height:64px' }); c.appendChild(ta);
       // Estilos de un toque: agrega la frase al final del texto (si no está ya).
@@ -622,8 +638,38 @@
       const pintaSz = () => { fila.querySelectorAll('button').forEach((bt, i) => { bt.style.outline = SZ[i] === sz ? '2px solid #0284c7' : 'none'; }); };
       SZ.forEach(s => { const bt = el('button', { className: 'tic-chip', textContent: s[0], style: 'font-size:12px;flex:1' }); bt.onclick = () => { sz = s; pintaSz(); }; fila.appendChild(bt); });
       c.appendChild(fila); pintaSz();
+
+      // ===== Puente GRATIS con Gemini (estilo Suno): crea en la app de Gemini y trae la imagen =====
+      const fmtNombre = () => (sz === SZ[1] ? 'vertical' : sz === SZ[2] ? 'horizontal' : 'cuadrada');
+      const construirPrompt = () => { const d = ta.value.trim() || 'una ilustración educativa clara'; return 'Crea una imagen ' + fmtNombre() + ': ' + d + '. Composición profesional, buena iluminación y colores agradables. Sin texto escrito dentro de la imagen, apropiada para un aula escolar.'; };
+      const bridge = el('div', { style: 'border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;padding:10px;margin:10px 0 4px' });
+      bridge.insertAdjacentHTML('beforeend', '<p class="small" style="margin:0 0 4px;font-weight:700;color:#3730a3">✨ Gratis con tu Gemini (recomendado)</p><p class="small muted" style="margin:0 0 8px">Igual que con Suno: la creas gratis en la app de Gemini (donde ya estás logueado) y la traes aquí. No sales de ProfeTok: solo abres una pestaña.</p>');
+      const bAbrir = el('button', { className: 'btn2', textContent: '1) 📋 Copiar descripción y abrir Gemini', style: 'width:100%;margin-bottom:8px' });
+      bAbrir.onclick = async () => { const p = construirPrompt(); try { await navigator.clipboard.writeText(p); } catch (e) { const t = el('textarea', { value: p, style: 'position:fixed;left:-9999px' }); document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e2) {} t.remove(); } try { window.open('https://gemini.google.com/app', '_blank', 'noopener'); } catch (e) {} toast('📋 Descripción copiada. En Gemini pégala (Ctrl+V), genera, y copia la imagen (clic derecho → Copiar imagen).'); };
+      bridge.appendChild(bAbrir);
+      const bPegar = el('button', { className: 'btn2 pri', textContent: '2) 📥 Pegar aquí la imagen copiada', style: 'width:100%;margin-bottom:8px' });
+      bPegar.onclick = async () => {
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.read) throw new Error('sin-api');
+          const items = await navigator.clipboard.read();
+          for (const it of items) { const tipo = it.types.find(t => t.startsWith('image/')); if (tipo) { const blob = await it.getType(tipo); const rd = new FileReader(); rd.onload = () => agregarImagenAlLienzo(rd.result); rd.readAsDataURL(blob); return; } }
+          toast('No hay una imagen en el portapapeles. En Gemini: clic derecho sobre la imagen → «Copiar imagen», y vuelve a tocar este botón.');
+        } catch (e) { toast('Tu navegador no dejó leer el portapapeles. Usa la zona de abajo: suelta la imagen o súbela.'); }
+      };
+      bridge.appendChild(bPegar);
+      const zona = el('div', { tabIndex: 0, textContent: 'o pega (Ctrl+V), suelta aquí tu imagen, o toca para subirla', style: 'border:2px dashed #818cf8;border-radius:10px;padding:14px 10px;text-align:center;color:#4f46e5;cursor:pointer;font-size:12px;background:#fff' });
+      const leerArchivo = f => { if (!f || !/^image\//.test(f.type || '')) return; const rd = new FileReader(); rd.onload = () => agregarImagenAlLienzo(rd.result); rd.readAsDataURL(f); };
+      zona.addEventListener('paste', e => { const items = (e.clipboardData || {}).items || []; for (const it of items) { if (it.type && it.type.startsWith('image/')) { leerArchivo(it.getAsFile()); e.preventDefault(); return; } } toast('No encontré una imagen en lo pegado. Copia la imagen en Gemini (clic derecho → Copiar imagen).'); });
+      zona.addEventListener('dragover', e => { e.preventDefault(); zona.style.background = '#e0e7ff'; });
+      zona.addEventListener('dragleave', () => { zona.style.background = '#fff'; });
+      zona.addEventListener('drop', e => { e.preventDefault(); zona.style.background = '#fff'; leerArchivo((e.dataTransfer.files || [])[0]); });
+      zona.onclick = () => { const inp = el('input', { type: 'file', accept: 'image/*' }); inp.onchange = () => leerArchivo(inp.files[0]); inp.click(); };
+      bridge.appendChild(zona);
+      c.appendChild(bridge);
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="text-align:center;margin:8px 0 2px">— o deja que la IA la cree sola —</p>');
+
       const estado = el('div', { className: 'small muted', style: 'margin:6px 0;min-height:18px' });
-      const b = el('button', { className: 'btn2 pri', textContent: '✨ Crear imagen', style: 'width:100%' });
+      const b = el('button', { className: 'btn2', textContent: '⚡ Crearla automáticamente', style: 'width:100%' });
       const prev = el('div', { style: 'margin-top:10px' });
       const generar = async () => {
         const prompt = ta.value.trim(); if (!prompt) { toast('Escribe qué imagen quieres'); return; }
@@ -647,10 +693,10 @@
             estado.textContent = (r.motor === 'gemini' ? '✅ Creada con tu Gemini' : 'Listo ✓') + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
           } else { estado.textContent = '⚠️ No se pudo generar. Intenta con otra descripción.'; }
         } catch (e) { estado.textContent = '⚠️ ' + e.message; }
-        finally { b.disabled = false; b.textContent = '✨ Crear imagen'; }
+        finally { b.disabled = false; b.textContent = '⚡ Crearla automáticamente'; }
       };
       b.onclick = generar; c.appendChild(b); c.appendChild(estado); c.appendChild(prev);
-      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">Primero intenta con <b>tu Gemini</b> (si tu clave tiene activada la generación de imágenes en Google AI Studio); si no, usa un modelo abierto gratis. Hasta 15 al día. Vuelve a dar «Crear imagen» para otra versión distinta.</p>');
+      c.insertAdjacentHTML('beforeend', '<p class="small muted" style="margin:10px 0 0">La opción automática intenta con <b>tu Gemini</b> (si tu clave tiene imágenes activas en Google AI Studio) y si no, con un modelo abierto gratis (hasta 15 al día). Para la mejor calidad sin pagar, usa el <b>puente gratis con Gemini</b> de arriba.</p>');
     }
 
     // ---------- panel: Brand Kit (colores, fuentes y logo del docente) ----------

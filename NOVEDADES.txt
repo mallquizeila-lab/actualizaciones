@@ -1,3 +1,9 @@
+9.129.0 · 🌉 Imágenes gratis con tu Gemini (puente estilo Suno)
+- En ProfeCrea → «🖼️ Imagen con IA» ahora hay un puente GRATIS con Gemini (sin API de pago): 1) botón «Copiar descripción y abrir Gemini» (abre gemini.google.com en otra pestaña, ya logueado, con el texto listo para pegar); 2) el docente genera gratis en Gemini y copia la imagen; 3) botón «Pegar aquí la imagen copiada» (lee el portapapeles) o la suelta/sube en la zona punteada → entra al lienzo.
+- No se automatiza el login de Google (eso rompería sus reglas) y no se sale de ProfeTok: solo se abre una pestaña, como hacemos con Suno para la voz.
+- Se mantiene la opción «⚡ Crearla automáticamente» (tu Gemini si tiene imágenes activas, o modelo abierto gratis).
+- Archivos: aula/public/tic.js, index.html (tic.js?v=30).
+
 9.128.0 · 🎨 ProfeCrea tipo Canva: muchas más plantillas y herramientas
 - +23 plantillas nuevas (ahora 39 diseños × 12 colores = 468 listas), con foco en el Perú: Fiestas Patrias 🇵🇪, Día del Logro, Día de la Madre/Padre, Día del Maestro, Día del Niño, Aniversario y Clausura. También: lonchera y menú saludable, lavado de manos, señalética (zona segura ante sismo, ruta de evacuación, cartel de puerta), reglamento, calendario mensual, semáforo de conducta, encargados de la semana, control de asistencia, credencial, separador, valor del mes y cartel motivacional.
 - Formas nuevas en el editor: caja redondeada, estrella (5 y 4 picos), corazón y globo de diálogo (además de rectángulo, círculo, triángulo, línea y flecha). Nuevo panel «🔷 Formas» para ponerlas de un clic en el centro y luego cambiarles color, tamaño, relleno u opacidad.
