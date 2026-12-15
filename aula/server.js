@@ -603,9 +603,11 @@ const server = http.createServer(async (req, res) => {
   if (req.headers['cf-connecting-ip'] && desdeTunel(req) && !getS('urlPublica', '') && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(req.headers.host || '') && !/trycloudflare\.com$/i.test(req.headers.host || '')) setS('urlPublica', 'https://' + req.headers.host); // la dirección pública se aprende sola (para los enlaces de los correos)
   try {
     // archivos privados (fotos y logos): solo con permiso
-    let m = /^\/api\/foto\/(alumno|logo)\/(\d+)$/.exec(url.pathname);
+    let m = /^\/api\/foto\/(alumno|logo|usuario)\/(\d+)$/.exec(url.pathname);
     if (m) { const u = usuarioDe(req) || (() => { const t = url.searchParams.get('t'); const s = t && q1('select * from sesiones where token=? and expira>?', t, Date.now()); return s ? q1('select * from usuarios where id=?', s.usuario_id) : null; })(); if (!u) return send(res, 401, { error: 'Inicia sesión' });
-      let f = null; if (m[1] === 'alumno') { if (!veAlumno(u, m[2])) return send(res, 403, { error: 'Sin permiso' }); f = q1('select foto from alumnos where id=?', +m[2])?.foto; } else { const c = q1('select logo from colegios where id=?', +m[2]); if (u.rol !== 'dueno' && u.colegio_id !== +m[2]) return send(res, 403, { error: 'Sin permiso' }); f = c?.logo; }
+      let f = null; if (m[1] === 'alumno') { if (!veAlumno(u, m[2])) return send(res, 403, { error: 'Sin permiso' }); f = q1('select foto from alumnos where id=?', +m[2])?.foto; }
+      else if (m[1] === 'usuario') { const t2 = q1('select colegio_id, foto from usuarios where id=?', +m[2]); if (u.rol !== 'dueno' && u.colegio_id !== t2?.colegio_id) return send(res, 403, { error: 'Sin permiso' }); f = t2?.foto; }
+      else { const c = q1('select logo from colegios where id=?', +m[2]); if (u.rol !== 'dueno' && u.colegio_id !== +m[2]) return send(res, 403, { error: 'Sin permiso' }); f = c?.logo; }
       if (!f || !fs.existsSync(path.join(ARCH, f))) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'image/jpeg', 'cache-control': 'private, max-age=3600', ...SEG }); return fs.createReadStream(path.join(ARCH, f)).pipe(res); }
     if (API[clave]) {

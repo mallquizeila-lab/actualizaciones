@@ -1,3 +1,8 @@
+9.142.0 · 🪪 Carnets 3D tamaño DNI, editables (foto y logo) — base del módulo de carnets
+- Los carnets con QR estrenan diseño 3D tamaño credencial (DNI, 8.56×5.4 cm, horizontal): escudo del colegio/instituto protagonista arriba, ProfeTok como proveedor, recuadro de foto con marco 3D, Libretín, QR grande con «¡Escanea y marca tu asistencia!», lema abajo y colores vibrantes (azul, celeste, amarillo, morado). Alumnos y personal comparten la misma familia visual.
+- Todo editable desde el carnet: se toca el recuadro para poner/cambiar la foto (de cada alumno y de cada miembro del personal) y, con permiso de dirección, se sube el logo del colegio/instituto. Entran varios por hoja A4 para imprimir y enmicar.
+- Base lista para el módulo «Carnets Institucionales» que administrará la secretaría.
+
 9.141.0 · 🪪 Carnets QR con diseño viral + asistencia del personal (docentes, dirección, secretaría)
 - Los fotochecks con QR estrenan un diseño mucho más atractivo para imprimir: franja de color del colegio, Libretín de adorno, foto grande, nombre, grado/cargo en una pastilla, QR con la cinta «📲 Escanéame» y el sitio profetok.yupitok.com al pie (sirve de publicidad cuando el alumno lo lleva puesto).
 - Ahora el personal también marca su asistencia: docentes, director(a) y secretaría tienen su propio carnet con QR. En «🚪 Portería QR → 🪪 Carnets del personal» se imprimen; el director y la secretaría ven a todo el equipo y cada docente ve el suyo.

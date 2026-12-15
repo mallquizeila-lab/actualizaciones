@@ -11,6 +11,7 @@ function crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff
   db.exec('create unique index if not exists al_codigo on alumnos(colegio_id, codigo)');
   // 👤 asistencia del personal (docentes, director, secretaria): su propio carnet con QR
   try { db.exec('alter table usuarios add column codigo text'); } catch (e) {}
+  try { db.exec('alter table usuarios add column foto text'); } catch (e) {} // 🪪 foto del personal para su carnet
   db.exec('create unique index if not exists us_codigo on usuarios(colegio_id, codigo)');
   db.exec('create table if not exists asist_personal (usuario_id integer, colegio_id integer, fecha text, estado text, hora text, salida text, unique(usuario_id, fecha))');
   const ROLN = { director: 'Director(a)', docente: 'Docente', secretaria: 'Secretaria', dueno: 'Administrador' };
@@ -20,6 +21,7 @@ function crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff
   const ficha = id => q1('select a.id, a.nombres, a.apellidos, a.foto is not null as foto, x.nombre aula, x.grado, x.seccion from alumnos a join aulas x on x.id=a.aula_id where a.id=?', id);
   // quién puede cambiar la hora de entrada: el director o el docente sin director (colegio de un solo docente)
   const ajusta = u => u.rol === 'director' || (u.rol === 'docente' && !q1("select 1 from usuarios where colegio_id=? and rol='director' and activo=1", u.colegio_id));
+  const admin = u => ['director', 'secretaria', 'dueno'].includes(u.rol) || ajusta(u); // quién puede cambiar el logo del colegio
   const API = {};
 
   // 👤 marca entrada/salida del personal (sin aviso a familias)
@@ -94,17 +96,34 @@ function crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff
   API['GET /api/porteria/fotochecks'] = async ({ u, url }) => {
     staff(u); const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403;
     for (const s of q('select id from alumnos where aula_id=? and codigo is null', a.id)) run('update alumnos set codigo=? where id=?', 'PT' + crypto.randomBytes(8).toString('base64url'), s.id);
-    return { aula: { nombre: a.nombre, grado: a.grado, seccion: a.seccion, nivel: a.nivel }, alumnos: q('select id, nombres, apellidos, foto is not null as foto, codigo from alumnos where aula_id=? order by apellidos, nombres', a.id) };
+    const col = q1('select nombre, tipo, lema, logo is not null as logo, color from colegios where id=?', u.colegio_id);
+    return { aula: { nombre: a.nombre, grado: a.grado, seccion: a.seccion, nivel: a.nivel }, colegio: col, puedeLogo: admin(u), alumnos: q('select id, nombres, apellidos, foto is not null as foto, codigo from alumnos where aula_id=? order by apellidos, nombres', a.id) };
   };
   // 🪪 carnets del personal para imprimir: director/secretaria ven todo el equipo; cada docente, el suyo
   API['GET /api/porteria/fotochecks-personal'] = async ({ u }) => {
     staff(u); const todos = ['director', 'secretaria', 'dueno'].includes(u.rol);
+    const cols = 'id, nombre, rol, carrera, codigo, foto is not null as foto';
     const lista = todos
-      ? q("select id, nombre, rol, carrera, codigo from usuarios where colegio_id=? and rol in ('director','docente','secretaria') and activo=1 order by case rol when 'director' then 0 when 'secretaria' then 1 else 2 end, nombre", u.colegio_id)
-      : q("select id, nombre, rol, carrera, codigo from usuarios where id=?", u.id);
+      ? q(`select ${cols} from usuarios where colegio_id=? and rol in ('director','docente','secretaria') and activo=1 order by case rol when 'director' then 0 when 'secretaria' then 1 else 2 end, nombre`, u.colegio_id)
+      : q(`select ${cols} from usuarios where id=?`, u.id);
     for (const s of lista.filter(s => !s.codigo)) { const cod = 'PP' + crypto.randomBytes(8).toString('base64url'); run('update usuarios set codigo=? where id=?', cod, s.id); s.codigo = cod; }
-    const col = q1('select nombre, logo is not null as logo, color from colegios where id=?', u.colegio_id);
-    return { colegio: col, personal: lista.map(s => ({ ...s, rolN: ROLN[s.rol] || 'Personal' })) };
+    const col = q1('select nombre, tipo, lema, logo is not null as logo, color from colegios where id=?', u.colegio_id);
+    return { colegio: col, puedeLogo: admin(u), personal: lista.map(s => ({ ...s, rolN: ROLN[s.rol] || 'Personal' })) };
+  };
+  // 📸 foto del personal para su carnet (cada quien la suya; la dirección puede subir la de cualquiera)
+  API['POST /api/porteria/foto-personal'] = async ({ u, b }) => {
+    staff(u); const id = +b.usuario_id || u.id, t = q1('select id, colegio_id, foto from usuarios where id=? and activo=1', id);
+    if (!t || t.colegio_id !== u.colegio_id) throw 403;
+    if (id !== u.id && !['director', 'secretaria', 'dueno'].includes(u.rol)) throw 'Solo puedes cambiar tu propia foto';
+    if (b.quitar) { if (t.foto) borrarArchivo(t.foto); run('update usuarios set foto=null where id=?', id); return { ok: 1 }; }
+    if (!b.foto) throw 'Falta la foto'; const nf = guardarImagen(b.foto); if (t.foto) borrarArchivo(t.foto); run('update usuarios set foto=? where id=?', nf, id); return { ok: 1 };
+  };
+  // 🏫 logo del colegio/instituto para el carnet (lo cambia la dirección)
+  API['POST /api/porteria/logo'] = async ({ u, b }) => {
+    staff(u); if (!admin(u)) throw 'Solo la dirección cambia el logo del colegio';
+    const c = q1('select logo from colegios where id=?', u.colegio_id);
+    if (b.quitar) { if (c.logo) borrarArchivo(c.logo); run('update colegios set logo=null where id=?', u.colegio_id); return { ok: 1 }; }
+    if (!b.foto) throw 'Falta la imagen'; const nf = guardarImagen(b.foto); if (c.logo) borrarArchivo(c.logo); run('update colegios set logo=? where id=?', nf, u.colegio_id); return { ok: 1 };
   };
   // 📸 foto del alumno tomada en la misma hoja de fotochecks
   API['POST /api/porteria/foto'] = async ({ u, b }) => {
