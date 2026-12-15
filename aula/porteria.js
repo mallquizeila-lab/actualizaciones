@@ -127,7 +127,9 @@ function crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff
   };
   // 📸 foto del alumno tomada en la misma hoja de fotochecks
   API['POST /api/porteria/foto'] = async ({ u, b }) => {
-    staff(u); if (!veAlumno(u, b.alumno_id) || !b.foto) throw 403; const al = q1('select foto from alumnos where id=?', +b.alumno_id);
+    staff(u); if (!veAlumno(u, b.alumno_id)) throw 403; const al = q1('select foto from alumnos where id=?', +b.alumno_id);
+    if (b.quitar) { if (al?.foto) borrarArchivo(al.foto); run('update alumnos set foto=null where id=?', +b.alumno_id); return { ok: 1 }; }
+    if (!b.foto) throw 403;
     const nf = guardarImagen(b.foto); run('update alumnos set foto=? where id=?', nf, +b.alumno_id); if (al.foto) borrarArchivo(al.foto); return { ok: 1 };
   };
   return { API };

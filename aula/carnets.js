@@ -1,6 +1,7 @@
 // 🪪 Módulo «Carnets Institucionales»: la secretaría (o la dirección) administra, genera e imprime
 // los carnets de TODA la institución desde un solo panel. Reutiliza alumnos/usuarios/porteria y su QR;
 // solo agrega una tabla ligera de metadatos del carnet (estado, quién emitió/imprimió). Cada colegio ve lo suyo.
+const crypto = require('crypto');
 function crear({ db, q, q1, run, hoy, limpio, esStaff }) {
   db.exec('create table if not exists carnets (colegio_id integer, tipo text, persona_id integer, estado text default \'pendiente\', emitido_por integer, emitido_en text, impreso_en text, actualizado text, unique(colegio_id, tipo, persona_id))');
   const ROLN = { director: 'Director(a)', docente: 'Docente', secretaria: 'Secretaria' };
@@ -48,6 +49,46 @@ function crear({ db, q, q1, run, hoy, limpio, esStaff }) {
     const secciones = q('select distinct x.seccion s from aulas x where x.colegio_id=? and x.seccion is not null and x.seccion<>? order by x.seccion', cid, '').map(r => r.s);
     const col = q1('select nombre, tipo, lema, logo is not null as logo, color from colegios where id=?', cid);
     return { total, alumnos: nAl, docentes: q1("select count(*) n from usuarios where colegio_id=? and rol='docente' and activo=1", cid).n, personal: nSt, conFoto, sinFoto: total - conFoto, emitidos: emit, desactivados: desact, grados, secciones, colegio: col };
+  };
+
+  // ── Etapa 2: generar y editar el carnet desde el panel ──
+  const ahora = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
+  // ubica a la persona (alumno o personal) dentro del colegio de quien administra
+  const ubicar = (u, tipo, id) => {
+    id = +id || 0;
+    if (tipo === 'alumno') { const a = q1('select id, codigo from alumnos where id=? and colegio_id=?', id, u.colegio_id); return a && { tabla: 'alumnos', pref: 'PT', id: a.id }; }
+    if (['docente', 'director', 'secretaria'].includes(tipo)) { const s = q1('select id, codigo from usuarios where id=? and colegio_id=? and rol=? and activo=1', id, u.colegio_id, tipo); return s && { tabla: 'usuarios', pref: 'PP', id: s.id }; }
+    return null;
+  };
+
+  // 🔄 regenerar el QR: código nuevo al azar; el anterior deja de servir y el carnet impreso queda por reimprimir
+  API['POST /api/carnets/qr'] = async ({ u, b }) => {
+    guard(u); const tipo = String(b.tipo || '').toLowerCase(), p = ubicar(u, tipo, b.id); if (!p) throw 'No encontrado';
+    let cod; for (let i = 0; i < 6; i++) { cod = p.pref + crypto.randomBytes(8).toString('base64url'); if (!q1(`select 1 from ${p.tabla} where colegio_id=? and codigo=? and id<>?`, u.colegio_id, cod, p.id)) break; }
+    run(`update ${p.tabla} set codigo=? where id=?`, cod, p.id);
+    run("update carnets set estado='pendiente', actualizado=? where colegio_id=? and tipo=? and persona_id=? and estado='emitido'", ahora(), u.colegio_id, tipo, p.id);
+    return { ok: 1, codigo: cod };
+  };
+
+  // 🚫/✅/🖨️ estado del carnet: desactivado (baja), emitido (impreso/entregado) o activo (quita la marca)
+  API['POST /api/carnets/estado'] = async ({ u, b }) => {
+    guard(u); const tipo = String(b.tipo || '').toLowerCase(), p = ubicar(u, tipo, b.id); if (!p) throw 'No encontrado';
+    const est = String(b.estado || '').toLowerCase();
+    if (est === 'activo') { run('delete from carnets where colegio_id=? and tipo=? and persona_id=?', u.colegio_id, tipo, p.id); return { ok: 1, estado: 'activo' }; }
+    if (!['desactivado', 'emitido'].includes(est)) throw 'Estado inválido';
+    const n = ahora();
+    run('insert into carnets(colegio_id, tipo, persona_id, estado, emitido_por, emitido_en, actualizado) values(?,?,?,?,?,?,?) on conflict(colegio_id, tipo, persona_id) do update set estado=excluded.estado, actualizado=excluded.actualizado, emitido_por=excluded.emitido_por, emitido_en=case when excluded.estado=? then excluded.emitido_en else carnets.emitido_en end',
+      u.colegio_id, tipo, p.id, est, u.id, est === 'emitido' ? n : null, n, 'emitido');
+    return { ok: 1, estado: est };
+  };
+
+  // ✏️ especialidad/cargo del personal que sale en el carnet (texto libre, p. ej. «Docente de Matemática»)
+  API['POST /api/carnets/datos'] = async ({ u, b }) => {
+    guard(u); const tipo = String(b.tipo || '').toLowerCase();
+    if (tipo === 'alumno') throw 'El grado y la sección del alumno se cambian desde su aula';
+    const p = ubicar(u, tipo, b.id); if (!p) throw 'No encontrado';
+    run('update usuarios set carrera=? where id=?', limpio(b.carrera || '', 60), p.id);
+    return { ok: 1 };
   };
 
   return { API };

@@ -1444,11 +1444,47 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
 <select id="cEstado" style="width:auto"><option value="">Estado</option><option value="listo">✅ Listo</option><option value="pendiente">🕓 Falta foto</option><option value="emitido">🖨️ Emitido</option><option value="desactivado">🚫 Baja</option></select></div>
 <div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="small muted">🖨️ Imprimir:</span>${(YO.aulas || []).map(a => `<a class="btn sec sm" href="#/fotochecks/${a.id}">🎒 ${esc(a.nombre)}</a>`).join('')}<a class="btn sec sm" href="#/fotochecks-personal">👤 Personal</a></div>
 <div class="small muted" id="cTotal" style="margin-top:10px"></div><div class="lista" id="cLista" style="margin-top:6px"></div></div>`;
-    const ver = key => { const p = D.lista.find(x => x.tipo + ':' + x.id === key); if (!p) return;
-      const o = p.tipo === 'alumno'
-        ? { staff: false, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: fotoUrl(p.id), dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '🎒', rolLabel: esc([p.grado, p.seccion].filter(Boolean).join(' ') || '—'), school: esc(c.nombre || 'ProfeTok'), line3: p.nivel ? 'Nivel: ' + esc(p.nivel) : '', line3Icon: '🎓', code: p.codigo, motto }
-        : { staff: true, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: '/api/foto/usuario/' + p.id + '?t=' + encodeURIComponent(TOK), dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '👤', rolLabel: esc(p.cargo), school: esc(c.nombre || 'ProfeTok'), line3: p.carrera ? esc(p.carrera) : '', line3Icon: '🎓', code: p.codigo, motto };
-      modal(`<h3 style="margin:0 0 10px">👁️ Vista previa del carnet</h3><div style="overflow:auto"><div class="carnets" style="grid-template-columns:85.6mm">${carnetHTML(o)}</div></div><p class="small muted" style="margin:10px 0 0">${p.foto ? '' : '🕓 Aún sin foto. '}${p.codigo ? '' : '🔎 El QR se genera al imprimir. '}Para ponerle la foto e imprimirlo, usa los botones de impresión del panel.</p><button class="btn" data-cerrar style="margin-top:10px;width:100%">Cerrar</button>`); };
+    const recomputar = p => { if (p.estado === 'desactivado' || p.estado === 'emitido') return; p.estado = p.foto ? 'listo' : 'pendiente'; };
+    // ✏️ Etapa 2: editor con vista previa en vivo (foto, QR, especialidad, baja/alta, emitido)
+    const editar = key => { const p = D.lista.find(x => x.tipo + ':' + x.id === key); if (!p) return;
+      const esAl = p.tipo === 'alumno'; let rev = Date.now();
+      const o = () => esAl
+        ? { staff: false, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: fotoUrl(p.id) + '&r=' + rev, dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '🎒', rolLabel: esc([p.grado, p.seccion].filter(Boolean).join(' ') || '—'), school: esc(c.nombre || 'ProfeTok'), line3: p.nivel ? 'Nivel: ' + esc(p.nivel) : '', line3Icon: '🎓', code: p.codigo, motto }
+        : { staff: true, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: '/api/foto/usuario/' + p.id + '?t=' + encodeURIComponent(TOK) + '&r=' + rev, dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '👤', rolLabel: esc(p.cargo), school: esc(c.nombre || 'ProfeTok'), line3: p.carrera ? esc(p.carrera) : '', line3Icon: '🎓', code: p.codigo, motto };
+      const baja = () => p.estado === 'desactivado';
+      const cuerpo = () => { const e = EST[p.estado] || EST.pendiente; return `<h3 style="margin:0 0 4px">✏️ Carnet de ${esc(p.nombre)}</h3>
+<div class="small" style="margin:0 0 10px"><span class="chip" style="background:${e[2]}1a;color:${e[2]}">${e[0]} ${e[1]}</span></div>
+<div style="overflow:auto"><div class="carnets" style="grid-template-columns:85.6mm;justify-content:center;${baja() ? 'opacity:.55;filter:grayscale(.4)' : ''}">${carnetHTML(o())}</div></div>
+<div class="fila" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+<button class="btn sec sm" data-foto>📷 ${p.foto ? 'Cambiar' : 'Agregar'} foto</button>${p.foto ? '<button class="btn sec sm" data-quitarfoto>🗑️ Quitar foto</button>' : ''}
+<button class="btn sec sm" data-qr>🔄 Regenerar QR</button></div>
+${esAl ? '' : `<div class="fila" style="gap:8px;margin-top:8px"><input id="cEdCar" value="${esc(p.carrera || '')}" maxlength="60" placeholder="Especialidad o cargo (ej. Docente de Matemática)" style="flex:1"><button class="btn sec sm" data-guardar>💾</button></div>`}
+<div class="fila" style="gap:8px;margin-top:8px;flex-wrap:wrap">${baja() ? '<button class="btn sec sm" data-estado="activo">✅ Reactivar carnet</button>' : `<button class="btn sec sm" data-estado="emitido">🖨️ Marcar emitido</button><button class="btn sec sm" data-estado="desactivado" style="color:#dc2626">🚫 Dar de baja</button>`}</div>
+<p class="small muted" style="margin:10px 0 0">${p.foto ? '' : '🕓 Falta la foto. '}La foto, el QR y los datos se guardan al instante en la institución.</p>
+<button class="btn" data-cerrar style="margin-top:10px;width:100%">Cerrar</button>`; };
+      const d = modal(cuerpo());
+      const card = d.querySelector('.card');
+      const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true; d.append(file);
+      const refresh = () => { card.innerHTML = cuerpo(); };
+      file.onchange = async () => { const f = file.files[0]; if (!f) return;
+        try { const foto = await achicar(f, 600); await api(esAl ? 'porteria/foto' : 'porteria/foto-personal', esAl ? { alumno_id: p.id, foto } : { usuario_id: p.id, foto });
+          p.foto = true; recomputar(p); rev = Date.now(); toast('✅ Foto guardada'); refresh(); pintar(); } catch (er) { toast('⚠️ ' + er.message); } };
+      card.addEventListener('click', async e => {
+        if (e.target.closest('[data-foto]')) { file.value = ''; file.click(); return; }
+        const qf = e.target.closest('[data-quitarfoto]'); if (qf) { if (!confirm('¿Quitar la foto de ' + p.nombre + '?')) return;
+          try { await api(esAl ? 'porteria/foto' : 'porteria/foto-personal', esAl ? { alumno_id: p.id, quitar: 1 } : { usuario_id: p.id, quitar: 1 });
+            p.foto = false; recomputar(p); rev = Date.now(); toast('🗑️ Foto quitada'); refresh(); pintar(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+        if (e.target.closest('[data-qr]')) { if (!confirm('Se generará un QR nuevo. El carnet anterior ya impreso dejará de servir y habrá que reimprimirlo. ¿Continuar?')) return;
+          try { const r = await api('carnets/qr', { tipo: p.tipo, id: p.id }); p.codigo = r.codigo; if (p.estado === 'emitido') recomputar(p); toast('🔄 QR regenerado'); refresh(); pintar(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+        const g = e.target.closest('[data-guardar]'); if (g) { const v = $('#cEdCar').value.trim();
+          try { await api('carnets/datos', { tipo: p.tipo, id: p.id, carrera: v }); p.carrera = v; toast('💾 Guardado'); refresh(); pintar(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+        const es = e.target.closest('[data-estado]'); if (es) { const nv = es.dataset.estado;
+          if (nv === 'desactivado' && !confirm('Dar de baja el carnet de ' + p.nombre + ' (p. ej. porque se retiró). Podrás reactivarlo cuando quieras. ¿Continuar?')) return;
+          try { const r = await api('carnets/estado', { tipo: p.tipo, id: p.id, estado: nv });
+            p.estado = r.estado === 'activo' ? (p.foto ? 'listo' : 'pendiente') : r.estado;
+            toast(nv === 'emitido' ? '🖨️ Marcado como emitido' : nv === 'desactivado' ? '🚫 Carnet dado de baja' : '✅ Carnet reactivado'); refresh(); pintar(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+      });
+    };
     const pintar = () => {
       let L = D.lista.filter(p => fTipo === 'todos' || p.tipo === fTipo);
       if (fGrado) L = L.filter(p => p.grado === fGrado);
@@ -1456,14 +1492,14 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
       if (fEstado) L = L.filter(p => p.estado === fEstado);
       if (fQ) { const s = fQ.toLowerCase(); L = L.filter(p => p.nombre.toLowerCase().includes(s)); }
       $('#cTotal').textContent = `${L.length} ${L.length === 1 ? 'carnet' : 'carnets'}`;
-      $('#cLista').innerHTML = L.slice(0, 400).map(p => { const e = EST[p.estado] || EST.pendiente; return `<div>${thumb(p)}<div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b><br><small class="muted">${p.tipo === 'alumno' ? esc([p.grado, p.seccion].filter(Boolean).join(' ')) + (p.nivel ? ' · ' + esc(p.nivel) : '') : esc(p.cargo) + (p.carrera ? ' · ' + esc(p.carrera) : '')}</small></div><span class="chip" style="background:${e[2]}1a;color:${e[2]};white-space:nowrap">${e[0]} ${e[1]}</span><button class="btn sec sm" data-ver="${p.tipo}:${p.id}">👁️</button></div>`; }).join('') || '<p class="muted" style="padding:10px">No hay carnets con ese filtro.</p>';
+      $('#cLista').innerHTML = L.slice(0, 400).map(p => { const e = EST[p.estado] || EST.pendiente; return `<div>${thumb(p)}<div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b><br><small class="muted">${p.tipo === 'alumno' ? esc([p.grado, p.seccion].filter(Boolean).join(' ')) + (p.nivel ? ' · ' + esc(p.nivel) : '') : esc(p.cargo) + (p.carrera ? ' · ' + esc(p.carrera) : '')}</small></div><span class="chip" style="background:${e[2]}1a;color:${e[2]};white-space:nowrap">${e[0]} ${e[1]}</span><button class="btn sec sm" data-ver="${p.tipo}:${p.id}">✏️</button></div>`; }).join('') || '<p class="muted" style="padding:10px">No hay carnets con ese filtro.</p>';
     };
     M.querySelector('#cTipo').onclick = e => { const a = e.target.closest('[data-t]'); if (!a) return; fTipo = a.dataset.t; M.querySelectorAll('#cTipo a').forEach(x => x.classList.toggle('on', x === a)); pintar(); };
     $('#cQ').oninput = e => { fQ = e.target.value.trim(); pintar(); };
     $('#cGrado').onchange = e => { fGrado = e.target.value; pintar(); };
     $('#cSeccion').onchange = e => { fSeccion = e.target.value; pintar(); };
     $('#cEstado').onchange = e => { fEstado = e.target.value; pintar(); };
-    $('#cLista').onclick = e => { const v = e.target.closest('[data-ver]'); if (v) ver(v.dataset.ver); };
+    $('#cLista').onclick = e => { const v = e.target.closest('[data-ver]'); if (v) editar(v.dataset.ver); };
     await libJS('/lib/qrcode.js'); pintar();
   }
   async function fotochecks(aid) {

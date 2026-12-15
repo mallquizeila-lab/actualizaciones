@@ -1,3 +1,9 @@
+9.144.0 · 🪪 Carnets (Etapa 2): editar cada carnet desde el panel
+- Ahora cada carnet del panel tiene un botón ✏️ que abre un editor con vista previa en vivo: desde ahí la secretaría/dirección le pone o cambia la foto (y la quita), sin salir del panel.
+- 🔄 Regenerar QR: genera un código nuevo al instante; el carnet anterior ya impreso deja de servir (ideal si se perdió o se lo prestaron). Si estaba marcado como emitido, vuelve a quedar «por emitir» para reimprimirlo.
+- 🖨️ Marcar como emitido (impreso/entregado) y 🚫 Dar de baja / ✅ Reactivar el carnet (p. ej. cuando un alumno se retira). El resumen y los filtros del panel reflejan el estado al instante.
+- En el personal se puede escribir la especialidad o cargo que sale en el carnet (ej. «Docente de Matemática»). El grado y la sección del alumno se siguen cambiando desde su aula.
+
 9.143.0 · 🪪 Panel «Carnets Institucionales» (Etapa 1) + diseño más vistoso + correo de bienvenida
 - Nuevo menú «🪪 Carnets» para la secretaría y la dirección: un solo panel con el resumen (personas, con foto, falta foto, bajas), pestañas (Todos/Alumnos/Docentes/Dirección/Secretaría), buscador por nombre, filtros por grado, sección y estado, y vista previa de cada carnet. Desde ahí se va a imprimir por aula o del personal. (Cada institución solo ve lo suyo.)
 - El carnet quedó más parecido al modelo: nombre, cargo y colegio en cajas redondeadas, gorro en ProfeTok, megáfono en el globo «¡Escanea y marca tu asistencia!» y más relieve 3D, manteniendo el tamaño DNI.
