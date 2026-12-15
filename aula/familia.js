@@ -60,7 +60,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   };
   // bandeja del docente: justificaciones pendientes y mensajes
   API['GET /api/bandeja'] = async ({ u }) => {
-    if (!esStaff(u)) throw 403; const aulas = q(u.rol === 'director' ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', u.rol === 'director' ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
+    if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
     const enA = `(${aulas.join(',')})`;
     const just = q(`select j.*, a.nombres, a.apellidos, p.nombre padre from justificaciones j join alumnos a on a.id=j.alumno_id join usuarios p on p.id=j.padre_id where a.aula_id in ${enA} and j.estado='pendiente' order by j.id desc limit 50`);
     const msj = q(`select m.*, a.nombres, a.apellidos, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA} order by (m.respuesta is null) desc, m.id desc limit 50`);
