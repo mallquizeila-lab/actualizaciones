@@ -1,3 +1,9 @@
+9.140.0 · 💬 Asistente que conversa con el visitante + Planes dentro de la cuenta
+- Nuevo asistente de ventas en la portada: un botón «¿Dudas? Pregúntame» abre un chat donde Libretín conversa con el visitante (qué es ProfeTok, precios, si es gratis, cómo empezar) y lo invita a crear su cuenta o a escribir por WhatsApp.
+  • Usa la IA compartida de ProfeTok (si no está activa, responde con información de respaldo). Tiene tope por IP para que no cueste de más y no pide datos personales (Ley 29733).
+  • Solo aparece para visitantes (no dentro de la cuenta).
+- Las tarjetas de Planes (Docente y Colegio/Instituto) ahora también se ven dentro de la cuenta, en el Inicio del docente/director, con «Tu cuenta hoy: N alumnos → S/ X al mes» y botón para ir a pagar.
+
 9.139.0 · ✨ Portada «3D con vida» (Libretín protagonista)
 - Nueva presentación de la portada manteniendo los colores de ProfeTok, con sensación 3D moderna (hecha con CSS y SVG, sin motor 3D pesado: vuela igual en celulares de gama baja).
 - Libretín ahora está vivo en el inicio: flota, saluda con la mano y parpadea solo.

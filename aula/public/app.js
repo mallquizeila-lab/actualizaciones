@@ -138,6 +138,55 @@ ${pushPosible() && LS.get('pt_push') !== 'si' ? `<div class="card" style="margin
         });
       }
     } catch (e) { app.querySelectorAll('.rv').forEach(el => el.classList.add('rv-on')); }
+    montarAsistente();
+  }
+  function quitarAsistente() { document.getElementById('ptChatBtn')?.remove(); document.getElementById('ptChat')?.remove(); }
+  function montarAsistente() {
+    if (document.getElementById('ptChatBtn') || document.getElementById('ptChat')) return;
+    let soporte = '';
+    api('inicio-config').then(c => { soporte = (c && c.soporte) || ''; }).catch(() => {});
+    const btn = document.createElement('button');
+    btn.id = 'ptChatBtn'; btn.className = 'pt-chat-btn';
+    btn.innerHTML = `<img src="/libretin.svg" alt=""><span class="pt-lbl">¿Dudas? Pregúntame</span><span class="pt-ping"></span>`;
+    document.body.appendChild(btn);
+    const hist = []; let panel = null;
+    const esc2 = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const abrir = () => {
+      if (panel) return; btn.style.display = 'none';
+      panel = document.createElement('div'); panel.id = 'ptChat'; panel.className = 'pt-chat';
+      panel.innerHTML = `<div class="pt-chat-h"><img src="/libretin.svg" alt=""><div><b>Libretín</b><small>Asistente de ProfeTok</small></div><button class="pt-chat-x" title="Cerrar">✕</button></div><div class="pt-chat-body" id="ptBody"></div><div class="pt-chat-f"><input id="ptInput" placeholder="Escribe tu pregunta…" autocomplete="off" maxlength="500"><button id="ptSend" title="Enviar">➤</button></div><div class="pt-chat-foot">Asistente automático · no compartas datos personales</div>`;
+      document.body.appendChild(panel);
+      const body = panel.querySelector('#ptBody'), input = panel.querySelector('#ptInput'), sendB = panel.querySelector('#ptSend');
+      const scroll = () => { body.scrollTop = body.scrollHeight; };
+      const pinta = (role, txt) => { const d = document.createElement('div'); d.className = 'pt-msg ' + (role === 'me' ? 'me' : 'bot'); d.innerHTML = esc2(txt); body.appendChild(d); scroll(); return d; };
+      const chips = arr => { const c = document.createElement('div'); c.className = 'pt-chips'; c.innerHTML = arr.map(o => `<button class="pt-chip${o.wa ? ' wa' : ''}" data-q="${esc2(o.t)}"${o.wa ? ' data-wa="1"' : ''}${o.reg ? ' data-reg="1"' : ''}>${esc2(o.t)}</button>`).join(''); body.appendChild(c); scroll(); return c; };
+      pinta('bot', '¡Hola! 👋 Soy Libretín. Te ayudo a conocer ProfeTok. ¿Qué te gustaría saber?');
+      let chipsIni = chips([{ t: '¿Qué es ProfeTok?' }, { t: 'Precios' }, { t: '¿Es gratis ahora?' }, { t: '¿Cómo empiezo?' }]);
+      let enviando = false, n = 0;
+      const enviar = async texto => {
+        texto = (texto || '').trim(); if (!texto || enviando) return;
+        if (chipsIni) { chipsIni.remove(); chipsIni = null; }
+        if (n >= 18) { pinta('bot', 'Hemos conversado bastante 🙂. Para seguir, crea tu cuenta gratis o escríbenos por WhatsApp.'); chips([{ t: '🎁 Crear cuenta gratis', reg: 1 }, ...(soporte ? [{ t: '💬 WhatsApp', wa: 1 }] : [])]); return; }
+        n++; enviando = true; sendB.disabled = true; input.value = '';
+        pinta('me', texto); hist.push({ role: 'user', content: texto });
+        const t = document.createElement('div'); t.className = 'pt-typing'; t.innerHTML = '<i></i><i></i><i></i>'; body.appendChild(t); scroll();
+        try { const r = await api('consulta', { mensaje: texto, historial: hist.slice(-6) }); t.remove(); pinta('bot', r.texto); hist.push({ role: 'assistant', content: r.texto }); }
+        catch (e) { t.remove(); pinta('bot', (e && e.message) || 'Uy, no pude responder ahora. Intenta de nuevo o escríbenos por WhatsApp.'); }
+        chips([{ t: '🎁 Crear cuenta gratis', reg: 1 }, ...(soporte ? [{ t: '💬 WhatsApp', wa: 1 }] : [])]);
+        enviando = false; sendB.disabled = false; input.focus();
+      };
+      body.addEventListener('click', e => {
+        const q = e.target.closest('[data-q]'); if (!q) return;
+        if (q.dataset.wa) { if (soporte) window.open(`https://wa.me/${soporte}?text=${encodeURIComponent('Hola, tengo una consulta sobre ProfeTok 🙂')}`, '_blank', 'noopener'); return; }
+        if (q.dataset.reg) { registro(); return; }
+        enviar(q.dataset.q);
+      });
+      sendB.onclick = () => enviar(input.value);
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviar(input.value); } });
+      panel.querySelector('.pt-chat-x').onclick = () => { panel.remove(); panel = null; btn.style.display = ''; };
+      input.focus();
+    };
+    btn.onclick = abrir;
   }
   function entrar(destino) {
     const d = modal(`<h2>Entrar a ProfeTok</h2><form><label>Correo</label><input name="email" type="email" autocomplete="email" required><label>Contraseña</label><input name="clave" type="password" autocomplete="current-password" required><div class="fila" style="margin-top:14px"><button class="btn">Entrar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form><div data-gbtn></div><p class="small" style="text-align:center;margin-top:12px"><a href="#" data-olvide>🔑 ¿Olvidaste tu contraseña?</a></p>`);
@@ -178,6 +227,7 @@ ${padre ? `<label style="display:flex;gap:8px;align-items:flex-start;font-weight
 
   // ================= Marco de la app (encabezado institucional) =================
   function marco(menu, actual) {
+    quitarAsistente(); // el asistente de ventas es solo para visitantes (landing)
     const c = YO.colegio || { nombre: 'ProfeTok', color: '#0284c7' }, m = YO.membresia;
     document.title = (c.nombre || 'ProfeTok') + ' · ProfeTok';
     return `<div class="top" style="--col:${esc(c.color || '#0284c7')}"><div class="in"><div class="logo">${c.logo ? `<img src="/api/foto/logo/${c.id}?t=${encodeURIComponent(TOK)}" alt="">` : '🎓'}</div><div class="t"><b>${esc(c.nombre)}</b><small>${esc(c.lema || YO.usuario.nombre)}</small></div>${['docente', 'director'].includes(YO.usuario.rol) && m && m.gratis ? `<span class="chip" style="background:#dcfce7;color:#166534">🎁 Gratis hasta el 31 de enero</span>` : ['docente', 'director'].includes(YO.usuario.rol) && m && (m.prueba || m.dias <= 5) ? `<a class="chip" href="#/plan" style="background:#fff">${m.activa ? (m.prueba ? `🎁 Prueba: ${m.dias} día${m.dias === 1 ? '' : 's'}` : `⏳ Vence en ${m.dias} días`) : '⚠️ Membresía vencida'}</a>` : ''}${['docente', 'director'].includes(YO.usuario.rol) ? '<button class="btn sec sm" data-tour title="Aprende a usar ProfeTok">🎓</button>' : ''}<a class="btn sec sm" href="#/cuenta" title="Mi cuenta">👤</a></div></div>
@@ -247,6 +297,12 @@ ${(YO.aulas || []).length ? `<a class="card fila" href="#/aula/${YO.aulas[0].id}
 <div class="lib-hero-tx"><div class="lib-hero-eyebrow">Tu asistente con IA</div><h2 style="margin:2px 0 3px">Libretín, listo para ayudarte 🎤</h2><p class="muted" style="margin:0 0 10px">Háblale o escríbele: sesiones, exámenes, rúbricas, ideas… y te responde con voz.</p>
 <div class="lib-hero-tools"><button class="lib-chip" data-lib="chat">🎙️ Hablar</button><a class="lib-chip" href="#/asistente">✍️ Mi asistente</a><a class="lib-chip" href="#/tic">🪄 Pizarra</a><a class="lib-chip" href="#/tic">🎨 ProfeCrea</a><a class="lib-chip" href="#/tic">📊 Presentaciones</a><a class="lib-chip" href="#/tic">🎵 Música</a></div></div>
 <button class="btn" data-lib="chat">🎙️ Hablar con Libretín</button></div>
+${['docente', 'director'].includes(rol) ? `<h3 style="margin-top:4px">💳 Planes de ProfeTok ${YO.membresia?.gratis ? '<small class="muted" style="font-weight:400">· gratis hasta el 31 de enero de 2026</small>' : ''}</h3>
+${YO.facturacion ? `<div class="card" style="background:linear-gradient(135deg,#ecfeff,#e0f2fe);border:1px solid #a5f3fc;margin:6px 0 10px">📊 <b>Tu cuenta hoy:</b> ${YO.facturacion.alumnos} alumno(s) → <b>S/ ${(+YO.facturacion.mensual).toFixed(2)} al mes</b>${YO.membresia?.gratis ? ' <span class="chip bajo">gratis por ahora</span>' : ''} <small class="muted">· el precio sube solo cuando registras más alumnos</small></div>` : ''}
+<div class="grid g2" style="margin:6px 0 16px">
+<div class="card plan${rol === 'docente' ? ' dest' : ''}"><h3>Docente</h3><div class="precio">S/ ${YO.planes.docente.precio}<small class="muted" style="font-size:1rem">/mes</small></div><p class="muted small">Incluye <b>${YO.planes.docente.incluidos ?? 25} alumnos</b>; cada alumno adicional +S/ ${(+(YO.planes.docente.porAlumno ?? 1.5)).toFixed(2)} al mes.</p><a class="btn" href="#/plan">💳 Ver / pagar mi plan</a></div>
+<div class="card plan${rol === 'director' ? ' dest' : ''}"><h3>Colegio / Instituto</h3><div class="precio">S/ ${(+(YO.planes.colegio.porAlumno ?? 1.5)).toFixed(2)}<small class="muted" style="font-size:1rem">/alumno al mes</small></div><p class="muted small">Pagas solo por los alumnos registrados (instituto S/ ${(+(YO.planes.colegio.porAlumnoInst ?? 1.6)).toFixed(2)}), con un mínimo de S/ ${YO.planes.colegio.min ?? 50} al mes. Docentes y secretaria incluidos.</p><a class="btn" href="#/plan">💳 Ver / pagar mi plan</a></div>
+</div>` : ''}
 <div class="grid g2"><div><h3>🏫 Mis aulas</h3>${(YO.aulas || []).filter(a => !a.vacacional || YO.vacacional?.activo).length ? `<div class="grid">${(YO.aulas || []).filter(a => !a.vacacional || YO.vacacional?.activo).map(a => `<a class="card" href="#/aula/${a.id}/alumnos" style="text-decoration:none;color:inherit"><div class="fila entre"><div><b>${a.vacacional ? '🏖️ ' : ''}${esc(a.nombre)}</b><br><small class="muted">${esc([a.nivel, a.grado, a.seccion].filter(Boolean).join(' · '))}${rol === 'director' ? ' · ' + esc(a.docente || '') : ''}</small></div><span class="chip">${a.alumnos} alumnos</span></div></a>`).join('')}</div>` : `<div class="card vacio"><img src="/libretin.svg" alt="" style="width:110px"><br>¡Hola! Soy Libretín. Creemos tu primera aula.<br><button class="btn" data-nueva style="margin-top:10px">➕ Crear mi primera aula</button></div>`}</div>
 <div><h3>🚦 Alerta temprana</h3>${al.alertas.length ? `<div class="grid">${al.alertas.slice(0, 12).map(a => `<a class="card alerta ${a.nivel}" href="#/alumno/${a.id}" style="text-decoration:none;color:inherit"><div class="fila">${foto(a)}<div style="flex:1;min-width:0"><b>${esc(a.nombres + ' ' + (a.apellidos || ''))}</b><br><small class="muted">${esc(a.aula)} · ${esc(a.motivos.join(' · '))}</small></div><span class="chip ${a.nivel}">${RIESGO[a.nivel]}</span></div></a>`).join('')}</div>` : '<div class="card vacio">🟢 Ningún alumno en riesgo por ahora.</div>'}</div></div>
 ${rol === 'director' ? `<h3 style="margin-top:18px">👩‍🏫 Docentes <small class="muted" style="font-weight:400">${(YO.docentes || []).length} · incluidos en tu plan</small></h3><div class="card"><div class="lista">${(YO.docentes || []).map(d => `<div><span class="foto">${esc(d.nombre[0])}</span><div style="flex:1;min-width:0"><b>${esc(d.nombre)}</b><br><small class="muted">${esc(d.email)}${d.carrera ? ' · 🎓 ' + esc(d.carrera) : ''}</small></div><button class="btn sec sm" data-quitar="${d.id}" title="Quitar docente">🗑️</button></div>`).join('') || '<div class="muted">Agrega a tus docentes.</div>'}</div><button class="btn sec" data-doc style="margin-top:8px">➕ Agregar docente</button></div>

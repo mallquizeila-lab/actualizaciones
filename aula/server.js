@@ -275,7 +275,7 @@ API['POST /api/google'] = async ({ b, ip }) => {
   audit(uid, 'registro', colegio + ' (google)'); try { crecer.alRegistrar({ uid, cid, b, email, nombre }); } catch (e) { console.log('[ProfeTok] Crecimiento: ' + e.message); }
   return { token: nuevaSesion(uid), nuevo: true };
 };
-API['GET /api/inicio-config'] = async () => ({ google: !!googleId(), googleId: googleId() });
+API['GET /api/inicio-config'] = async () => ({ google: !!googleId(), googleId: googleId(), soporte: (E.AULA_WHATSAPP || getS('soporteWa', '')).replace(/\D/g, '') });
 // invitación: el docente crea un enlace para el padre (o el alumno) y lo manda por WhatsApp
 API['GET /api/invitacion'] = async ({ url }) => { const i = q1('select * from invitaciones where token=? and usado=0', url.searchParams.get('t')); if (!i || Date.now() - i.creado > 30 * DIA) throw 'Esta invitación ya no es válida. Pide una nueva a tu docente.'; const al = q1('select * from alumnos where id=?', i.alumno_id), col = q1('select nombre from colegios where id=?', al.colegio_id); return { rol: i.rol, alumno: al.nombres, colegio: col.nombre }; };
 API['POST /api/aceptar'] = async ({ b, ip }) => {
@@ -540,6 +540,29 @@ for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 // 🛠️ Planificador y Generador de fichas (Centro de Herramientas, Etapa 1B): reutilizan el motor IA de interactivo (ver herramientas.js)
 const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, tope: interactivoM.tope, leerClave: interactivoM.leerClave, E });
 for (const [k, f] of Object.entries(herrM.API)) API[k] = f;
+
+// 💬 Asistente de ventas público: Libretín conversa con el visitante (sin cuenta). Tope por IP para que no cueste de más.
+const infoVentas = () => {
+  const d = PLANES.docente, c = PLANES.colegio, gratis = Date.now() < GRATIS_HASTA;
+  return `Eres Libretín, el asistente simpático de ProfeTok (una libreta celeste con lentes). Conversas en la página web con un visitante que todavía no tiene cuenta, para resolver sus dudas y animarlo a probar ProfeTok. Responde en español peruano, cálido y claro, en 2 a 4 frases, con un emoji como máximo. Sé honesto: si no sabes algo o el visitante quiere hablar con una persona, invítalo a escribir por WhatsApp desde el botón verde. Nunca pidas contraseñas ni datos personales de alumnos (Ley 29733): a lo mucho, pide su nombre o el de su colegio. No inventes funciones que no estén en esta lista.
+
+QUÉ ES PROFETOK: plataforma peruana para docentes, colegios e institutos. Ordena el aula y mantiene informadas a las familias. Incluye: asistencia en 1 minuto, notas por curso (CNEB: AD/A/B/C o vigesimal, por bimestre), tareas, bitácora de incidencias y logros, alertas tempranas de alumnos en riesgo, libretas imprimibles con el logo del colegio, panel para cada familia (ve SOLO a su hijo, con privacidad), portería con QR, y Libretín con IA (crea sesiones de aprendizaje, exámenes y rúbricas, dicta por voz, corrige exámenes con una foto). Además Herramientas TIC (Pizarra Mágica, ProfeCrea tipo Canva, presentaciones, música educativa, Muro Digital) y un Centro de Herramientas. Funciona en computadora, tablet y celular, y se instala como app.
+
+PRECIOS: ${gratis ? 'AHORA MISMO ES 100% GRATIS para todos hasta el 31 de enero de 2026 (sin tarjeta). Después del 31 de enero: ' : ''}Plan Docente S/ ${d.precio} al mes (incluye ${d.incluidos} alumnos; cada alumno adicional +S/ ${(+d.porAlumno).toFixed(2)} al mes). Plan Colegio S/ ${(+c.porAlumno).toFixed(2)} por alumno al mes; Instituto S/ ${(+c.porAlumnoInst).toFixed(2)} por alumno al mes; ambos con un mínimo de S/ ${c.min} al mes e incluyen a los docentes y a la secretaria. El precio se calcula por la cantidad de alumnos registrados y se ve al momento de registrarlos.
+
+CÓMO EMPEZAR: toca «Probar gratis» para crear una cuenta con su correo (sin tarjeta). Si ya tiene cuenta, «Entrar».`;
+};
+API['POST /api/consulta'] = async ({ b, req }) => {
+  const ip = ipDe(req), local = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip);
+  if (!local && limite(ip, 'consulta', 30, 3600e3)) throw 'Hemos conversado bastante 😊. Para seguir, escríbenos por WhatsApp o crea tu cuenta gratis.';
+  const msg = limpio(b.mensaje, 500); if (!msg) throw 'Escribe tu pregunta 🙂';
+  const hist = (Array.isArray(b.historial) ? b.historial : []).slice(-6).filter(x => x && typeof x.content === 'string').map(x => ({ role: x.role === 'assistant' ? 'assistant' : 'user', content: String(x.content).slice(0, 500) }));
+  let texto = null;
+  try { texto = await interactivoM.ia([{ role: 'system', content: infoVentas() }, ...hist, { role: 'user', content: msg }], 280, { rapido: true }); } catch (e) { texto = null; }
+  if (!texto) { const g = Date.now() < GRATIS_HASTA; texto = `Con gusto te cuento 🙂. ProfeTok ordena tu aula (asistencia, notas, tareas, alertas) y mantiene informadas a las familias, con Libretín y su IA. ${g ? 'Ahora es gratis para todos hasta el 31 de enero de 2026.' : `El plan Docente cuesta S/ ${PLANES.docente.precio} al mes e incluye ${PLANES.docente.incluidos} alumnos.`} ¿Quieres crear tu cuenta gratis?`; }
+  return { texto };
+};
+LIBRES.add('POST /api/consulta');
 
 // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura (ver recursos_tic.js)
 const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
