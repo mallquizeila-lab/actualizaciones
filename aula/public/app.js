@@ -260,6 +260,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (p[0] === 'pagos' && ['director', 'secretaria', 'dueno'].includes(rol)) return pagosV();
     if (p[0] === 'vacacional' && ['director', 'secretaria', 'dueno'].includes(rol)) return vacacionalV();
     if (p[0] === 'porteria') return porteriaV();
+    if (p[0] === 'fotochecks-personal') return fotochecksPersonal();
     if (p[0] === 'fotochecks' && p[1]) return fotochecks(+p[1]);
     if (p[0] === 'plan') return plan();
     return inicio();
@@ -1360,7 +1361,7 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
     app.innerHTML = marco(menuStaff(), '#/porteria'); const M = $('#main');
     let modo = new Date().getHours() < 11 ? 'entrada' : 'salida', stream = null, ultimo = ['', 0], ocupado = false;
     M.innerHTML = `<div class="card puerta"><div class="fila entre"><h2 style="margin:0">🚪 Portería QR</h2><span class="chip" id="pCont">…</span></div>
-<p class="small muted" style="margin:4px 0 10px">Escanea el fotocheck del alumno: la asistencia se marca sola y su familia recibe la hora al instante en su celular.</p>
+<p class="small muted" style="margin:4px 0 10px">Escanea el fotocheck del alumno (o el carnet del personal): la asistencia se marca sola. A la familia del alumno le llega la hora al instante en su celular. <a href="#/fotochecks-personal">🪪 Carnets del personal</a></p>
 <div class="pest" id="pModo"><a href="javascript:" data-modo="entrada">🎒 Entrada</a><a href="javascript:" data-modo="salida">🏠 Salida</a></div>
 <div class="pcam"><video id="pVid" playsinline muted></video><i></i><button class="btn" data-cam>📷 Encender cámara</button></div>
 <form id="pMan" class="fila" style="margin-top:10px"><input name="codigo" placeholder="O escribe el código (o usa un lector USB)" autocomplete="off" style="flex:1"><button class="btn sec">✔</button></form>
@@ -1368,14 +1369,22 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
 <div class="card" style="margin-top:12px"><div class="fila entre"><h3 style="margin:0">📋 Hoy</h3><span class="small muted" id="pHora"></span></div><div class="lista" id="pLista" style="margin-top:8px"></div></div>
 <div class="card" style="margin-top:12px" id="pConf"></div>`;
     const pintaModo = () => M.querySelectorAll('[data-modo]').forEach(a => a.classList.toggle('on', a.dataset.modo === modo));
+    const ini = n => esc(String(n || '?').trim()[0] || '?').toUpperCase();
+    const avPers = n => `<span class="foto" style="display:grid;place-items:center;background:#0ea5e9;color:#fff;font-weight:800">${ini(n)}</span>`;
     const resumen = async () => { const R = await api('porteria/hoy'); if (!M.isConnected) return;
-      $('#pCont').textContent = `🎒 ${R.llegaron}/${R.total} llegaron · 🏠 ${R.salieron} salieron`;
+      $('#pCont').textContent = `🎒 ${R.llegaron}/${R.total} alumnos · 👤 ${R.personalLlegaron}/${R.totalPersonal} personal · 🏠 ${R.salieron} salieron`;
       $('#pHora').textContent = `Entrada ${R.entrada} · tolerancia ${R.tolerancia} min`;
-      $('#pLista').innerHTML = R.ultimos.map(r => `<div>${foto(r.alumno)}<div style="flex:1;min-width:0"><b>${esc(nomCorto(r.alumno))}</b><br><small class="muted">${esc(r.alumno.aula)}</small></div><div style="text-align:right"><small>${r.hora ? `${r.estado === 'T' ? '⏰' : '✅'} ${esc(r.hora)}` : ''}${r.salida ? `<br>🏠 ${esc(r.salida)}` : ''}</small></div></div>`).join('') || '<p class="muted">Aún nadie escaneado hoy.</p>';
+      const fA = R.ultimos.map(r => `<div>${foto(r.alumno)}<div style="flex:1;min-width:0"><b>${esc(nomCorto(r.alumno))}</b><br><small class="muted">${esc(r.alumno.aula)}</small></div><div style="text-align:right"><small>${r.hora ? `${r.estado === 'T' ? '⏰' : '✅'} ${esc(r.hora)}` : ''}${r.salida ? `<br>🏠 ${esc(r.salida)}` : ''}</small></div></div>`).join('');
+      const fP = (R.personal || []).map(p => `<div>${avPers(p.nombre)}<div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b><br><small class="muted">👤 ${esc(p.rolN || p.rol)}</small></div><div style="text-align:right"><small>${p.hora ? `${p.estado === 'T' ? '⏰' : '✅'} ${esc(p.hora)}` : ''}${p.salida ? `<br>🏠 ${esc(p.salida)}` : ''}</small></div></div>`).join('');
+      $('#pLista').innerHTML = (fA + fP) || '<p class="muted">Aún nadie escaneado hoy.</p>';
       $('#pConf').innerHTML = R.ajusta ? `<h3 style="margin-top:0">⚙️ Hora de entrada</h3><form class="fila" id="pCfg"><label class="small">Entrada <input type="time" name="entrada" value="${esc(R.entrada)}" style="width:auto"></label><label class="small">Tolerancia (min) <input type="number" name="tolerancia" min="0" max="120" value="${R.tolerancia}" style="width:80px"></label><button class="btn sec sm">Guardar</button></form><p class="small muted">Quien llega después de la entrada + tolerancia queda con ⏰ tardanza.</p>` : '<p class="small muted" style="margin:0">La dirección define la hora de entrada y la tolerancia.</p>';
       $('#pCfg')?.addEventListener('submit', ev => { ev.preventDefault(); conBoton(ev.target.querySelector('button'), async () => { await api('porteria/config', form(ev.target)); toast('✅ Guardado'); resumen(); }); }); };
-    const mostrar = r => { const A = r.alumno, ent = r.modo === 'entrada', cl = r.repetido ? 'rep' : ent && r.estado === 'T' ? 'tarde' : 'ok';
-      $('#pRes').innerHTML = `<div class="pres ${cl}">${foto(A, true)}<div><b>${esc(nomCorto(A))}</b><div>${esc([A.grado, A.seccion && `"${A.seccion}"`].filter(Boolean).join(' ') || A.aula)}</div><div class="big">${r.repetido ? `Ya registrado: ${ent ? 'entró' : 'salió'} ${esc(r.hora)}` : ent ? (r.estado === 'T' ? `⏰ Tardanza · ${esc(r.hora)}` : `✅ Entrada · ${esc(r.hora)}`) : `🏠 Salida · ${esc(r.hora)}`}</div>${r.repetido ? '' : '<small>📲 Aviso enviado a la familia</small>'}</div></div>`; };
+    const mostrar = r => { const ent = r.modo === 'entrada', cl = r.repetido ? 'rep' : ent && r.estado === 'T' ? 'tarde' : 'ok',
+        linea = r.repetido ? `Ya registrado: ${ent ? 'entró' : 'salió'} ${esc(r.hora)}` : ent ? (r.estado === 'T' ? `⏰ Tardanza · ${esc(r.hora)}` : `✅ Entrada · ${esc(r.hora)}`) : `🏠 Salida · ${esc(r.hora)}`;
+      if (r.personal) { const P = r.personal;
+        $('#pRes').innerHTML = `<div class="pres ${cl}"><span class="foto xl" style="display:grid;place-items:center;background:#0ea5e9;color:#fff;font-weight:800;font-size:1.8rem">${ini(P.nombre)}</span><div><b>${esc(P.nombre)}</b><div>👤 ${esc(P.rolN)}</div><div class="big">${linea}</div></div></div>`; return; }
+      const A = r.alumno;
+      $('#pRes').innerHTML = `<div class="pres ${cl}">${foto(A, true)}<div><b>${esc(nomCorto(A))}</b><div>${esc([A.grado, A.seccion && `"${A.seccion}"`].filter(Boolean).join(' ') || A.aula)}</div><div class="big">${linea}</div>${r.repetido ? '' : '<small>📲 Aviso enviado a la familia</small>'}</div></div>`; };
     const escanear = async cod => { cod = String(cod || '').trim(); if (!cod || ocupado || (cod === ultimo[0] && Date.now() - ultimo[1] < 4000)) return; ultimo = [cod, Date.now()]; ocupado = true;
       try { const r = await api('porteria/escanear', { codigo: cod, modo }); if (r.nuevo) { pitido(false); vincular(r.codigo); } else { pitido(!r.repetido); mostrar(r); resumen(); } }
       catch (e) { pitido(false); toast('⚠️ ' + e.message); } finally { ocupado = false; } };
@@ -1404,11 +1413,20 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
     const [R] = await Promise.all([api('porteria/fotochecks?aula=' + aid), libJS('/lib/qrcode.js')]); if (!M.isConnected) return; const c = YO.colegio || {}, anio = hoy().slice(0, 4);
     const qr = t => { const x = qrcode(0, 'M'); x.addData(t); x.make(); return x.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); };
     M.innerHTML = `<div class="noprint"><a class="btn sec sm" href="#/aula/${aid}/alumnos">← ${esc(R.aula.nombre)}</a><div class="card" style="margin:10px 0"><h2 style="margin:0">🪪 Fotochecks con QR</h2><p class="small muted">Imprímelos (mejor en cartulina) y enmícalos. En la puerta se escanean desde <b>🚪 Portería QR</b>. ¿Tus alumnos ya tienen fotocheck con QR de otro sistema? No hace falta reimprimir: escanéalo en Portería y lo vinculas una sola vez.</p><p class="small" style="background:#fef9c3;border-radius:10px;padding:8px 10px">📸 <b>¿Falta la foto?</b> Toca el círculo de cada alumno y tómale la foto con el celular (de frente, con fondo claro). Se guarda sola.</p><button class="btn" onclick="print()">🖨️ Imprimir</button><input type="file" accept="image/*" capture="environment" hidden id="fckFile"></div></div>
-<div class="fotochecks" style="--col:${esc(c.color || '#0284c7')}">${R.alumnos.map(a => `<div class="fck"><div class="fck-top">${c.logo ? `<img src="/api/foto/logo/${c.id}?t=${encodeURIComponent(TOK)}" alt="">` : ''}<b>${esc(c.nombre || '')}</b></div><button type="button" class="fck-f" data-ff="${a.id}" title="Tomar foto">${foto(a, true)}</button><div class="fck-n">${esc(nomCorto(a))}</div><div class="fck-g">${esc([R.aula.grado, R.aula.seccion && `"${R.aula.seccion}"`].filter(Boolean).join(' ') || R.aula.nombre)} · ${anio}</div><div class="fck-qr">${qr(a.codigo)}</div></div>`).join('') || '<div class="card vacio">Primero agrega alumnos.</div>'}</div>`;
+<div class="fotochecks" style="--col:${esc(c.color || '#0284c7')}">${R.alumnos.map(a => `<div class="fck"><div class="fck-top">${c.logo ? `<img src="/api/foto/logo/${c.id}?t=${encodeURIComponent(TOK)}" alt="">` : '<img src="/libretin.svg" alt="">'}<b>${esc(c.nombre || 'ProfeTok')}</b></div><img class="fck-mascota" src="/libretin.svg" alt=""><button type="button" class="fck-f" data-ff="${a.id}" title="Tomar foto">${foto(a, true)}</button><div class="fck-n">${esc(nomCorto(a))}</div><div class="fck-g">${esc([R.aula.grado, R.aula.seccion && `"${R.aula.seccion}"`].filter(Boolean).join(' ') || R.aula.nombre)} · ${anio}</div><div class="fck-qr">${qr(a.codigo)}<span class="fck-scan">📲 Escanéame</span></div><div class="fck-foot">profetok.yupitok.com</div></div>`).join('') || '<div class="card vacio">Primero agrega alumnos.</div>'}</div>`;
     let quien = 0; const FI = $('#fckFile');
     M.onclick = e => { const b = e.target.closest('[data-ff]'); if (b) { quien = +b.dataset.ff; FI.value = ''; FI.click(); } };
     FI.onchange = async () => { const f = FI.files[0]; if (!f || !quien) return; const b = M.querySelector(`[data-ff="${quien}"]`); b.style.opacity = .4;
       try { await api('porteria/foto', { alumno_id: quien, foto: await achicar(f, 600) }); b.innerHTML = `<img class="foto xl" src="${fotoUrl(quien)}&r=${Date.now()}" alt="">`; toast('✅ Foto guardada'); } catch (er) { toast('⚠️ ' + er.message); } b.style.opacity = 1; };
+  }
+  // 🪪 carnets con QR para el personal (docentes, dirección, secretaría): también marcan su asistencia en Portería
+  async function fotochecksPersonal() {
+    app.innerHTML = marco(menuStaff(), '#/porteria'); const M = $('#main'); M.innerHTML = '<div class="vacio">Cargando…</div>';
+    const [R] = await Promise.all([api('porteria/fotochecks-personal'), libJS('/lib/qrcode.js')]); if (!M.isConnected) return; const c = R.colegio || {}, cid = (YO.colegio || {}).id;
+    const qr = t => { const x = qrcode(0, 'M'); x.addData(t); x.make(); return x.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); };
+    const ini = n => esc(String(n || '?').trim()[0] || '?').toUpperCase();
+    M.innerHTML = `<div class="noprint"><a class="btn sec sm" href="#/porteria">← Portería</a><div class="card" style="margin:10px 0"><h2 style="margin:0">🪪 Carnets del personal</h2><p class="small muted">Cada docente, el director y la secretaría también marcan su asistencia: imprime estos carnets (mejor en cartulina), enmícalos y escanéalos en <b>🚪 Portería QR</b>, igual que los de los alumnos. El código es único y no se puede adivinar.</p><button class="btn" onclick="print()">🖨️ Imprimir</button></div></div>
+<div class="fotochecks" style="--col:${esc(c.color || '#0284c7')}">${R.personal.map(p => `<div class="fck"><div class="fck-top">${c.logo && cid ? `<img src="/api/foto/logo/${cid}?t=${encodeURIComponent(TOK)}" alt="">` : '<img src="/libretin.svg" alt="">'}<b>${esc(c.nombre || 'ProfeTok')}</b></div><img class="fck-mascota" src="/libretin.svg" alt=""><span class="foto xl" style="display:grid;place-items:center;background:#0ea5e9;color:#fff;font-weight:800;font-size:2.4rem;border:4px solid #fff">${ini(p.nombre)}</span><div class="fck-n">${esc(p.nombre)}</div><div class="fck-g">👤 ${esc(p.rolN)}${p.carrera ? ' · ' + esc(p.carrera) : ''}</div><div class="fck-qr">${qr(p.codigo)}<span class="fck-scan">📲 Escanéame</span></div><div class="fck-foot">profetok.yupitok.com</div></div>`).join('') || '<div class="card vacio">Sin personal registrado todavía.</div>'}</div>`;
   }
   // 📅 docente: reuniones y eventos con asistencia de las familias
   async function tReuniones(T, D) {

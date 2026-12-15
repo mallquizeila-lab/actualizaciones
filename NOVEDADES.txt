@@ -1,3 +1,9 @@
+9.141.0 · 🪪 Carnets QR con diseño viral + asistencia del personal (docentes, dirección, secretaría)
+- Los fotochecks con QR estrenan un diseño mucho más atractivo para imprimir: franja de color del colegio, Libretín de adorno, foto grande, nombre, grado/cargo en una pastilla, QR con la cinta «📲 Escanéame» y el sitio profetok.yupitok.com al pie (sirve de publicidad cuando el alumno lo lleva puesto).
+- Ahora el personal también marca su asistencia: docentes, director(a) y secretaría tienen su propio carnet con QR. En «🚪 Portería QR → 🪪 Carnets del personal» se imprimen; el director y la secretaría ven a todo el equipo y cada docente ve el suyo.
+  • En la puerta se escanea igual que el de un alumno: queda su entrada (⏰ tardanza si pasa la hora + tolerancia) y su salida. Al personal no se le manda aviso a ninguna familia.
+  • La pantalla de Portería muestra en vivo cuántos del personal llegaron, aparte del conteo de alumnos.
+
 9.140.0 · 💬 Asistente que conversa con el visitante + Planes dentro de la cuenta
 - Nuevo asistente de ventas en la portada: un botón «¿Dudas? Pregúntame» abre un chat donde Libretín conversa con el visitante (qué es ProfeTok, precios, si es gratis, cómo empezar) y lo invita a crear su cuenta o a escribir por WhatsApp.
   • Usa la IA compartida de ProfeTok (si no está activa, responde con información de respaldo). Tiene tope por IP para que no cueste de más y no pide datos personales (Ley 29733).
