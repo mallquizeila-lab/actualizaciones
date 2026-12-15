@@ -1,3 +1,8 @@
+9.134.0 · 🔗 La secretaria da el enlace del cPanel de los padres
+- La secretaria ya puede entregar el enlace de registro para que una familia cree su cuenta (cPanel de los padres), igual que los docentes.
+- Nuevo apartado «🔗 Dar enlace a una familia» dentro de «👨‍👩‍👧 Familias»: elige el aula (incluye grupos de verano), elige al alumno y copia o manda el enlace por WhatsApp.
+- El mensaje de WhatsApp ahora se adapta a quién lo envía (ya no dice “docente” cuando lo manda la secretaria o el director).
+
 9.133.0 · 🏖️ Modo Vacacional (ciclo de verano, enero a marzo)
 - Nuevo menú «🏖️ Vacacional» (director y secretaria): un “clon” de verano con matrícula NUEVA y aparte del año regular, pensado para alumnos adolescentes.
 - Crea «grupos de verano» (aulas marcadas como vacacional) y matricula alumnos nuevos. Funcionan igual que siempre: asistencia/QR, notas, comunicados, Libretín, ProfeCrea y el semáforo de pagos.

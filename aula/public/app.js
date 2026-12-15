@@ -330,8 +330,17 @@ ${R.mensajes.slice(0, 12).map(m => `<div class="bj ${m.respuesta ? 'hecho' : ''}
 <label style="margin-top:8px">Título</label><input name="titulo" required maxlength="100" placeholder="Ej.: Matrícula del ciclo vacacional">
 <label style="margin-top:8px">Mensaje</label><textarea name="texto" rows="4" required maxlength="3000" placeholder="Escribe el aviso para las familias…"></textarea>
 <button class="btn" style="margin-top:12px">📣 Publicar aviso</button></form></div>
+<div class="card" style="margin:12px 0"><h3 style="margin-top:0">🔗 Dar enlace a una familia</h3>
+<p class="small muted">Crea el enlace para que el papá o la mamá cree su cuenta (cPanel de la familia) y vea <b>solo</b> a su hijo(a). Elige el aula y el alumno, y mándaselo por WhatsApp.</p>
+<label>Aula</label><select id="invAula"><option value="">Elige un aula…</option>${aulas.map(a => `<option value="${a.id}">${a.vacacional ? '🏖️ ' : '🏫 '}${esc(a.nombre)}</option>`).join('')}</select>
+<div id="invAls" style="margin-top:10px"></div></div>
 <div id="bandeja"></div><div id="sinMsj" class="card vacio">📭 Aún no hay mensajes de las familias. Cuando una familia justifique una falta o te escriba, aparecerá aquí.</div>`;
     M.querySelector('#fAviso').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { const f = form(e.target); await api('comunicado', { aula_id: f.aula_id || undefined, titulo: f.titulo, texto: f.texto }); e.target.reset(); toast(f.aula_id ? '✅ Aviso publicado al aula' : `✅ Aviso publicado a todo el ${centro}`); }); };
+    const invSel = M.querySelector('#invAula'), invAls = M.querySelector('#invAls');
+    invSel.onchange = async () => { const id = invSel.value; if (!id) { invAls.innerHTML = ''; return; } invAls.innerHTML = '<p class="small muted">Cargando alumnos…</p>';
+      let D; try { D = await api('aula?id=' + id); } catch (e) { invAls.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; } if (!invSel.isConnected) return;
+      invAls.innerHTML = D.alumnos.length ? `<div class="lista">${D.alumnos.map(a => `<div><div style="flex:1;min-width:0"><b>${esc(a.apellidos + ', ' + a.nombres)}</b> <small class="muted">${a.padres ? `👨‍👩‍👧 ${a.padres} familiar(es)` : '⚠️ sin familia'}</small></div><button class="btn sec sm" data-invfam="${a.id}" data-nom="${esc(a.nombres)}">🔗 Dar enlace</button></div>`).join('')}</div>` : '<p class="small muted">Este aula aún no tiene alumnos.</p>'; };
+    invAls.onclick = e => { const b = e.target.closest('[data-invfam]'); if (b) invitar({ id: +b.dataset.invfam, nombres: b.dataset.nom }); };
     await bandeja(); const Z = $('#bandeja'), S = $('#sinMsj'); if (S) S.hidden = !!(Z && Z.innerHTML.trim());
   }
   // 💰 Pagos: semáforo de mensualidades por alumno (secretaria / director)
@@ -734,7 +743,8 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
   }
   async function invitar(a) {
     const d = modal(`<h2>👨‍👩‍👧 Invitar a la familia de ${esc(a.nombres)}</h2><p class="muted">Se crea un enlace personal (vale 30 días y sirve una sola vez). Mándalo por WhatsApp al papá o la mamá: con su correo verá <b>solo</b> a ${esc(a.nombres)}.</p><div class="fila"><button class="btn" data-rol="padre">Enlace para la familia</button><button class="btn sec" data-rol="alumno">Enlace para el alumno</button></div><div id="invres"></div>`);
-    d.onclick = async e => { const b = e.target.closest('[data-rol]'); if (!b) return; await conBoton(b, async () => { const r = await api('invitar', { alumno_id: a.id, rol: b.dataset.rol }), link = `${location.origin}/invitacion?t=${r.token}`, txt = b.dataset.rol === 'padre' ? `Hola 👋 Soy ${YO.usuario.nombre}, docente de ${a.nombres}. Desde ahora puede ver sus notas, asistencia y tareas en ProfeTok. Cree su cuenta aquí: ${link}` : `Hola ${a.nombres} 👋 Entra a ProfeTok para ver tus tareas y clases: ${link}`;
+    const quien = YO.usuario.rol === 'docente' ? `docente de ${a.nombres}` : YO.usuario.rol === 'secretaria' ? `de la secretaría del colegio de ${a.nombres}` : `del colegio de ${a.nombres}`;
+    d.onclick = async e => { const b = e.target.closest('[data-rol]'); if (!b) return; await conBoton(b, async () => { const r = await api('invitar', { alumno_id: a.id, rol: b.dataset.rol }), link = `${location.origin}/invitacion?t=${r.token}`, txt = b.dataset.rol === 'padre' ? `Hola 👋 Soy ${YO.usuario.nombre}, ${quien}. Desde ahora puede ver sus notas, asistencia y tareas en ProfeTok. Cree su cuenta aquí: ${link}` : `Hola ${a.nombres} 👋 Entra a ProfeTok para ver tus tareas y clases: ${link}`;
       d.querySelector('#invres').innerHTML = `<div class="card" style="background:var(--cs);margin-top:12px;word-break:break-all"><small>${esc(link)}</small></div><div class="fila" style="margin-top:8px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🟢 Enviar por WhatsApp</a><button class="btn sec" data-copiar>📋 Copiar</button></div>`;
       d.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(link); toast('📋 Enlace copiado'); }; }); };
   }
