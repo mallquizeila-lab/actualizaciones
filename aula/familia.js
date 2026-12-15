@@ -49,8 +49,13 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     if (!esPadre(u) || !veAlumno(u, b.alumno_id)) throw 403; const texto = limpio(b.texto, 1500); if (texto.length < 3) throw 'Escribe tu mensaje';
     const au = aulaDeAlumno(b.alumno_id); if (!au?.docente_id) throw 'El aula aún no tiene docente asignado';
     if (q1("select count(*) n from mensajes where padre_id=? and creado>datetime('now','-1 day')", u.id).n >= 10) throw 'Enviaste muchos mensajes hoy. Espera la respuesta de la docente 🙂';
-    const tipo = b.tipo === 'reunion' ? 'reunion' : 'mensaje', id = run('insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto) values(?,?,?,?,?)', +b.alumno_id, u.id, au.docente_id, tipo, texto).lastInsertRowid;
-    const al = q1('select nombres from alumnos where id=?', +b.alumno_id); avisarDocente(au.docente_id, tipo === 'reunion' ? `📅 Pedido de reunión · ${pila(al.nombres)}` : `💬 Mensaje de la familia de ${pila(al.nombres)}`, texto.slice(0, 120));
+    const tipo = ['reunion', 'secretaria'].includes(b.tipo) ? b.tipo : 'mensaje', id = run('insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto) values(?,?,?,?,?)', +b.alumno_id, u.id, au.docente_id, tipo, texto).lastInsertRowid;
+    const al = q1('select nombres from alumnos where id=?', +b.alumno_id);
+    if (tipo === 'secretaria') { // va a la secretaría del centro (y si no hay, a la dirección/docente, que igual lo ve en la bandeja)
+      const secs = q("select id from usuarios where colegio_id=? and rol in ('secretaria','director') and activo=1", au.colegio_id);
+      if (secs.length) secs.forEach(s => avisarDocente(s.id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120)));
+      else avisarDocente(au.docente_id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120));
+    } else avisarDocente(au.docente_id, tipo === 'reunion' ? `📅 Pedido de reunión · ${pila(al.nombres)}` : `💬 Mensaje de la familia de ${pila(al.nombres)}`, texto.slice(0, 120));
     return { id };
   };
   API['POST /api/mensaje-responder'] = async ({ u, b }) => {
@@ -69,7 +74,8 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   // lo que ve la familia en la ficha de su hijo
   API['GET /api/familia-extra'] = async ({ u, url }) => {
     const aid = +url.searchParams.get('alumno'); if (!veAlumno(u, aid)) throw 403;
-    return { leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
+    const auX = aulaDeAlumno(aid); const tieneSec = auX ? q1("select count(*) n from usuarios where colegio_id=? and rol='secretaria' and activo=1", auX.colegio_id).n : 0;
+    return { secretaria: tieneSec > 0, leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
       faltas: q("select s.fecha, s.estado, (select estado from justificaciones j where j.alumno_id=s.alumno_id and j.fecha=s.fecha order by id desc limit 1) just from asistencia s where s.alumno_id=? and s.estado in ('F','J') and s.fecha>=date('now','-30 days') order by s.fecha desc", aid),
       mensajes: esPadre(u) ? q('select id, tipo, texto, respuesta, creado, respondido from mensajes where alumno_id=? and padre_id=? order by id desc limit 20', aid, u.id) : [] };
   };

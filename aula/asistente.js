@@ -21,14 +21,24 @@ function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E }) {
   const usoMes = u => q1("select count(*) n from asistente where usuario_id=? and rol='user' and creado>=date('now','start of month')", u.id).n;
   const listo = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
 
+  // El contexto es CARO (mira el riesgo de los alumnos), así que se cachea unos minutos por docente:
+  // así no se recalcula en cada mensaje de una misma conversación. Se refresca solo cada pocos minutos.
+  const ctxCache = new Map(), CTX_TTL = 5 * 60 * 1000;
   function contexto(u) {
+    const hit = ctxCache.get(u.id); if (hit && hit.exp > Date.now()) return hit.txt;
+    if (ctxCache.size > 1000) ctxCache.clear();
+    const txt = construirContexto(u); ctxCache.set(u.id, { txt, exp: Date.now() + CTX_TTL }); return txt;
+  }
+  function construirContexto(u) {
     const aulas = q(u.rol === 'director' ? 'select * from aulas where colegio_id=?' : 'select * from aulas where docente_id=?', u.rol === 'director' ? u.colegio_id : u.id);
     const col = q1('select nombre from colegios where id=?', u.colegio_id);
     const partes = aulas.slice(0, 12).map(a => {
       const cursos = q('select nombre from cursos where aula_id=?', a.id).map(c => c.nombre).join(', ');
-      const al = q('select id, nombres from alumnos where aula_id=?', a.id);
-      const apoyo = al.map(x => ({ n: String(x.nombres || '').split(' ')[0], r: riesgo(x.id) })).filter(x => x.r && x.r.nivel !== 'bajo').slice(0, 10).map(x => `${x.n} (${x.r.nivel}: ${x.r.motivos.join(', ')})`);
-      return `- Aula «${a.nombre}» · ${a.nivel || ''} ${a.grado || ''} ${a.seccion || ''} · ${al.length} alumnos · escala ${a.escala === 'vigesimal' ? '0 a 20' : 'AD/A/B/C'} · cursos: ${cursos || '—'}${apoyo.length ? `\n  Necesitan apoyo: ${apoyo.join('; ')}` : ''}`;
+      const nAl = q1('select count(*) n from alumnos where aula_id=?', a.id).n;
+      // Alumnos en riesgo: los sacamos de la tabla ya precalculada (barato) y solo de ESOS pedimos el detalle.
+      const cand = q("select e.alumno_id id, x.nombres from riesgo_estado e join alumnos x on x.id=e.alumno_id where x.aula_id=? and e.nivel in ('alto','medio') order by e.puntos desc limit 10", a.id);
+      const apoyo = cand.map(x => { const r = riesgo(x.id); return r && r.nivel !== 'bajo' ? `${String(x.nombres || '').split(' ')[0]} (${r.nivel}: ${r.motivos.join(', ')})` : null; }).filter(Boolean);
+      return `- Aula «${a.nombre}» · ${a.nivel || ''} ${a.grado || ''} ${a.seccion || ''} · ${nAl} alumnos · escala ${a.escala === 'vigesimal' ? '0 a 20' : 'AD/A/B/C'} · cursos: ${cursos || '—'}${apoyo.length ? `\n  Necesitan apoyo: ${apoyo.join('; ')}` : ''}`;
     });
     return `Docente: ${u.nombre} · ${col?.nombre || ''}\nSus aulas:\n${partes.join('\n') || '(todavía no tiene aulas)'}\nFecha de hoy: ${new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10)} (Perú).`;
   }
