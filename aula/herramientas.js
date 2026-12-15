@@ -107,15 +107,22 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     if (!iaActiva()) return { aviso: 'El asistente con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
     if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(f => typeof f === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(f)).slice(0, 8);
-    if (!fotos.length) throw 'Agrega al menos una foto de las páginas del libro del MINEDU.';
+    const textos = (Array.isArray(b.textos) ? b.textos : []).filter(d => d && typeof d.text === 'string' && d.text.trim()).slice(0, 6).map(d => ({ name: limpio(d.name, 120) || 'documento', text: String(d.text).slice(0, 16000) }));
+    if (!fotos.length && !textos.length) throw 'Agrega fotos, un PDF o un documento de las páginas del libro del MINEDU.';
     const grado = limpio(b.grado, 30) || '3.er grado';
     const areaKey = AREA_NOMBRE[b.area] ? b.area : 'mat';
     const est = ESTILOS.find(e => e.id === b.estilo) || ESTILOS[0];
     const dur = Math.max(30, Math.min(180, parseInt(b.duracion, 10) || 90));
     const [m1, m2, m3] = reparto(dur);
     const ctx = limpio(b.contexto, 400);
-    const sistema = `Eres «Libretín», especialista en planificación curricular de Educación Primaria del Perú (Currículo Nacional de la Educación Básica 2016 y Programa Curricular de Educación Primaria del MINEDU). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo. Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
-    const pedido = `Te envío ${fotos.length} foto(s), en orden, de páginas del libro o cuaderno de trabajo del MINEDU para esta clase.
+    const sistema = `Eres «Libretín», especialista en planificación curricular de Educación Primaria del Perú (currículo nacional vigente: Currículo Nacional de la Educación Básica y Programa Curricular de Educación Primaria del MINEDU, en su versión vigente y sus modificatorias más recientes). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo. Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
+    const envio = fotos.length
+      ? `Te envío ${fotos.length} imagen(es), en orden, de páginas del libro o cuaderno de trabajo del MINEDU para esta clase.`
+      : `No te envío imágenes; trabaja con el contenido en texto de los documentos que te paso.`;
+    const bloqueTexto = textos.length
+      ? '\nAdemás te paso el contenido en texto de ' + textos.length + ' documento(s) del libro o de apoyo:\n' + textos.map((d, i) => `--- Documento ${i + 1}: ${d.name} ---\n${d.text}`).join('\n\n') + '\n'
+      : '';
+    const pedido = `${envio}${bloqueTexto}
 DATOS
 - Grado: ${grado}
 - Área: ${AREA_NOMBRE[areaKey]}
@@ -124,17 +131,17 @@ DATOS
 ${ctx ? '- Contexto del aula: ' + ctx : ''}
 - Competencias oficiales del área: ${COMPETENCIAS[areaKey].join(' | ')}
 TAREA
-1. Lee las fotos. Identifica el tema, las actividades y los ejemplos del libro. Si una página no se lee bien, dilo en libro.advertencias y trabaja con lo legible.
+1. Lee las imágenes y el contenido en texto que te envié. Identifica el tema, las actividades y los ejemplos del libro. Si una página no se lee bien, dilo en libro.advertencias y trabaja con lo legible.
 2. Diseña la sesión con la estructura del MINEDU usando el contenido real de esas páginas y el estilo elegido en TODAS las actividades, la explicación y los recursos. El estilo cambia el camino, no el propósito ni los criterios.
 3. Usa una de las competencias oficiales listadas, sus capacidades oficiales y un desempeño propio del grado. Criterios observables, en tercera persona.
-4. Fuentes: cita solo el Currículo Nacional 2016, el Programa Curricular de Primaria, el libro fotografiado (con número de página si se ve) u otros documentos oficiales del MINEDU que conozcas con certeza. No inventes enlaces ni títulos.
+4. Fuentes: cita solo el currículo nacional vigente (Currículo Nacional de la Educación Básica y Programa Curricular de Primaria, en la versión oficial más reciente que conozcas con certeza, con su año), el libro proporcionado (con número de página si se ve) u otros documentos oficiales del MINEDU que conozcas con certeza. No inventes enlaces ni títulos.
 Responde SOLO con un objeto JSON con esta forma exacta:
 {"titulo":"","tema":"","libro":{"resumen":"","paginas":["p. 34: …"],"advertencias":""},"proposito":"Hoy …","competencia":"","capacidades":[""],"desempeno":"","criterios":[""],"evidencia":"","instrumento":"Lista de cotejo","antes":[""],"materiales":[""],"momentos":[{"fase":"Inicio","minutos":${m1},"actividades":[""]},{"fase":"Desarrollo","minutos":${m2},"actividades":[""]},{"fase":"Cierre","minutos":${m3},"actividades":[""]}],"guia":{"idea_clave":"","explicacion":"explicación del tema tal como la diría el docente en este estilo, 3-6 oraciones","preguntas":[""],"errores":[{"error":"","correccion":""}],"adaptaciones":[""],"consejo_estilo":""},"visual":{"pizarra":["líneas cortas tal como se escriben en la pizarra"],"organizador":{"centro":"","ramas":[{"titulo":"","detalle":""}]},"imagenes":["qué dibujar o mostrar y cómo"],"recurso":""},"fuentes":[{"titulo":"","detalle":""}]}
 Extensión: Inicio 2-3 actividades, Desarrollo 3-5, Cierre 2-3 (incluye metacognición); 3-4 criterios; 3 errores frecuentes; 4-6 líneas de pizarra; 3-5 ramas.`;
     const messages = [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: pedido }, ...fotos.map(f => ({ type: 'image_url', image_url: { url: f } }))] }];
     const data = await iaFotos(messages, 4000);
     const s = normalizar(data, { estilo: est.id, area: AREA_NOMBRE[areaKey], grado, duracion: dur });
-    if (!s.momentos.length || !s.proposito) throw 'La respuesta salió incompleta. Intenta de nuevo con fotos más nítidas.';
+    if (!s.momentos.length || !s.proposito) throw 'La respuesta salió incompleta. Intenta de nuevo con fotos o un PDF más nítidos.';
     return { sesion: s };
   };
 

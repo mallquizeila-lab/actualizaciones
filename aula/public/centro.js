@@ -127,6 +127,11 @@
       .se-est{border:1px solid var(--bd,#e2e8f0);border-radius:12px;padding:8px 10px;cursor:pointer;background:var(--cs,#fff)}
       .se-est.on{border-color:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.25)}
       .se-est b{display:block;font-size:13px} .se-est small{color:var(--mut,#64748b);font-size:11px}
+      .se-docs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+      .se-docf{display:flex;align-items:center;gap:8px;border:1px solid var(--bd,#e2e8f0);border-radius:10px;padding:6px 10px;font-size:13px;background:var(--cs2,#fff)}
+      .se-docf .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .se-docf .meta{color:var(--mut,#64748b);font-size:12px;white-space:nowrap}
+      .se-docf button{border:none;background:none;color:var(--mut,#64748b);font-size:14px;cursor:pointer;padding:0 2px}
     `;
     document.head.appendChild(s);
   }
@@ -198,20 +203,45 @@
     });
   }
 
-  // Herramienta «Sesión desde el libro»: sube fotos de las páginas del MINEDU + estilo → sesión completa.
+  // Carga perezosa de las librerías locales (sin depender de un CDN): solo al abrir un PDF o Word.
+  function cargarScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('No se pudo cargar la herramienta de lectura. Revisa tu conexión.')); document.head.appendChild(s); }); }
+  let _pdfjs = null, _mammoth = null;
+  async function pdfLib() { if (_pdfjs) return _pdfjs; await cargarScript('/vendor/pdf.min.js?v=1'); _pdfjs = window.pdfjsLib; _pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.js?v=1'; return _pdfjs; }
+  async function mammothLib() { if (_mammoth) return _mammoth; await cargarScript('/vendor/mammoth.browser.min.js?v=1'); _mammoth = window.mammoth; return _mammoth; }
+  // Convierte las páginas de un PDF en imágenes JPEG (data-URL), respetando el tope de imágenes.
+  async function pdfAImagenes(file, tope, yaHay) {
+    const lib = await pdfLib();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const urls = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      if (yaHay + urls.length >= tope) break;
+      const page = await pdf.getPage(p);
+      const base = page.getViewport({ scale: 1 });
+      const scale = Math.min(1600 / base.width, 2.2) || 1.5;
+      const vp = page.getViewport({ scale: scale > 0 ? scale : 1.5 });
+      const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      urls.push(cv.toDataURL('image/jpeg', 0.7));
+    }
+    return { urls, total: pdf.numPages };
+  }
+
+  // Herramienta «Sesión desde el libro»: sube fotos / PDF / Word del MINEDU + estilo → sesión completa.
   function sesionForm() {
     const M = CTX._M; if (!M) return; const esc = CTX.esc;
     try { CTX.api('centro/abrir', { tool: 'sesion' }); } catch (e) {}
-    const fotos = []; let estilo = 'ludico';
+    const TOPE = 8;
+    const fotos = [], textos = []; let estilo = 'ludico';
     const grupos = [['clasico', '📘 Métodos de siempre'], ['moderno', '🚀 Métodos actuales']];
     const estilosHTML = grupos.map(([g, tit]) => `<div class="se-grp">${tit}</div><div class="se-estilos">${SE_ESTILOS.filter(e => e.g === g).map(e => `<div class="se-est${e.id === estilo ? ' on' : ''}" data-est="${e.id}"><b>${esc(e.n)}</b><small>${esc(e.l)}</small></div>`).join('')}</div>`).join('');
     M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">📸 Sesión desde el libro</h2></div>
-      <div class="card" style="margin-top:12px"><p class="muted" style="margin:0 0 10px">Fotografía las páginas del libro o cuaderno de trabajo del MINEDU y Libretín arma la sesión de aprendizaje con tu estilo. <b>Solo se usan las fotos del libro</b> — nunca datos ni fotos de los alumnos — y no se guardan.</p>
+      <div class="card" style="margin-top:12px"><p class="muted" style="margin:0 0 10px">Sube las páginas del libro o cuaderno de trabajo del MINEDU (fotos, <b>PDF</b> o <b>Word/texto</b>) y Libretín arma la sesión de aprendizaje con tu estilo. <b>Solo se usa el contenido del libro</b> — nunca datos ni fotos de los alumnos — y no se guarda.</p>
       <form id="seForm">
-        <label>Fotos de las páginas <small class="muted">(hasta 8, en orden)</small></label>
-        <div class="se-drop" id="seDrop">📷 <b>Toca para tomar o elegir fotos</b><div class="muted" style="font-size:12px">Páginas nítidas y bien iluminadas salen mejor.</div></div>
-        <input type="file" id="seFile" accept="image/*" capture="environment" multiple hidden>
+        <label>Páginas del libro <small class="muted">(fotos, PDF o documentos; hasta ${TOPE} páginas de imagen)</small></label>
+        <div class="se-drop" id="seDrop">📎 <b>Toca para agregar archivos</b><div class="muted" style="font-size:12px">Fotos, PDF o Word/texto. De cada PDF se toman las páginas como imágenes.</div></div>
+        <input type="file" id="seFile" accept="image/*,application/pdf,.pdf,.docx,.doc,.txt,.md,.csv,.rtf" multiple hidden>
         <div class="se-fotos" id="seGrid"></div>
+        <div class="se-docs" id="seDocs"></div>
         <div class="grid g2" style="margin-top:10px"><div><label>Grado</label><select name="grado">${SE_GRADOS.map((g, i) => `<option${i === 2 ? ' selected' : ''}>${g}</option>`).join('')}</select></div>
           <div><label>Área</label><select name="area">${SE_AREAS.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select></div></div>
         <div class="grid g2"><div><label>Duración (minutos)</label><select name="duracion"><option>45</option><option>60</option><option selected>90</option><option>120</option></select></div>
@@ -220,23 +250,49 @@
         <div class="fila" style="margin-top:12px"><button class="btn" type="submit">✨ Armar sesión con Libretín</button></div>
       </form></div><div id="chOut"></div></div>`;
     M.querySelector('[data-volver]').onclick = volver;
-    const grid = M.querySelector('#seGrid'), file = M.querySelector('#seFile'), drop = M.querySelector('#seDrop');
+    const grid = M.querySelector('#seGrid'), docsBox = M.querySelector('#seDocs'), file = M.querySelector('#seFile'), drop = M.querySelector('#seDrop');
     const pinta = () => {
       grid.innerHTML = fotos.map((f, i) => `<div class="se-foto"><img src="${f}"><button type="button" data-quita="${i}" title="Quitar">✕</button></div>`).join('');
       grid.querySelectorAll('[data-quita]').forEach(b => b.onclick = () => { fotos.splice(+b.dataset.quita, 1); pinta(); });
+      docsBox.innerHTML = textos.map((d, i) => `<div class="se-docf"><span>📄</span><span class="nm">${esc(d.name)}</span><span class="meta">${(Math.round(d.text.length / 100) / 10)} mil car.</span><button type="button" data-doc="${i}" title="Quitar">✕</button></div>`).join('');
+      docsBox.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => { textos.splice(+b.dataset.doc, 1); pinta(); });
     };
     drop.onclick = () => file.click();
     file.onchange = async () => {
       const sel = Array.from(file.files || []); file.value = '';
-      for (const f of sel) { if (fotos.length >= 8) { CTX.toast('Máximo 8 fotos.'); break; } try { fotos.push(await achicar(f)); } catch (e) { CTX.toast('⚠️ ' + e.message); } }
+      for (const f of sel) {
+        const name = (f.name || '').toLowerCase(), type = f.type || '';
+        try {
+          if (/^image\//.test(type)) { if (fotos.length >= TOPE) { CTX.toast('Máximo ' + TOPE + ' páginas de imagen.'); break; } fotos.push(await achicar(f)); }
+          else if (type === 'application/pdf' || name.endsWith('.pdf')) {
+            CTX.toast('Leyendo el PDF…');
+            const { urls, total } = await pdfAImagenes(f, TOPE, fotos.length);
+            urls.forEach(u => fotos.push(u));
+            if (total > urls.length) CTX.toast('El PDF tiene más páginas que el máximo (' + TOPE + '). Tomé las primeras.');
+          }
+          else if (name.endsWith('.docx') || name.endsWith('.doc') || /wordprocessing|msword/.test(type)) {
+            if (textos.length >= 6) { CTX.toast('Máximo 6 documentos de texto.'); continue; }
+            CTX.toast('Leyendo el documento…');
+            const res = await (await mammothLib()).extractRawText({ arrayBuffer: await f.arrayBuffer() });
+            const t = (res && res.value || '').trim();
+            if (t) textos.push({ name: f.name || 'documento.docx', text: t.slice(0, 16000) }); else CTX.toast('Ese Word no tenía texto legible.');
+          }
+          else if (/^text\//.test(type) || /\.(txt|md|csv|rtf|tsv)$/.test(name)) {
+            if (textos.length >= 6) { CTX.toast('Máximo 6 documentos de texto.'); continue; }
+            const t = (await f.text()).trim();
+            if (t) textos.push({ name: f.name || 'texto.txt', text: t.slice(0, 16000) }); else CTX.toast('Ese archivo estaba vacío.');
+          }
+          else CTX.toast('Formato no admitido: ' + (f.name || 'archivo') + '. Usa fotos, PDF, Word o texto.');
+        } catch (e) { CTX.toast('⚠️ No se pudo leer ' + (f.name || 'el archivo') + ': ' + (e.message || e)); }
+      }
       pinta();
     };
     M.querySelectorAll('[data-est]').forEach(el => el.onclick = () => { estilo = el.dataset.est; M.querySelectorAll('[data-est]').forEach(x => x.classList.toggle('on', x.dataset.est === estilo)); });
     M.querySelector('#seForm').onsubmit = async e => {
       e.preventDefault();
-      if (!fotos.length) { CTX.toast('Agrega al menos una foto del libro 🙂'); return; }
-      if (fotos.reduce((n, f) => n + f.length, 0) > 3600000) { CTX.toast('Las fotos pesan demasiado juntas. Quita una o usa menos páginas 🙂'); return; }
-      const fd = new FormData(e.target), datos = { fotos, estilo }; fd.forEach((v, k) => datos[k] = v);
+      if (!fotos.length && !textos.length) { CTX.toast('Agrega fotos, un PDF o un documento del libro 🙂'); return; }
+      if (fotos.reduce((n, f) => n + f.length, 0) + textos.reduce((n, d) => n + d.text.length, 0) > 3600000) { CTX.toast('El contenido pesa demasiado junto. Quita algo o usa menos páginas 🙂'); return; }
+      const fd = new FormData(e.target), datos = { fotos, textos, estilo }; fd.forEach((v, k) => datos[k] = v);
       const btn = e.target.querySelector('button[type=submit]'); const t0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Leyendo el libro y armando la sesión…';
       try {
         const r = await CTX.api('herr/sesion', datos);
