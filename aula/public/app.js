@@ -233,7 +233,7 @@ ${padre ? `<label style="display:flex;gap:8px;align-items:flex-start;font-weight
     return `<div class="top" style="--col:${esc(c.color || '#0284c7')}"><div class="in"><div class="logo">${c.logo ? `<img src="/api/foto/logo/${c.id}?t=${encodeURIComponent(TOK)}" alt="">` : '🎓'}</div><div class="t"><b>${esc(c.nombre)}</b><small>${esc(c.lema || YO.usuario.nombre)}</small></div>${['docente', 'director'].includes(YO.usuario.rol) && m && m.gratis ? `<span class="chip" style="background:#dcfce7;color:#166534">🎁 Gratis hasta el 31 de enero</span>` : ['docente', 'director'].includes(YO.usuario.rol) && m && (m.prueba || m.dias <= 5) ? `<a class="chip" href="#/plan" style="background:#fff">${m.activa ? (m.prueba ? `🎁 Prueba: ${m.dias} día${m.dias === 1 ? '' : 's'}` : `⏳ Vence en ${m.dias} días`) : '⚠️ Membresía vencida'}</a>` : ''}${['docente', 'director'].includes(YO.usuario.rol) ? '<button class="btn sec sm" data-tour title="Aprende a usar ProfeTok">🎓</button>' : ''}<a class="btn sec sm" href="#/cuenta" title="Mi cuenta">👤</a></div></div>
 ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.rol) && pushPosible() && Notification.permission === 'default' && !LS.get('pt_push') ? `<div class="aviso-push"><span>${YO.usuario.rol === 'padre' ? '🔔 Activa los avisos para enterarte al instante de las notas y logros de tu hijo(a).' : YO.usuario.rol === 'dueno' ? '🔔 Activa los avisos para enterarte al instante de cada pago por Yape o Plin.' : '🔔 Activa los avisos: te recordamos tareas pendientes, alumnos en riesgo y novedades.'}</span><button class="btn sm" data-apush>Activar</button><button class="btn sec sm" data-npush>Ahora no</button></div>` : ''}${['docente', 'director'].includes(YO.usuario.rol) && m && m.activa && !m.gratis && !YO.auto && ((!m.prueba && m.dias <= 10) || (m.prueba && m.dias <= 3)) && !location.hash.startsWith('#/plan') ? `<div class="aviso-renovar"><span>⏳ ${m.prueba ? 'Tu prueba termina' : 'Tu plan vence'} en <b>${m.dias} día${m.dias === 1 ? '' : 's'}</b>.${m.dias >= 7 ? ` 🎁 Renueva hoy y gana <b>${YO.bonoPronto} días gratis</b>.` : ' Renueva para no pausar tu registro.'}</span><a class="btn amar sm" href="#/plan?renovar=1">🔄 Renovar en 1 clic</a></div>` : ''}<nav class="menu"><div class="in">${menu.map(([h, t]) => `<a href="${h}" class="${actual === h ? 'on' : ''}">${t}</a>`).join('')}</div></nav><main id="main"><div class="vacio">Cargando…</div></main>`;
   }
-  const menuStaff = () => [['#/inicio', '🏠 Inicio'], ['#/porteria', '🚪 Portería QR'], ...(YO.usuario.rol === 'director' ? [['#/equipo', '📋 Mi equipo']] : []), ['#/recados', '📌 Recados' + (YO.recadosPend ? ` (${YO.recadosPend})` : '')], ...(YO.usuario.rol === 'secretaria' ? [['#/familias', '👨‍👩‍👧 Familias']] : []), ...(['director', 'secretaria'].includes(YO.usuario.rol) ? [['#/pagos', '💰 Pagos']] : []), ...(['director', 'secretaria'].includes(YO.usuario.rol) ? [['#/vacacional', '🏖️ Vacacional']] : []), ...(['docente', 'director'].includes(YO.usuario.rol) ? [['#/centro', '🧭 Centro de Herramientas']] : []), ['#/asistente', '🤖 Mi asistente'], ['#/tic', '🧰 Herramientas TIC'], ...(YO.aulas || []).filter(a => !a.vacacional || YO.vacacional?.activo).map(a => [`#/aula/${a.id}/alumnos`, (a.vacacional ? '🏖️ ' : '🏫 ') + a.nombre]), ['#/colegio', '🏛️ ' + (YO.colegio?.tipo === 'instituto' ? 'Instituto' : 'Colegio')], ...(YO.usuario.rol !== 'secretaria' ? [['#/plan', '💳 Plan']] : []), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
+  const menuStaff = () => [['#/inicio', '🏠 Inicio'], ['#/porteria', '🚪 Portería QR'], ...(['director', 'secretaria'].includes(YO.usuario.rol) ? [['#/carnets', '🪪 Carnets']] : []), ...(YO.usuario.rol === 'director' ? [['#/equipo', '📋 Mi equipo']] : []), ['#/recados', '📌 Recados' + (YO.recadosPend ? ` (${YO.recadosPend})` : '')], ...(YO.usuario.rol === 'secretaria' ? [['#/familias', '👨‍👩‍👧 Familias']] : []), ...(['director', 'secretaria'].includes(YO.usuario.rol) ? [['#/pagos', '💰 Pagos']] : []), ...(['director', 'secretaria'].includes(YO.usuario.rol) ? [['#/vacacional', '🏖️ Vacacional']] : []), ...(['docente', 'director'].includes(YO.usuario.rol) ? [['#/centro', '🧭 Centro de Herramientas']] : []), ['#/asistente', '🤖 Mi asistente'], ['#/tic', '🧰 Herramientas TIC'], ...(YO.aulas || []).filter(a => !a.vacacional || YO.vacacional?.activo).map(a => [`#/aula/${a.id}/alumnos`, (a.vacacional ? '🏖️ ' : '🏫 ') + a.nombre]), ['#/colegio', '🏛️ ' + (YO.colegio?.tipo === 'instituto' ? 'Instituto' : 'Colegio')], ...(YO.usuario.rol !== 'secretaria' ? [['#/plan', '💳 Plan']] : []), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
 
   // ================= Router =================
   async function render() {
@@ -260,6 +260,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (p[0] === 'pagos' && ['director', 'secretaria', 'dueno'].includes(rol)) return pagosV();
     if (p[0] === 'vacacional' && ['director', 'secretaria', 'dueno'].includes(rol)) return vacacionalV();
     if (p[0] === 'porteria') return porteriaV();
+    if (p[0] === 'carnets') return carnetsPanel();
     if (p[0] === 'fotochecks-personal') return fotochecksPersonal();
     if (p[0] === 'fotochecks' && p[1]) return fotochecks(+p[1]);
     if (p[0] === 'plan') return plan();
@@ -1416,13 +1417,55 @@ ${fut ? `<div class="fila" style="margin-top:8px"><button class="btn ${e.rsvp ==
       : (o.puedeLogo ? '<button type="button" class="cn-logo cn-logo-add" data-logo title="Subir logo del colegio"><b>🏫</b>Logo</button>' : '<span></span>');
     const foto = o.foto ? `<img src="${o.fotoUrl}" alt="">` : '<span class="cn-ph"><b>📷</b>Agregar foto</span>';
     return `<div class="carnet${o.staff ? ' staff' : ''}"><span class="cn-star" style="top:12mm;left:1.3mm"></span><span class="cn-star s2" style="top:2mm;right:33mm"></span>` +
-      `<div class="cn-head">${logoTile}<div class="cn-brand">Profe<i>Tok</i><span>Tu aula ordenada en un minuto</span></div></div>` +
+      `<div class="cn-head">${logoTile}<div class="cn-brand"><b class="cn-cap">🎓</b>Profe<i>Tok</i><span>Tu aula ordenada en un minuto</span></div></div>` +
       `<div class="cn-body"><button type="button" class="cn-photo" ${o.dataAttr}="${o.id}" title="Poner foto">${foto}</button><img class="cn-mas" src="/libretin.svg" alt="">` +
       `<div class="cn-info"><div class="cn-name">${o.name}</div><div class="cn-grade">${o.rolIcon} ${o.rolLabel}</div>` +
       `<div class="cn-row"><span class="i">🏫</span><span>${o.school}</span></div>${o.line3 ? `<div class="cn-row"><span class="i">${o.line3Icon || '🎓'}</span><span>${o.line3}</span></div>` : ''}</div>` +
-      `<div class="cn-qrcol"><div class="cn-bubble">¡Escanea y marca tu <b>asistencia</b>!</div><div class="cn-qr">${qrSvg(o.code)}</div></div></div>` +
+      `<div class="cn-qrcol"><div class="cn-bubble"><span class="cn-meg">📣</span>¡Escanea y marca tu <b>asistencia</b>!</div><div class="cn-qr">${o.code ? qrSvg(o.code) : '<div style="aspect-ratio:1;display:grid;place-items:center;color:#1d4ed8;font-size:5pt;font-weight:800;text-align:center;line-height:1.3">QR se genera<br>al imprimir</div>'}</div></div></div>` +
       `<div class="cn-motto">${o.motto}</div></div>`;
   };
+  // 🪪 Panel «Carnets Institucionales» (Etapa 1): resumen, pestañas, buscador, filtros y vista previa. Lo administra la secretaría/dirección.
+  async function carnetsPanel() {
+    app.innerHTML = marco(menuStaff(), '#/carnets'); const M = $('#main'); M.innerHTML = '<div class="vacio">Cargando…</div>';
+    let R, D;
+    try { [R, D] = await Promise.all([api('carnets/resumen'), api('carnets?tipo=todos')]); } catch (e) { M.innerHTML = `<div class="card vacio">⚠️ ${esc(e.message)}</div>`; return; }
+    if (!M.isConnected) return;
+    const c = R.colegio || {}, cid = (YO.colegio || {}).id, motto = esc(c.lema || 'Juntos por una mejor educación');
+    const EST = { listo: ['✅', 'Listo', '#16a34a'], pendiente: ['🕓', 'Falta foto', '#d97706'], emitido: ['🖨️', 'Emitido', '#2563eb'], desactivado: ['🚫', 'Desactivado', '#64748b'] };
+    let fTipo = 'todos', fGrado = '', fSeccion = '', fEstado = '', fQ = '';
+    const tarjeta = (n, t, col) => `<div style="flex:1;min-width:88px;background:${col}14;border:1px solid ${col}33;border-radius:14px;padding:9px 10px;text-align:center"><div style="font-size:1.45rem;font-weight:800;color:${col};line-height:1">${n}</div><div class="small muted">${t}</div></div>`;
+    const thumb = p => p.foto ? `<img class="foto" src="${p.tipo === 'alumno' ? fotoUrl(p.id) : '/api/foto/usuario/' + p.id + '?t=' + encodeURIComponent(TOK)}" alt="">` : `<span class="foto" style="display:grid;place-items:center;background:${p.tipo === 'alumno' ? '#0ea5e9' : '#7c3aed'};color:#fff;font-weight:800">${esc((p.nombre || '?')[0] || '?').toUpperCase()}</span>`;
+    M.innerHTML = `<div class="card"><h2 style="margin:0">🪪 Carnets Institucionales</h2><p class="small muted" style="margin:4px 0 0"><b>Una institución, una identidad.</b> Desde aquí la secretaría administra e imprime los carnets de toda la institución. Cada carnet lleva la foto, los datos y el QR de asistencia de la persona.</p></div>
+<div class="fila" style="gap:8px;margin:12px 0;flex-wrap:wrap">${tarjeta(R.total, 'Personas', '#2563eb')}${tarjeta(R.alumnos, 'Alumnos', '#0ea5e9')}${tarjeta(R.personal, 'Personal', '#7c3aed')}${tarjeta(R.conFoto, 'Con foto', '#16a34a')}${tarjeta(R.sinFoto, 'Falta foto', '#d97706')}${tarjeta(R.desactivados, 'Baja', '#64748b')}</div>
+<div class="card"><div class="pest" id="cTipo">${[['todos', 'Todos'], ['alumno', 'Alumnos'], ['docente', 'Docentes'], ['director', 'Dirección'], ['secretaria', 'Secretaría']].map(([k, t]) => `<a href="javascript:" data-t="${k}"${k === 'todos' ? ' class="on"' : ''}>${t}</a>`).join('')}</div>
+<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><input id="cQ" placeholder="🔎 Buscar por nombre…" autocomplete="off" style="flex:1;min-width:150px">
+<select id="cGrado" style="width:auto"><option value="">Todos los grados</option>${(R.grados || []).map(g => `<option>${esc(g)}</option>`).join('')}</select>
+<select id="cSeccion" style="width:auto"><option value="">Sección</option>${(R.secciones || []).map(s => `<option>${esc(s)}</option>`).join('')}</select>
+<select id="cEstado" style="width:auto"><option value="">Estado</option><option value="listo">✅ Listo</option><option value="pendiente">🕓 Falta foto</option><option value="emitido">🖨️ Emitido</option><option value="desactivado">🚫 Baja</option></select></div>
+<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><span class="small muted">🖨️ Imprimir:</span>${(YO.aulas || []).map(a => `<a class="btn sec sm" href="#/fotochecks/${a.id}">🎒 ${esc(a.nombre)}</a>`).join('')}<a class="btn sec sm" href="#/fotochecks-personal">👤 Personal</a></div>
+<div class="small muted" id="cTotal" style="margin-top:10px"></div><div class="lista" id="cLista" style="margin-top:6px"></div></div>`;
+    const ver = key => { const p = D.lista.find(x => x.tipo + ':' + x.id === key); if (!p) return;
+      const o = p.tipo === 'alumno'
+        ? { staff: false, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: fotoUrl(p.id), dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '🎒', rolLabel: esc([p.grado, p.seccion].filter(Boolean).join(' ') || '—'), school: esc(c.nombre || 'ProfeTok'), line3: p.nivel ? 'Nivel: ' + esc(p.nivel) : '', line3Icon: '🎓', code: p.codigo, motto }
+        : { staff: true, logo: c.logo, cid, puedeLogo: false, foto: p.foto, fotoUrl: '/api/foto/usuario/' + p.id + '?t=' + encodeURIComponent(TOK), dataAttr: 'data-x', id: p.id, name: esc(p.nombre), rolIcon: '👤', rolLabel: esc(p.cargo), school: esc(c.nombre || 'ProfeTok'), line3: p.carrera ? esc(p.carrera) : '', line3Icon: '🎓', code: p.codigo, motto };
+      modal(`<h3 style="margin:0 0 10px">👁️ Vista previa del carnet</h3><div style="overflow:auto"><div class="carnets" style="grid-template-columns:85.6mm">${carnetHTML(o)}</div></div><p class="small muted" style="margin:10px 0 0">${p.foto ? '' : '🕓 Aún sin foto. '}${p.codigo ? '' : '🔎 El QR se genera al imprimir. '}Para ponerle la foto e imprimirlo, usa los botones de impresión del panel.</p><button class="btn" data-cerrar style="margin-top:10px;width:100%">Cerrar</button>`); };
+    const pintar = () => {
+      let L = D.lista.filter(p => fTipo === 'todos' || p.tipo === fTipo);
+      if (fGrado) L = L.filter(p => p.grado === fGrado);
+      if (fSeccion) L = L.filter(p => p.seccion === fSeccion);
+      if (fEstado) L = L.filter(p => p.estado === fEstado);
+      if (fQ) { const s = fQ.toLowerCase(); L = L.filter(p => p.nombre.toLowerCase().includes(s)); }
+      $('#cTotal').textContent = `${L.length} ${L.length === 1 ? 'carnet' : 'carnets'}`;
+      $('#cLista').innerHTML = L.slice(0, 400).map(p => { const e = EST[p.estado] || EST.pendiente; return `<div>${thumb(p)}<div style="flex:1;min-width:0"><b>${esc(p.nombre)}</b><br><small class="muted">${p.tipo === 'alumno' ? esc([p.grado, p.seccion].filter(Boolean).join(' ')) + (p.nivel ? ' · ' + esc(p.nivel) : '') : esc(p.cargo) + (p.carrera ? ' · ' + esc(p.carrera) : '')}</small></div><span class="chip" style="background:${e[2]}1a;color:${e[2]};white-space:nowrap">${e[0]} ${e[1]}</span><button class="btn sec sm" data-ver="${p.tipo}:${p.id}">👁️</button></div>`; }).join('') || '<p class="muted" style="padding:10px">No hay carnets con ese filtro.</p>';
+    };
+    M.querySelector('#cTipo').onclick = e => { const a = e.target.closest('[data-t]'); if (!a) return; fTipo = a.dataset.t; M.querySelectorAll('#cTipo a').forEach(x => x.classList.toggle('on', x === a)); pintar(); };
+    $('#cQ').oninput = e => { fQ = e.target.value.trim(); pintar(); };
+    $('#cGrado').onchange = e => { fGrado = e.target.value; pintar(); };
+    $('#cSeccion').onchange = e => { fSeccion = e.target.value; pintar(); };
+    $('#cEstado').onchange = e => { fEstado = e.target.value; pintar(); };
+    $('#cLista').onclick = e => { const v = e.target.closest('[data-ver]'); if (v) ver(v.dataset.ver); };
+    await libJS('/lib/qrcode.js'); pintar();
+  }
   async function fotochecks(aid) {
     app.innerHTML = marco(menuStaff(), '#/porteria'); const M = $('#main'); M.innerHTML = '<div class="vacio">Cargando…</div>';
     const [R] = await Promise.all([api('porteria/fotochecks?aula=' + aid), libJS('/lib/qrcode.js')]); if (!M.isConnected) return;

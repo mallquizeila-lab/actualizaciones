@@ -238,6 +238,7 @@ API['POST /api/registro'] = async ({ b, ip }) => { // docente nuevo: crea su col
   const rol = esDir ? 'director' : 'docente';
   const uid = run('insert into usuarios(email, nombre, hash, rol, colegio_id, telefono) values(?,?,?,?,?,?)', email, nombre, hashPass(b.clave), rol, cid, limpio(b.telefono, 20)).lastInsertRowid;
   audit(uid, 'registro', colegio); try { crecer.alRegistrar({ uid, cid, b, email, nombre }); } catch (e) { console.log('[ProfeTok] Crecimiento: ' + e.message); }
+  try { enviarBienvenida({ email, nombre, colegio, tipoCentro }); } catch (e) { console.log('[ProfeTok] Bienvenida: ' + e.message); }
   return { token: nuevaSesion(uid) };
 };
 API['POST /api/entrar'] = async ({ b, ip }) => {
@@ -273,6 +274,7 @@ API['POST /api/google'] = async ({ b, ip }) => {
   const cid = run('insert into colegios(nombre, plan, vence, tipo) values(?,?,?,?)', colegio, 'prueba', new Date(Date.now() + PRUEBA_DIAS * DIA).toISOString(), tipoCentro).lastInsertRowid;
   const uid = run('insert into usuarios(email, nombre, hash, rol, colegio_id) values(?,?,?,?,?)', email, nombre, hashPass(crypto.randomBytes(18).toString('base64url')), rol, cid).lastInsertRowid;
   audit(uid, 'registro', colegio + ' (google)'); try { crecer.alRegistrar({ uid, cid, b, email, nombre }); } catch (e) { console.log('[ProfeTok] Crecimiento: ' + e.message); }
+  try { enviarBienvenida({ email, nombre, colegio, tipoCentro }); } catch (e) { console.log('[ProfeTok] Bienvenida: ' + e.message); }
   return { token: nuevaSesion(uid), nuevo: true };
 };
 API['GET /api/inicio-config'] = async () => ({ google: !!googleId(), googleId: googleId(), soporte: (E.AULA_WHATSAPP || getS('soporteWa', '')).replace(/\D/g, '') });
@@ -487,6 +489,18 @@ API['POST /api/dueno'] = async ({ u, b }) => {
 const correo = require('./correo').crear({ db, q, q1, run, getS, setS, limpio });
 for (const [k, f] of Object.entries(correo.API)) API[k] = ctx => f({ ...ctx, aulaDe, membresia });
 const conCorreo = (u, a, tipo, asunto, cuerpo, extra = {}) => { if (!correo.listo()) return 0; const dest = correo.familiasDe(a.id); if (!dest.length) return 0; correo.encolar({ colegioId: a.colegio_id, aulaId: a.id, autorId: u.id, tipo, asunto, cuerpo, destinatarios: dest, ...extra }); return dest.length; };
+// 🎉 Correo de bienvenida INMEDIATO al crear la cuenta (aparte de la secuencia de primeros pasos). No bloquea el registro.
+function enviarBienvenida({ email, nombre, colegio, tipoCentro }) {
+  if (!correo.listo()) return; // si el dueño aún no configuró el correo, no pasa nada
+  const base = getS('urlPublica', '') || 'https://profetok.yupitok.com', nom = (nombre || '').split(/\s+/)[0] || 'docente', centro = tipoCentro === 'instituto' ? 'instituto' : 'colegio';
+  const asunto = `¡Bienvenido(a) a ProfeTok, ${nom}! 🎉`;
+  const nombreCentro = String(colegio || 'tu aula').replace(/[<>]/g, '').slice(0, 100);
+  const cuerpo = `¡Qué alegría tenerte en ProfeTok! 💙 Tu cuenta de ${nombreCentro} ya está lista.\n\nSoy Libretín, tu asistente. Aquí ordenas tu ${centro} en minutos:\n\n🚪 Asistencia con QR (y las familias se enteran al instante).\n📊 Notas y promedios AD · A · B · C que se calculan solos.\n🪪 Carnets con QR para alumnos y personal.\n👨‍👩‍👧 Cada familia ve el avance de su hijo en su celular.\n\nEntra cuando quieras y empieza por crear tu aula. ¡Vamos juntos por una mejor educación!`;
+  try {
+    const { html, texto } = correo.plantilla({ colegio: 'ProfeTok', color: '#0284c7', tipo: 'campana', titulo: '¡Bienvenido(a) a ProfeTok! 🎉', saludo: `Hola ${nom} 👋`, cuerpo, boton: 'Entrar a ProfeTok', enlace: base, pie: 'Libretín y el equipo de ProfeTok 💙' });
+    correo.enviar({ para: email, paraNombre: nombre, asunto, html, texto, deNombre: correo.nombre() || 'ProfeTok' }).catch(e => console.log('[ProfeTok] Bienvenida: ' + e.message));
+  } catch (e) { console.log('[ProfeTok] Bienvenida: ' + e.message); }
+}
 
 // 🤖 «Mi asistente» con IA para cada docente (ver asistente.js)
 const asistente = require('./asistente').crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E });
@@ -521,7 +535,9 @@ API['POST /api/demo'] = async ({ u, b }) => { if (u.rol !== 'dueno') throw 403; 
 const porteriaM = require('./porteria').crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff, aulaDe, guardarImagen, borrarArchivo, avisarYa: (...a) => { try { return avisosM.alInstante(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } } });
 // 🧭 Centro de Herramientas Educativas: organiza lo que ya existe + favoritos/recientes/mis trabajos por docente (ver centro.js)
 const centroM = require('./centro').crear({ db, q, q1, run, limpio, esStaff });
-for (const M of [pagosM, crecer, izipay, avisosM, familiaM, saldoM, cuentaM, nubeM, reunionesM, directorM, porteriaM, centroM]) for (const [k, f] of Object.entries(M.API)) API[k] = f;
+// 🪪 Carnets Institucionales: la secretaría administra e imprime los carnets de toda la institución (ver carnets.js)
+const carnetsM = require('./carnets').crear({ db, q, q1, run, hoy, limpio, esStaff });
+for (const M of [pagosM, crecer, izipay, avisosM, familiaM, saldoM, cuentaM, nubeM, reunionesM, directorM, porteriaM, centroM, carnetsM]) for (const [k, f] of Object.entries(M.API)) API[k] = f;
 // Yape y Plin: número, titular y QR que configura el dueño (el QR antiguo de Yape se conserva)
 try { if (fs.existsSync(path.join(DATA, 'yape-qr.img')) && !fs.existsSync(path.join(DATA, 'qr-yape.img'))) { fs.renameSync(path.join(DATA, 'yape-qr.img'), path.join(DATA, 'qr-yape.img')); setS('qr_yape', getS('yapeQr', 'image/png')); } } catch (e) {}
 const billeteras = () => { const W = getS('billeteras', {}), sop = (E.AULA_WHATSAPP || getS('soporteWa', '')).replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''); return Object.fromEntries(['yape', 'plin'].map(t => [t, { numero: W[t]?.numero || sop, titular: W[t]?.titular || 'ProfeTok', qr: !!getS('qr_' + t, '') }])); };
