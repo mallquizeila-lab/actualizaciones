@@ -503,7 +503,9 @@ const demoM = require('./demo').crear({ q, q1, run, hashPass, hoy, guardarImagen
 API['POST /api/demo'] = async ({ u, b }) => { if (u.rol !== 'dueno') throw 403; if (b.borrar) { demoM.borrar(); return { ok: 1 }; } return demoM.armar(); };
 // 🚪 Portería con QR: escanean el fotocheck en la puerta, se marca la asistencia y la familia recibe la hora al instante (ver porteria.js)
 const porteriaM = require('./porteria').crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff, aulaDe, guardarImagen, borrarArchivo, avisarYa: (...a) => { try { return avisosM.alInstante(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } } });
-for (const M of [pagosM, crecer, izipay, avisosM, familiaM, saldoM, cuentaM, nubeM, reunionesM, directorM, porteriaM]) for (const [k, f] of Object.entries(M.API)) API[k] = f;
+// 🧭 Centro de Herramientas Educativas: organiza lo que ya existe + favoritos/recientes/mis trabajos por docente (ver centro.js)
+const centroM = require('./centro').crear({ db, q, q1, run, limpio, esStaff });
+for (const M of [pagosM, crecer, izipay, avisosM, familiaM, saldoM, cuentaM, nubeM, reunionesM, directorM, porteriaM, centroM]) for (const [k, f] of Object.entries(M.API)) API[k] = f;
 // Yape y Plin: número, titular y QR que configura el dueño (el QR antiguo de Yape se conserva)
 try { if (fs.existsSync(path.join(DATA, 'yape-qr.img')) && !fs.existsSync(path.join(DATA, 'qr-yape.img'))) { fs.renameSync(path.join(DATA, 'yape-qr.img'), path.join(DATA, 'qr-yape.img')); setS('qr_yape', getS('yapeQr', 'image/png')); } } catch (e) {}
 const billeteras = () => { const W = getS('billeteras', {}), sop = (E.AULA_WHATSAPP || getS('soporteWa', '')).replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''); return Object.fromEntries(['yape', 'plin'].map(t => [t, { numero: W[t]?.numero || sop, titular: W[t]?.titular || 'ProfeTok', qr: !!getS('qr_' + t, '') }])); };
@@ -552,7 +554,7 @@ for (const [k, f] of Object.entries(cobranzaM.API)) API[k] = f;
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 
 // solo lectura cuando la membresía venció (los datos nunca se borran)
-const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN]);
+const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN, ...centroM.SINPLAN]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), ip = ipDe(req), clave = req.method + ' ' + url.pathname;

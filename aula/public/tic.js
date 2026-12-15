@@ -166,6 +166,11 @@
     M.querySelector('[data-muro]').onclick = () => { if (window.MURO) window.MURO.abrir({ api: CTX.api, toast: CTX.toast, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else toast('Cargando…'); };
     M.querySelector('[data-presenta]').onclick = () => { if (window.TICMAS && window.TICMAS.presenta) window.TICMAS.presenta({ api: CTX.api, toast: CTX.toast, YO: CTX.YO, TOK: CTX.TOK }); else toast('Cargando…'); };
     M.querySelector('[data-cancion]').onclick = () => { if (window.TICMAS && window.TICMAS.cancion) window.TICMAS.cancion({ api: CTX.api, toast: CTX.toast }); else toast('Cargando…'); };
+    // 🧭 Si llegamos desde el Centro de Herramientas con una herramienta elegida, la abrimos sola.
+    try { const _ct = sessionStorage.getItem('centro_tool'); if (_ct) { sessionStorage.removeItem('centro_tool');
+      const _m = { pizarra: '[data-abrir="pizarra"]', diseno: '[data-abrir="diseno"]', asistente: '[data-asis]', muro: '[data-muro]', presenta: '[data-presenta]', cancion: '[data-cancion]', puntero: '[data-puntero]' };
+      const _sel = _ct.indexOf('aula:') === 0 ? '[data-aula="' + _ct.slice(5).replace(/[^a-z]/g, '') + '"]' : _m[_ct];
+      const _el = _sel && M.querySelector(_sel); if (_el) setTimeout(function () { _el.click(); }, 80); } } catch (e) {}
     const bt = M.querySelector('[data-tour-tic]'); if (bt) bt.onclick = () => {
       if (!window.LIBRETIN) return;
       const nombre = (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '';

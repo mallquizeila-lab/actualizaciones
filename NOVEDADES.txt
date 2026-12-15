@@ -1,3 +1,9 @@
+9.135.0 · 🧭 Centro de Herramientas Educativas (Etapa 1A)
+- Nuevo menú «🧭 Centro de Herramientas» (docente y director): todas las herramientas de ProfeTok ordenadas en 6 categorías (Preparación, Evaluación, Laboratorios, Aprendizaje, Diseño y Organización del aula).
+- Buscador, ⭐ favoritos, 🕘 recientes y «🗂️ Mis trabajos» (cada docente tiene lo suyo; nada se comparte entre usuarios ni colegios).
+- Cada tarjeta abre la herramienta que ya existe (Pizarra, ProfeCrea, Presentaciones, Música, Banco/Práctica, Recursos, Notas, Corregir, Expediente…) y tiene a Libretín a un clic. No cambia nada de lo anterior: «🧰 Herramientas TIC» sigue igual.
+- Tarjetas marcadas «🔜 Pronto» muestran lo que viene (Planificador, Portafolio, Laboratorios por materia, Horarios, etc.).
+
 9.134.0 · 🔗 La secretaria da el enlace del cPanel de los padres
 - La secretaria ya puede entregar el enlace de registro para que una familia cree su cuenta (cPanel de los padres), igual que los docentes.
 - Nuevo apartado «🔗 Dar enlace a una familia» dentro de «👨‍👩‍👧 Familias»: elige el aula (incluye grupos de verano), elige al alumno y copia o manda el enlace por WhatsApp.
