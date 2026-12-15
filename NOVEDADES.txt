@@ -1,3 +1,10 @@
+9.139.0 · ✨ Portada «3D con vida» (Libretín protagonista)
+- Nueva presentación de la portada manteniendo los colores de ProfeTok, con sensación 3D moderna (hecha con CSS y SVG, sin motor 3D pesado: vuela igual en celulares de gama baja).
+- Libretín ahora está vivo en el inicio: flota, saluda con la mano y parpadea solo.
+- Los íconos de los módulos tienen profundidad (relieve y sombras) y reaccionan al pasar el dedo o el mouse.
+- Las tarjetas aparecen con una animación suave al hacer scroll, y el héroe tiene un parallax ligero.
+- Todo respeta «reducir movimiento» del celular y se ve bien en computadora, tablet y celular.
+
 9.138.0 · 💰 Cobro por alumno (Docente, Colegio e Instituto)
 - Nuevo modelo de precios, al estilo de las plataformas por alumno:
   • Docente: S/ 20 al mes (incluye 25 alumnos) + S/ 1.50 por cada alumno adicional.

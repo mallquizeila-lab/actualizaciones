@@ -103,3 +103,29 @@ main{max-width:1200px;margin:0 auto;padding:16px 14px 80px}
 .pasos-inst{padding-left:22px;line-height:1.6;margin:8px 0}.pasos-inst li{margin:6px 0}.pasos-inst .ico{display:inline-block;background:#e0f2fe;border-radius:8px;padding:0 6px}
 
 .recorrido{max-width:880px;margin:26px auto 4px}.recorrido h3{margin:0 0 4px}.rmarco{margin-top:12px;border-radius:18px;overflow:hidden;background:#0f172a;box-shadow:0 20px 50px #0369a155;border:6px solid #0f172a;aspect-ratio:16/9}.rmarco video{width:100%;height:100%;display:block;background:#0f172a}
+
+/* ====== Portada «3D con vida» (CSS/SVG, sin motor 3D) ====== */
+/* Aparición al hacer scroll (solo con JS; si no, el contenido se ve igual) */
+html.js .rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+html.js .rv.rv-on{opacity:1;transform:none}
+html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.js .rv.d3{transition-delay:.18s}html.js .rv.d4{transition-delay:.24s}
+/* Libretín inline: flota, saluda y parpadea */
+.mascota .lib{width:168px;height:auto;filter:drop-shadow(0 16px 22px #0006);animation:flotav 4.6s ease-in-out infinite;will-change:transform}
+.mascota .lib .lib-arm{transform-box:view-box;transform-origin:42px 112px;animation:saluda 2.9s ease-in-out infinite}
+.mascota .lib .lib-eyes{transform-box:fill-box;transform-origin:center;animation:parpadea 4.4s ease-in-out infinite}
+@keyframes flotav{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-12px) rotate(1.5deg)}}
+@keyframes saluda{0%,60%,100%{transform:rotate(-3deg)}70%{transform:rotate(16deg)}80%{transform:rotate(2deg)}90%{transform:rotate(14deg)}}
+@keyframes parpadea{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+/* Íconos de módulos con profundidad y reacción */
+.sec-l .feat{transition:transform .22s ease,box-shadow .22s ease}
+.sec-l .feat:hover{transform:translateY(-6px);box-shadow:0 18px 34px #0369a128}
+.sec-l .feat .ic{background:linear-gradient(145deg,#38bdf8,#0369a1);color:#fff;box-shadow:0 8px 16px #0369a155,inset 0 1px 1px #ffffff80;transition:transform .22s ease}
+.sec-l .feat:hover .ic{transform:translateY(-2px) scale(1.06) rotate(-3deg)}
+/* Profundidad del hero: burbujas con parallax suave */
+.hero .blob{position:absolute;border-radius:50%;pointer-events:none;z-index:0;filter:blur(2px);background:#ffffff22;will-change:transform}
+.hero .blob.b1{width:120px;height:120px;left:6%;top:120px;background:#ffffff1f}
+.hero .blob.b2{width:70px;height:70px;left:46%;top:40px;background:#fde68a33}
+.hero .blob.b3{width:160px;height:160px;right:8%;bottom:-40px;background:#ffffff14}
+.hero .mock{transition:transform .25s ease}
+@media(max-width:760px){.mascota .lib{width:128px}.hero .blob{display:none}}
+@media (prefers-reduced-motion:reduce){.mascota .lib,.mascota .lib *{animation:none!important}html.js .rv{opacity:1;transform:none;transition:none}.hero .blob{display:none}}
