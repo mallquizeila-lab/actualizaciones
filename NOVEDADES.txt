@@ -1,3 +1,9 @@
+9.145.0 · 🪪 Carnet profesional con reverso + impresión doblable; precios fuera del landing
+- Nuevo REVERSO del carnet (como los carnets institucionales de verdad): año escolar, instrucciones de uso («escanéalo al entrar y al salir»), QR de respaldo con N.° de folio, aviso de devolución a la institución, línea de firma y validez. El frente quedó igual.
+- Impresión «con reverso»: en las hojas de impresión (alumnos y personal) hay una casilla «🪪 Con reverso (doblar y plastificar)»: imprime cada carnet como una pieza que se dobla por la línea y se plastifica → queda a doble cara SIN necesidad de impresora dúplex.
+- En el editor del panel (✏️) hay un botón «🔄 Ver reverso» para previsualizar las dos caras.
+- Landing público: quité las tarjetas de precios (Docente S/ 20 y Colegio/Instituto S/ 1.50). Los botones «Probar gratis» siguen arriba; el modo «Todo gratis» queda intacto por si lo activas.
+
 9.144.0 · 🪪 Carnets (Etapa 2): editar cada carnet desde el panel
 - Ahora cada carnet del panel tiene un botón ✏️ que abre un editor con vista previa en vivo: desde ahí la secretaría/dirección le pone o cambia la foto (y la quita), sin salir del panel.
 - 🔄 Regenerar QR: genera un código nuevo al instante; el carnet anterior ya impreso deja de servir (ideal si se perdió o se lo prestaron). Si estaba marcado como emitido, vuelve a quedar «por emitir» para reimprimirlo.
