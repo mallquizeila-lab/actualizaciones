@@ -1,3 +1,9 @@
+9.133.0 · 🏖️ Modo Vacacional (ciclo de verano, enero a marzo)
+- Nuevo menú «🏖️ Vacacional» (director y secretaria): un “clon” de verano con matrícula NUEVA y aparte del año regular, pensado para alumnos adolescentes.
+- Crea «grupos de verano» (aulas marcadas como vacacional) y matricula alumnos nuevos. Funcionan igual que siempre: asistencia/QR, notas, comunicados, Libretín, ProfeCrea y el semáforo de pagos.
+- Funciona solo de enero a marzo de forma automática. Además el director puede ABRIR o CERRAR la temporada a mano (botón), o dejarla en automático.
+- Cuando la temporada está cerrada, los grupos de verano se ocultan del menú y las familias del vacacional dejan de ver su panel; el director y la secretaria los siguen viendo para prepararlos. El año regular no se toca.
+
 9.132.0 · ⚡ Asistente más rápido + botón «Escribir a Secretaría» para las familias
 - El asistente (Libretín) ahora responde más rápido: antes, en CADA mensaje, recalculaba el riesgo de TODOS los alumnos para armar el contexto; ahora ese contexto se guarda unos minutos y usa la lista de riesgo ya calculada. Se nota sobre todo con muchas aulas/alumnos (directores).
 - En el panel de los padres, cuando el centro tiene secretaria, aparece la opción «💼 Escribir a Secretaría» (además de hablar con la docente): el mensaje le llega a la secretaría (o a dirección si no hay) y se ve en su bandeja de familias.

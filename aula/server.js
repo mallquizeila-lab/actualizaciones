@@ -51,6 +51,9 @@ try { db.exec("alter table alumnos add column pago_vence text"); } catch (e) {}
 try { db.exec("alter table alumnos add column pago_baja text"); } catch (e) {}
 try { db.exec("alter table alumnos add column pago_color text"); } catch (e) {}
 try { db.exec("create table if not exists mensualidades (id integer primary key, alumno_id integer, colegio_id integer, periodo text, monto real, metodo text, nota text, registrado_por integer, creado text default (datetime('now')))"); } catch (e) {}
+// 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
+try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
+try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
 const setS = (k, v) => run('insert into ajustes(k,v) values(?,?) on conflict(k) do update set v=excluded.v', k, JSON.stringify(v));
 const audit = (uid, accion, detalle = '') => { try { run('insert into auditoria(usuario_id, accion, detalle) values(?,?,?)', uid, accion, String(detalle).slice(0, 300)); } catch (e) {} };
@@ -77,14 +80,26 @@ PLANES.colegio.docentes ||= 14; PLANES.colegio.extra ||= 10; // plan Colegio: ha
 const GRATIS_HASTA = +E.AULA_GRATIS_HASTA || new Date('2027-01-01T00:00:00-05:00').getTime();
 const membresia = c => { if (!c) return { activa: false }; const v = c.vence ? new Date(c.vence).getTime() : 0, dias = Math.ceil((v - Date.now()) / DIA); if (Date.now() < GRATIS_HASTA) return { plan: c.plan, vence: c.vence, dias, activa: true, prueba: false, gratis: true }; return { plan: c.plan, vence: c.vence, dias, activa: dias > 0, prueba: c.plan === 'prueba' }; };
 
+// 🏖️ ¿Está activo el ciclo vacacional? Automático de enero a marzo (Perú), salvo que el director lo abra o lo cierre a mano.
+function vacacionalActivo(col) {
+  const m = col && col.vacacional_manual;
+  if (m === 'abierto') return true;
+  if (m === 'cerrado') return false;
+  const mes = +new Date(Date.now() - 5 * 3600e3).toISOString().slice(5, 7); // mes de Perú
+  return mes >= 1 && mes <= 3;
+}
+
 // ---------- permisos (el corazón de la privacidad) ----------
 // dueño: todo · director: su colegio · docente: sus aulas · padre: solo sus hijos · alumno: solo él mismo
 function alumnosVisibles(u) {
   if (u.rol === 'dueno') return null; // sin límite
   if (u.rol === 'director' || u.rol === 'secretaria') return new Set(q('select id from alumnos where colegio_id=?', u.colegio_id).map(r => r.id)); // la secretaria ve a todo el colegio/instituto
   if (u.rol === 'docente') return new Set(q('select a.id from alumnos a join aulas x on x.id=a.aula_id where x.docente_id=?', u.id).map(r => r.id));
-  if (u.rol === 'padre') return new Set(q('select alumno_id id from familia where padre_id=?', u.id).map(r => r.id));
-  if (u.rol === 'alumno') return new Set(q('select alumno_id id from familia where padre_id=?', u.id).map(r => r.id)); // la cuenta de alumno se vincula igual que la del padre
+  if (u.rol === 'padre' || u.rol === 'alumno') { // la cuenta de alumno se vincula igual que la del padre
+    const filas = q('select al.id, x.vacacional, x.colegio_id from familia f join alumnos al on al.id=f.alumno_id join aulas x on x.id=al.aula_id where f.padre_id=?', u.id);
+    const cache = {}; // la familia de un alumno vacacional deja de verlo cuando la temporada está cerrada
+    return new Set(filas.filter(r => { if (!r.vacacional) return true; const col = cache[r.colegio_id] || (cache[r.colegio_id] = q1('select * from colegios where id=?', r.colegio_id)); return vacacionalActivo(col); }).map(r => r.id));
+  }
   return new Set();
 }
 const veAlumno = (u, aid) => { const s = alumnosVisibles(u); return s === null ? !!q1('select 1 from alumnos where id=?', +aid) : s.has(+aid); };
@@ -273,9 +288,10 @@ API['GET /api/yo'] = async ({ u }) => {
   const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
   if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
-  if (u.rol === 'padre' || u.rol === 'alumno') r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id);
+  if (u.rol === 'padre' || u.rol === 'alumno') { const cc = {}; r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado, x.vacacional, x.colegio_id from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id).filter(h => !h.vacacional || vacacionalActivo(cc[h.colegio_id] || (cc[h.colegio_id] = q1('select * from colegios where id=?', h.colegio_id)))); }
   if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, u.nombre docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.docente_id=?' : (u.rol === 'director' || u.rol === 'secretaria') ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, u.rol === 'docente' ? u.id : u.colegio_id || 0);
   if (u.rol === 'director') { r.docentes = q("select id, nombre, email, carrera from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
+  if (esStaff(u) && col) r.vacacional = { activo: vacacionalActivo(col), manual: col.vacacional_manual || '' };
   return r;
 };
 
@@ -287,6 +303,18 @@ API['POST /api/colegio'] = async ({ u, b }) => {
   const tipo = ['colegio', 'instituto'].includes(b.tipo) ? b.tipo : (c.tipo || 'colegio');
   run('update colegios set nombre=?, color=?, lema=?, logo=?, whatsapp=?, tipo=? where id=?', limpio(b.nombre, 100) || c.nombre, /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : c.color, limpio(b.lema, 120), logo, limpio(b.whatsapp, 20).replace(/[^\d+]/g, ''), tipo, c.id);
   return { ok: 1 };
+};
+// 🏖️ Modo Vacacional (ciclo de verano): estado y control manual del director
+API['GET /api/vacacional'] = async ({ u }) => {
+  if (!esStaff(u) || !u.colegio_id) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id);
+  const aulas = q("select x.id, x.nombre, x.nivel, x.grado, x.seccion, (select count(*) from alumnos where aula_id=x.id) alumnos, du.nombre docente from aulas x left join usuarios du on du.id=x.docente_id where x.colegio_id=? and x.vacacional=1 order by x.id", u.colegio_id);
+  const mes = +new Date(Date.now() - 5 * 3600e3).toISOString().slice(5, 7);
+  return { activo: vacacionalActivo(col), manual: col.vacacional_manual || '', mes, aulas, instituto: (col.tipo === 'instituto'), puedeControlar: u.rol === 'director' };
+};
+API['POST /api/vacacional'] = async ({ u, b }) => {
+  if (u.rol !== 'director') throw 403; const estado = ['abierto', 'cerrado', 'auto'].includes(b.estado) ? b.estado : null; if (!estado) throw 'Estado no válido';
+  run('update colegios set vacacional_manual=? where id=?', estado === 'auto' ? null : estado, u.colegio_id); audit(u.id, 'vacacional', estado);
+  const col = q1('select * from colegios where id=?', u.colegio_id); return { activo: vacacionalActivo(col), manual: col.vacacional_manual || '' };
 };
 const MAX_SECRE = 5; // secretarias incluidas por colegio/instituto (no ocupan cupo de docentes)
 API['POST /api/docente'] = async ({ u, b }) => { // el director agrega docentes (hasta 14 incluidos; desde el 15, +S/ 10/mes) o secretarias (hasta 5, sin costo extra)
@@ -306,10 +334,10 @@ API['POST /api/docente'] = async ({ u, b }) => { // el director agrega docentes 
 API['POST /api/aula'] = async ({ u, b }) => {
   if (!esStaff(u)) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id); if (!col) throw 'Para crear aulas entra con una cuenta de docente o director'; const m = membresia(col);
   const datos = [limpio(b.nombre, 60), limpio(b.nivel, 20), limpio(b.grado, 20), limpio(b.seccion, 10), b.escala === 'vigesimal' ? 'vigesimal' : 'letras', /^https:\/\/meet\.google\.com\/[a-z0-9-]{6,40}$/i.test(b.meet || '') ? b.meet : null, limpio(b.horario, 200)];
-  if (b.id) { const a = aulaDe(u, b.id); if (!a) throw 403; run('update aulas set nombre=?, nivel=?, grado=?, seccion=?, escala=?, meet=?, horario=? where id=?', ...datos, a.id); if (u.rol === 'director' && b.docente_id !== undefined) { const nd = b.docente_id ? q1("select id from usuarios where id=? and colegio_id=? and rol='docente' and activo=1", +b.docente_id, u.colegio_id)?.id : u.id; if (nd) run('update aulas set docente_id=? where id=?', nd, a.id); } return { id: a.id }; }
+  if (b.id) { const a = aulaDe(u, b.id); if (!a) throw 403; run('update aulas set nombre=?, nivel=?, grado=?, seccion=?, escala=?, meet=?, horario=? where id=?', ...datos, a.id); if (u.rol === 'director' && b.docente_id !== undefined) { const nd = b.docente_id ? q1("select id from usuarios where id=? and colegio_id=? and rol='docente' and activo=1", +b.docente_id, u.colegio_id)?.id : u.id; if (nd) run('update aulas set docente_id=? where id=?', nd, a.id); } if (b.vacacional !== undefined) run('update aulas set vacacional=? where id=?', b.vacacional ? 1 : 0, a.id); return { id: a.id }; }
   const n = q1('select count(*) n from aulas where colegio_id=?', u.colegio_id).n, max = m.prueba ? (u.rol === 'director' ? 10 : PLANES.docente.aulas) : (PLANES[col.plan]?.aulas || 2); if (n >= max) throw `Tu plan permite ${max} aulas. Mejora tu plan para crear más.`;
   const docente = u.rol === 'director' && b.docente_id && q1("select id from usuarios where id=? and colegio_id=? and rol='docente'", +b.docente_id, u.colegio_id) ? +b.docente_id : u.id;
-  const id = run('insert into aulas(colegio_id, docente_id, nombre, nivel, grado, seccion, escala, meet, horario) values(?,?,?,?,?,?,?,?,?)', u.colegio_id, docente, ...datos).lastInsertRowid;
+  const id = run('insert into aulas(colegio_id, docente_id, nombre, nivel, grado, seccion, escala, meet, horario, vacacional) values(?,?,?,?,?,?,?,?,?,?)', u.colegio_id, docente, ...datos, b.vacacional ? 1 : 0).lastInsertRowid;
   // en institutos la «carrera» no tiene cursos base del CNEB: los módulos/cursos los agrega el docente o la secretaria
   const base = (col.tipo === 'instituto') ? [] : ({ inicial: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Psicomotriz'], primaria: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Arte y Cultura', 'Educación Física', 'Educación Religiosa', 'Inglés'], secundaria: ['Comunicación', 'Matemática', 'Ciencias Sociales', 'Ciencia y Tecnología', 'DPCC', 'Inglés', 'Arte y Cultura', 'Educación Física', 'EPT'] }[datos[1]] || ['Comunicación', 'Matemática']);
   const colores = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6', '#6366f1', '#84cc16'];
