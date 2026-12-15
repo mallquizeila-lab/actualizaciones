@@ -1,3 +1,7 @@
+9.137.0 · 🎁 Gratis hasta el 31 de enero de 2026
+- ProfeTok sigue 100% gratis para todos hasta el 31 de enero de 2026 (antes el código decía 2027 por error). Textos del landing y del panel actualizados a esa fecha.
+- (En camino) nuevo modelo de cobro por alumno: Docente S/ 20 hasta 25 alumnos y +S/ 1.50 por alumno adicional; Colegio/Instituto S/ 1.50 por alumno (mínimo S/ 50). El precio se mostrará al registrar alumnos.
+
 9.136.0 · 🗂️ Planificador y 📄 Generador de fichas (Centro, Etapa 1B-A)
 - Planificador de clases: Libretín arma tu sesión de aprendizaje, unidad didáctica o programación anual del CNEB (propósito, competencias, capacidades, desempeños, criterios, evidencias). Elige nivel, grado, área y tema.
 - Generador de fichas: fichas de trabajo por área (lectura, matemática, comunicación, ciencia, historia, inglés, razonamiento, prácticas), grado, dificultad y cantidad de ejercicios, con CLAVE de respuestas al final.
