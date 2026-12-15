@@ -19,8 +19,8 @@
   ];
   const TOOLS = [
     // A — Preparación de clases
-    { id: 'planificador', cat: 'A', ic: '🗂️', nom: 'Planificador de clases', desc: 'Plan anual, unidades y sesiones del CNEB, guardados y listos para imprimir.', estado: 'pronto' },
-    { id: 'fichas', cat: 'A', ic: '📄', nom: 'Fichas y material', desc: 'Libretín crea fichas, sesiones y exámenes listos para imprimir.', estado: 'listo', go: 'hash:#/asistente' },
+    { id: 'planificador', cat: 'A', ic: '🗂️', nom: 'Planificador de clases', desc: 'Plan anual, unidad didáctica o sesión del CNEB; se guarda y se imprime.', estado: 'listo', go: 'tool:planificador' },
+    { id: 'fichas', cat: 'A', ic: '📄', nom: 'Generador de fichas', desc: 'Fichas de trabajo por área, grado, dificultad y cantidad, con clave de respuestas.', estado: 'listo', go: 'tool:fichas' },
     { id: 'presentaciones', cat: 'A', ic: '📊', nom: 'Presentaciones', desc: 'Dale un tema y Libretín arma las diapositivas para proyectar.', estado: 'listo', go: 'tic:presenta' },
     { id: 'mapas', cat: 'A', ic: '🧠', nom: 'Mapas mentales', desc: 'Dibuja esquemas y mapas conceptuales en ProfeCrea.', estado: 'listo', go: 'tic:diseno' },
     { id: 'dinamicas', cat: 'A', ic: '🎲', nom: 'Dinámicas y juegos', desc: 'Rompehielos, debates y actividades grupales con Libretín.', estado: 'listo', go: 'hash:#/asistente' },
@@ -91,6 +91,10 @@
       .ch-chip{cursor:pointer;border:1px solid var(--bd,#e2e8f0);border-radius:999px;padding:6px 12px;background:var(--cs,#fff);font-size:13px;text-decoration:none;color:inherit}
       .ch-chip .ic{margin-right:4px}
       .ch-trab{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bd,#e2e8f0);border-radius:10px;margin-bottom:6px}
+      .ch-doc{margin-top:10px;line-height:1.55}
+      .ch-doc h3,.ch-doc h4,.ch-doc h5{color:#0369a1;margin:14px 0 6px}
+      .ch-doc ul{margin:6px 0 6px 18px} .ch-doc p{margin:6px 0}
+      .ch-tabla{border-collapse:collapse;width:100%;margin:8px 0} .ch-tabla td{border:1px solid var(--bd,#cbd5e1);padding:5px 8px}
     `;
     document.head.appendChild(s);
   }
@@ -104,6 +108,84 @@
     if (g.indexOf('tic:') === 0) { try { sessionStorage.setItem('centro_tool', g.slice(4)); } catch (e) {} location.hash = '#/tic'; return; }
     if (g.indexOf('hash:') === 0) { location.hash = g.slice(5); return; }
     if (g.indexOf('tab:') === 0) { const a = aulaPref(); if (!a) { CTX.toast('Primero crea tu aula 🙂'); location.hash = '#/inicio'; return; } location.hash = '#/aula/' + a.id + '/' + g.slice(4); return; }
+    if (g.indexOf('tool:') === 0) { herrForm(g.slice(5)); return; }
+  }
+
+  // --- Markdown muy simple (seguro): escapa HTML y aplica títulos, negritas, listas y tablas ---
+  function md(src) {
+    const esc = CTX.esc; let t = esc(String(src || ''));
+    const lineas = t.split('\n'); const out = []; let enLista = false, enTabla = false;
+    const cerrar = () => { if (enLista) { out.push('</ul>'); enLista = false; } if (enTabla) { out.push('</table>'); enTabla = false; } };
+    for (let ln of lineas) {
+      let l = ln.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      if (/^\s*#{1,6}\s+/.test(l)) { cerrar(); const n = (l.match(/^\s*#+/)[0].trim().length); out.push(`<h${Math.min(n + 2, 5)}>${l.replace(/^\s*#+\s+/, '')}</h${Math.min(n + 2, 5)}>`); continue; }
+      if (/^\s*\|.*\|\s*$/.test(ln)) { if (/^\s*\|[\s:|-]+\|\s*$/.test(ln)) continue; if (!enTabla) { if (enLista) { out.push('</ul>'); enLista = false; } out.push('<table class="ch-tabla">'); enTabla = true; } const cel = l.trim().replace(/^\||\|$/g, '').split('|').map(c => `<td>${c.trim()}</td>`).join(''); out.push('<tr>' + cel + '</tr>'); continue; }
+      if (/^\s*[-*]\s+/.test(l)) { if (enTabla) { out.push('</table>'); enTabla = false; } if (!enLista) { out.push('<ul>'); enLista = true; } out.push('<li>' + l.replace(/^\s*[-*]\s+/, '') + '</li>'); continue; }
+      cerrar(); if (l.trim() === '') out.push(''); else out.push('<p>' + l + '</p>');
+    }
+    cerrar(); return out.join('\n');
+  }
+
+  const HERR = {
+    planificador: {
+      ic: '🗂️', nom: 'Planificador de clases', api: 'herr/plan', btn: '✨ Armar con Libretín',
+      campos: m => `<label>¿Qué quieres planificar?</label><select name="tipo"><option value="sesion">📝 Sesión de aprendizaje</option><option value="unidad">📚 Unidad didáctica</option><option value="anual">🗓️ Programación anual</option></select>
+        <div class="grid g2"><div><label>Nivel</label><select name="nivel"><option value="">—</option><option>inicial</option><option>primaria</option><option>secundaria</option></select></div><div><label>Grado</label><input name="grado" placeholder="Ej: 3.°"></div></div>
+        <div class="grid g2"><div><label>Área / curso</label><input name="area" placeholder="Ej: Comunicación"></div><div><label>Bimestre / duración</label><input name="bimestre" placeholder="Ej: II bimestre"></div></div>
+        <label>Tema o situación significativa</label><textarea name="tema" rows="3" required placeholder="Ej: El agua, un recurso que debemos cuidar en mi comunidad"></textarea>
+        <label>Consideraciones (opcional)</label><input name="extra" placeholder="Ej: aula multigrado, 45 minutos, con pocos materiales">`
+    },
+    fichas: {
+      ic: '📄', nom: 'Generador de fichas', api: 'herr/ficha', btn: '✨ Crear ficha con Libretín',
+      campos: m => `<div class="grid g2"><div><label>Tipo de ficha</label><select name="tipo"><option value="lectura">📖 Comprensión lectora</option><option value="matematica">➗ Matemática</option><option value="comunicacion">✏️ Comunicación</option><option value="ciencia">🔬 Ciencia y Tecnología</option><option value="historia">🏛️ Personal Social / Historia</option><option value="ingles">💬 Inglés</option><option value="razonamiento">🧩 Razonamiento</option><option value="practica">🛠️ Actividades prácticas</option></select></div><div><label>Grado</label><input name="grado" placeholder="Ej: 4.°"></div></div>
+        <div class="grid g2"><div><label>Dificultad</label><select name="dificultad"><option value="facil">Fácil (refuerzo)</option><option value="media" selected>Intermedia</option><option value="dificil">Desafiante</option></select></div><div><label>N.° de ejercicios</label><input name="cantidad" type="number" min="3" max="20" value="6"></div></div>
+        <label>Tema</label><input name="tema" required placeholder="Ej: fracciones equivalentes">`
+    }
+  };
+
+  function volver() { pintar(); }
+
+  function herrForm(id) {
+    const H = HERR[id]; if (!H) return; const M = CTX._M; if (!M) return;
+    try { CTX.api('centro/abrir', { tool: id }); } catch (e) {}
+    M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${CTX.esc(H.nom)}</h2></div>
+      <div class="card" style="margin-top:12px"><form id="chForm">${H.campos()}<div class="fila" style="margin-top:12px"><button class="btn">${H.btn}</button></div></form></div>
+      <div id="chOut"></div></div>`;
+    M.querySelector('[data-volver]').onclick = volver;
+    M.querySelector('#chForm').onsubmit = async e => {
+      e.preventDefault(); const btn = e.target.querySelector('button'); const datos = {}; new FormData(e.target).forEach((v, k) => datos[k] = v);
+      const txt0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Libretín está trabajando…';
+      try { const r = await CTX.api(H.api, datos); if (r.aviso) { CTX.toast(r.aviso); } if (r.texto) herrResultado(id, datos.tema || H.nom, r.texto); else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
+      catch (er) { CTX.toast('⚠️ ' + er.message); }
+      finally { btn.disabled = false; btn.textContent = txt0; }
+    };
+  }
+
+  // Muestra el resultado (recién generado o un trabajo guardado) con imprimir/copiar/guardar.
+  function herrResultado(tool, titulo, texto, savedId) {
+    const H = HERR[tool] || { ic: '📄', nom: 'Trabajo' }; const M = CTX._M; if (!M) return; const esc = CTX.esc;
+    let out = M.querySelector('#chOut'); if (!out) { M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${esc(H.nom)}</h2></div><div id="chOut"></div></div>`; M.querySelector('[data-volver]').onclick = volver; out = M.querySelector('#chOut'); }
+    out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px">${savedId ? '' : '<button class="btn sm" data-guardar>💾 Guardar</button>'}<button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
+      <div id="chDoc" class="ch-doc">${md(texto)}</div></div>`;
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const g = out.querySelector('[data-guardar]');
+    if (g) g.onclick = async () => { const titulo2 = out.querySelector('#chTit').value || H.nom; try { const r = await CTX.api('centro/trabajo', { tool, titulo: titulo2, datos: texto }); DATA.trabajos = [{ id: r.id, tool, titulo: titulo2, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; g.textContent = '✅ Guardado'; g.disabled = true; CTX.toast('💾 Guardado en «Mis trabajos»'); } catch (er) { CTX.toast('⚠️ ' + er.message); } };
+    out.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(texto); CTX.toast('📋 Copiado'); };
+    out.querySelector('[data-imprimir]').onclick = () => imprimir(out.querySelector('#chTit').value || H.nom, out.querySelector('#chDoc').innerHTML);
+  }
+
+  function imprimir(titulo, html) {
+    const esc = CTX.esc; const w = window.open('', '_blank'); if (!w) { CTX.toast('Permite las ventanas emergentes para imprimir.'); return; }
+    const col = (CTX.YO && CTX.YO.colegio && CTX.YO.colegio.nombre) || 'ProfeTok';
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+      body{font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#1e293b;max-width:720px;margin:24px auto;padding:0 16px;line-height:1.5}
+      h1{font-size:18px;border-bottom:2px solid #0284c7;padding-bottom:6px} h3,h4,h5{color:#0369a1;margin:14px 0 6px}
+      table{border-collapse:collapse;width:100%;margin:8px 0} td{border:1px solid #cbd5e1;padding:5px 8px} ul{margin:6px 0 6px 18px}
+      .pie{margin-top:22px;color:#64748b;font-size:12px;border-top:1px solid #e2e8f0;padding-top:6px}
+      @media print{.noimp{display:none}}</style></head><body>
+      <h1>${esc(titulo)}</h1>${html}<div class="pie">${esc(col)} · hecho con Libretín en ProfeTok</div>
+      <script>setTimeout(function(){window.print()},300)<\/script></body></html>`);
+    w.document.close();
   }
 
   async function favToggle(id, on) {
@@ -149,7 +231,7 @@
       ${seccionesHTML || '<div class="card vacio" style="margin-top:16px">No encontré esa herramienta. Prueba con otra palabra.</div>'}
       <div class="ch-sec"><h3>🗂️ Mis trabajos <small class="muted" style="font-weight:400">(${DATA.trabajos.length})</small></h3>
         ${DATA.trabajos.length
-          ? DATA.trabajos.map(w => { const t = byId(w.tool); return `<div class="ch-trab"><span>${t ? t.ic : '📄'}</span><div style="flex:1;min-width:0"><b>${esc(w.titulo)}</b> <small class="muted">${t ? esc(t.nom) : esc(w.tool)} · ${esc((w.actualizado || w.creado || '').slice(0, 10))}</small></div><button class="btn sec sm" data-borrar="${w.id}" title="Borrar">🗑</button></div>`; }).join('')
+          ? DATA.trabajos.map(w => { const t = byId(w.tool); return `<div class="ch-trab"><span>${t ? t.ic : '📄'}</span><div style="flex:1;min-width:0;cursor:pointer" data-abrirtrab="${w.id}" title="Abrir"><b>${esc(w.titulo)}</b> <small class="muted">${t ? esc(t.nom) : esc(w.tool)} · ${esc((w.actualizado || w.creado || '').slice(0, 10))}</small></div><button class="btn sec sm" data-borrar="${w.id}" title="Borrar">🗑</button></div>`; }).join('')
           : '<div class="card vacio">Aquí se guardarán tus trabajos del Planificador, las fichas y más herramientas de creación (en camino 🔜).</div>'}
       </div>
     </div>`;
@@ -159,6 +241,7 @@
       const ab = e.target.closest('[data-abrir]'); if (ab) return abrir(byId(ab.dataset.abrir));
       const fv = e.target.closest('[data-fav]'); if (fv) return favToggle(fv.dataset.fav, !DATA.favoritos.includes(fv.dataset.fav));
       if (e.target.closest('[data-lib]')) return libretin();
+      const at = e.target.closest('[data-abrirtrab]'); if (at) { try { const w = await CTX.api('centro/trabajo?id=' + at.dataset.abrirtrab); herrResultado(w.tool, w.titulo, w.datos, w.id); } catch (er) { CTX.toast('⚠️ ' + er.message); } return; }
       const bo = e.target.closest('[data-borrar]'); if (bo) { if (!confirm('¿Borrar este trabajo guardado?')) return; try { await CTX.api('centro/trabajo', { borrar: +bo.dataset.borrar }); DATA.trabajos = DATA.trabajos.filter(w => w.id !== +bo.dataset.borrar); pintar(); CTX.toast('Trabajo borrado'); } catch (er) { CTX.toast('⚠️ ' + er.message); } }
     };
   }

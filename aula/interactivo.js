@@ -625,6 +625,8 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
   };
 
   const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar', 'POST /api/tic/ia-probar', 'POST /api/tic/ia-actualizar'];
-  return { API, SINPLAN };
+  // Reutilizable por otros módulos (Centro de Herramientas → Planificador, Fichas): mismo motor IA,
+  // misma clave propia del docente y el mismo tope diario. Así no se duplica la lógica de IA.
+  return { API, SINPLAN, ia, tope, leerClave };
 }
 module.exports = { crear };

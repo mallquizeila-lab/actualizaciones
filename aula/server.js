@@ -521,6 +521,9 @@ for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 // 🧰 Herramientas TIC para docente (Pizarra Mágica, Estudio de Diseño y asistente); gratis (ver interactivo.js)
 const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, getS, setS, E });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
+// 🛠️ Planificador y Generador de fichas (Centro de Herramientas, Etapa 1B): reutilizan el motor IA de interactivo (ver herramientas.js)
+const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, tope: interactivoM.tope, leerClave: interactivoM.leerClave, E });
+for (const [k, f] of Object.entries(herrM.API)) API[k] = f;
 
 // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura (ver recursos_tic.js)
 const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
@@ -554,7 +557,7 @@ for (const [k, f] of Object.entries(cobranzaM.API)) API[k] = f;
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 
 // solo lectura cuando la membresía venció (los datos nunca se borran)
-const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN, ...centroM.SINPLAN]);
+const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN, ...centroM.SINPLAN, ...herrM.SINPLAN]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), ip = ipDe(req), clave = req.method + ' ' + url.pathname;

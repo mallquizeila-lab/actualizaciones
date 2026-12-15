@@ -1,3 +1,9 @@
+9.136.0 · 🗂️ Planificador y 📄 Generador de fichas (Centro, Etapa 1B-A)
+- Planificador de clases: Libretín arma tu sesión de aprendizaje, unidad didáctica o programación anual del CNEB (propósito, competencias, capacidades, desempeños, criterios, evidencias). Elige nivel, grado, área y tema.
+- Generador de fichas: fichas de trabajo por área (lectura, matemática, comunicación, ciencia, historia, inglés, razonamiento, prácticas), grado, dificultad y cantidad de ejercicios, con CLAVE de respuestas al final.
+- Todo se guarda en «🗂️ Mis trabajos», se reabre, se copia y se IMPRIME con el nombre de tu colegio.
+- Usa el mismo motor de Libretín (gratis con la IA de ProfeTok o con tu propia clave). Privacidad: a la IA solo va el tema, nunca datos de alumnos. La secretaria no crea contenido pedagógico.
+
 9.135.0 · 🧭 Centro de Herramientas Educativas (Etapa 1A)
 - Nuevo menú «🧭 Centro de Herramientas» (docente y director): todas las herramientas de ProfeTok ordenadas en 6 categorías (Preparación, Evaluación, Laboratorios, Aprendizaje, Diseño y Organización del aula).
 - Buscador, ⭐ favoritos, 🕘 recientes y «🗂️ Mis trabajos» (cada docente tiene lo suyo; nada se comparte entre usuarios ni colegios).
