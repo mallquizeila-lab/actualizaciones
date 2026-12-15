@@ -1,3 +1,13 @@
+9.138.0 · 💰 Cobro por alumno (Docente, Colegio e Instituto)
+- Nuevo modelo de precios, al estilo de las plataformas por alumno:
+  • Docente: S/ 20 al mes (incluye 25 alumnos) + S/ 1.50 por cada alumno adicional.
+  • Colegio: S/ 1.50 por alumno al mes · Instituto: S/ 1.60 por alumno al mes. Ambos con un mínimo de S/ 50 al mes.
+- El precio se ve al registrar alumnos: en la pestaña «Alumnos» y en la pantalla de Plan aparece «Tu cuenta hoy: N alumnos → S/ X al mes».
+- Página de Plan rediseñada con 3 tarjetas (Gratis · Docente · Colegio/Instituto) y desglose en vivo según la cantidad de alumnos.
+- Los docentes de un colegio/instituto ya NO tienen costo extra (antes era +S/ 10 por docente): ahora el plan se cobra solo por alumnos. El director puede agregar todos los docentes que necesite.
+- El dueño edita estos precios en el Panel → 💲 Precios (base Docente, alumnos incluidos, S/ por alumno de Docente/Colegio/Instituto y mínimo).
+- Sigue TODO gratis hasta el 31 de enero de 2026; estos precios aplican recién después.
+
 9.137.0 · 🎁 Gratis hasta el 31 de enero de 2026
 - ProfeTok sigue 100% gratis para todos hasta el 31 de enero de 2026 (antes el código decía 2027 por error). Textos del landing y del panel actualizados a esa fecha.
 - (En camino) nuevo modelo de cobro por alumno: Docente S/ 20 hasta 25 alumnos y +S/ 1.50 por alumno adicional; Colegio/Instituto S/ 1.50 por alumno (mínimo S/ 50). El precio se mostrará al registrar alumnos.

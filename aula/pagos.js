@@ -24,15 +24,27 @@ function crear({ db, q, q1, run, getS, setS, limpio, PLANES, activarPago, base }
     if (c.vence && new Date(c.vence) < new Date()) return null; if (c.usos_max && c.usos >= c.usos_max) return null; if (c.plan && plan && c.plan !== plan) return null;
     return c;
   }
-  // 👩‍🏫 plan Colegio: incluye hasta 14 docentes; desde el 15 cada uno suma S/ 10 al mes
-  const extrasDe = cid => cid ? Math.max(0, q1("select count(*) n from usuarios where colegio_id=? and rol='docente' and activo=1", cid).n - (PLANES.colegio.docentes || 14)) : 0;
+  // 💰 Cobro por alumno — Docente: S/ 20 incluye 25 alumnos (+S/ 1.50 c/u extra). Colegio: S/ 1.50 por alumno/mes. Instituto: S/ 1.60 por alumno/mes. Ambos con un mínimo mensual (S/ 50).
+  const nAlum = cid => cid ? (q1('select count(*) n from alumnos where colegio_id=?', cid)?.n || 0) : 0;
+  const tipoCol = cid => cid ? (q1('select tipo from colegios where id=?', cid)?.tipo || 'colegio') : 'colegio';
+  const r2 = n => Math.round(n * 100) / 100;
+  const extrasDe = cid => Math.max(0, nAlum(cid) - (+PLANES.docente.incluidos || 25)); // alumnos por encima de los incluidos en el plan Docente
   function precio(plan, meses, codigo, cid) {
     const P = PLANES[plan]; if (!P) throw 'Plan no válido'; meses = DESC_MESES[meses] !== undefined ? +meses : 1;
-    const extras = plan === 'colegio' ? extrasDe(cid) : 0, extraMes = extras * (PLANES.colegio.extra || 10), mensual = P.precio + extraMes;
-    const bruto = mensual * meses, dm = DESC_MESES[meses], cu = codigo ? cupon(codigo, plan) : null;
+    const alumnos = nAlum(cid);
+    let base, incluidos, porAlumno, extras, extraMes, minimo, mensual, tipo;
+    if (plan === 'docente') {
+      base = +P.precio || 20; incluidos = +P.incluidos || 25; porAlumno = +P.porAlumno || 1.5; minimo = base; tipo = 'docente';
+      extras = Math.max(0, alumnos - incluidos); extraMes = r2(extras * porAlumno); mensual = r2(base + extraMes);
+    } else { // Colegio / Instituto: por alumno, con mínimo mensual
+      tipo = tipoCol(cid); incluidos = 0; extras = alumnos; minimo = +P.min || 50;
+      porAlumno = tipo === 'instituto' ? (+P.porAlumnoInst || 1.6) : (+P.porAlumno || 1.5);
+      extraMes = r2(alumnos * porAlumno); mensual = r2(Math.max(minimo, extraMes)); base = minimo;
+    }
+    const bruto = r2(mensual * meses), dm = DESC_MESES[meses], cu = codigo ? cupon(codigo, plan) : null;
     if (codigo && !cu) throw 'Ese cupón no existe, ya venció o ya se usó';
     const total = Math.max(1, Math.round(bruto * (1 - dm) * (1 - (cu ? cu.pct : 0) / 100) * 100) / 100);
-    return { plan, meses, base: P.precio, extras, extraMes, mensual, incluidos: plan === 'colegio' ? (PLANES.colegio.docentes || 14) : 0, bruto, descMeses: Math.round(dm * 100), cupon: cu ? { codigo: cu.codigo, pct: cu.pct } : null, total };
+    return { plan, tipo, meses, alumnos, base, incluidos, porAlumno, extras, extraMes, minimo, mensual, bruto, descMeses: Math.round(dm * 100), cupon: cu ? { codigo: cu.codigo, pct: cu.pct } : null, total };
   }
   const nuevoCupon = ({ pct, horas, plan, usos = 1, contactoId, nota, prefijo = 'PROFE' }) => {
     const codigo = prefijo + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
