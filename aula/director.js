@@ -12,7 +12,7 @@ function crear({ q, q1, run, hoy, riesgo, letraDe, pushUsuario, audit }) {
 
   function equipo(cid) {
     const h = hoy(), hace30 = new Date(fecha(h).getTime() - 30 * DIA).toISOString().slice(0, 10);
-    const docentes = q("select u.id, u.nombre, u.email, u.rol, u.ultimo from usuarios u where u.colegio_id=? and u.rol in ('docente','director') and u.activo=1 and (u.rol='docente' or exists (select 1 from aulas where docente_id=u.id)) order by u.rol desc, u.nombre", cid);
+    const docentes = q("select u.id, u.nombre, u.email, u.rol, u.carrera, u.ultimo from usuarios u where u.colegio_id=? and u.rol in ('docente','director') and u.activo=1 and (u.rol='docente' or exists (select 1 from aulas where docente_id=u.id)) order by u.rol desc, u.nombre", cid);
     const aulas = q("select x.id, x.nombre, x.nivel, x.grado, x.seccion, x.escala, x.docente_id, (select count(*) from alumnos where aula_id=x.id) alumnos from aulas x where x.colegio_id=? order by x.nivel, x.grado, x.seccion", cid).map(a => {
       const as = q1("select count(*) n, sum(estado<>'F') pres from asistencia where aula_id=? and fecha>=?", a.id, hace30);
       const fam = q1("select count(distinct al.id) n from alumnos al join familia f on f.alumno_id=al.id join usuarios u on u.id=f.padre_id and u.rol='padre' where al.aula_id=?", a.id).n;

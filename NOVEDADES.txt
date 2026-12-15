@@ -1,3 +1,12 @@
+9.131.0 · 💰 Semáforo de pagos + carrera del docente + crear secretaria más a la mano
+- NUEVO «💰 Pagos» (director y secretaria): cada alumno tiene un semáforo de su mensualidad: 🟢 al día, 🟡 por vencer (faltan pocos días), 🔴 vencido o sin pagar, ⚫ ya no vendrá / de viaje. Con filtro por aula, buscador y un resumen de cuánto hay por cobrar.
+  · «⚙️ Monto» fija la mensualidad (S/) y el día de vencimiento de cada alumno.
+  · «✅ Registrar pago» adelanta uno o varios meses y el color se actualiza solo; queda historial con método y nota.
+  · «⚫ Ya no viene» es manual (retirado / de viaje / congelado) y se reactiva en un toque.
+  · El propio alumno y su familia ven su estado de mensualidad en su panel (ficha del alumno). Sirve igual para el ciclo vacacional.
+- Al agregar un docente, en los institutos el director ahora indica DE QUÉ CARRERA es (p. ej. Cosmetología); se muestra junto a su nombre.
+- El botón «🧑‍💼 Agregar secretaria» ahora también aparece en la pantalla de Inicio del director (antes solo estaba en «📋 Mi equipo»), con la lista de secretarias.
+
 9.130.0 · 👨‍👩‍👧 La secretaria ya atiende a las familias del instituto
 - La secretaria tiene una nueva pestaña «👨‍👩‍👧 Familias» en su menú.
 - Desde ahí avisa a las familias: a TODO el instituto/colegio de una vez, o a un aula puntual (título + mensaje).

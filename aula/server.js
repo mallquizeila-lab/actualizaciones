@@ -43,6 +43,14 @@ create index if not exists al_aula on alumnos(aula_id); create index if not exis
 `);
 // 🏫/🎓 un colegio puede ser instituto (carreras técnicas): cambia solo las etiquetas y permite el rol secretaria
 try { db.exec("alter table colegios add column tipo text default 'colegio'"); } catch (e) {}
+try { db.exec("alter table usuarios add column carrera text"); } catch (e) {} // 🎓 en institutos: la carrera que enseña el docente
+// 💰 cobranza: mensualidad por alumno (semáforo 🟢🟡🔴⚫)
+try { db.exec("alter table alumnos add column pago_monto real default 0"); } catch (e) {}
+try { db.exec("alter table alumnos add column pago_dia integer default 5"); } catch (e) {}
+try { db.exec("alter table alumnos add column pago_vence text"); } catch (e) {}
+try { db.exec("alter table alumnos add column pago_baja text"); } catch (e) {}
+try { db.exec("alter table alumnos add column pago_color text"); } catch (e) {}
+try { db.exec("create table if not exists mensualidades (id integer primary key, alumno_id integer, colegio_id integer, periodo text, monto real, metodo text, nota text, registrado_por integer, creado text default (datetime('now')))"); } catch (e) {}
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
 const setS = (k, v) => run('insert into ajustes(k,v) values(?,?) on conflict(k) do update set v=excluded.v', k, JSON.stringify(v));
 const audit = (uid, accion, detalle = '') => { try { run('insert into auditoria(usuario_id, accion, detalle) values(?,?,?)', uid, accion, String(detalle).slice(0, 300)); } catch (e) {} };
@@ -267,7 +275,7 @@ API['GET /api/yo'] = async ({ u }) => {
   if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
   if (u.rol === 'padre' || u.rol === 'alumno') r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id);
   if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, u.nombre docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.docente_id=?' : (u.rol === 'director' || u.rol === 'secretaria') ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, u.rol === 'docente' ? u.id : u.colegio_id || 0);
-  if (u.rol === 'director') { r.docentes = q("select id, nombre, email from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
+  if (u.rol === 'director') { r.docentes = q("select id, nombre, email, carrera from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.cupo = { incluidos: PLANES.colegio.docentes, extra: PLANES.colegio.extra, usados: r.docentes.length }; r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
   return r;
 };
 
@@ -290,8 +298,8 @@ API['POST /api/docente'] = async ({ u, b }) => { // el director agrega docentes 
   else { const n = q1("select count(*) n from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id).n, inc = PLANES.colegio.docentes, extra = PLANES.colegio.extra;
     if (n >= inc && m.prueba) throw `En la prueba gratis puedes tener hasta ${inc} docentes. Activa el plan Colegio para sumar más (S/ ${extra} al mes por cada docente adicional).`;
     if (n >= inc && !b.confirmo) return { confirmar: true, docentes: n, incluidos: inc, extra, nuevoMensual: PLANES.colegio.precio + (n + 1 - inc) * extra }; }
-  const email = String(b.email || '').toLowerCase().trim(); if (!emailOk(email)) throw 'Correo no válido'; const ya = q1('select * from usuarios where email=?', email); if (ya) { if (ya.colegio_id === u.colegio_id && ya.rol === ROL && !ya.activo) { run('update usuarios set activo=1 where id=?', ya.id); const c2 = crypto.randomBytes(5).toString('base64url'); run('update usuarios set hash=? where id=?', hashPass(c2), ya.id); return { clave: c2, volvio: true, cargo: CARGO }; } throw 'Ese correo ya tiene cuenta'; }
-  const clave = crypto.randomBytes(5).toString('base64url'); run('insert into usuarios(email, nombre, hash, rol, colegio_id) values(?,?,?,?,?)', email, limpio(b.nombre, 80), hashPass(clave), ROL, u.colegio_id); return { clave, cargo: CARGO };
+  const email = String(b.email || '').toLowerCase().trim(); if (!emailOk(email)) throw 'Correo no válido'; const ya = q1('select * from usuarios where email=?', email); if (ya) { if (ya.colegio_id === u.colegio_id && ya.rol === ROL && !ya.activo) { run('update usuarios set activo=1 where id=?', ya.id); const c2 = crypto.randomBytes(5).toString('base64url'); run('update usuarios set hash=? where id=?', hashPass(c2), ya.id); if (!esSec && b.carrera !== undefined) run('update usuarios set carrera=? where id=?', limpio(b.carrera, 40), ya.id); return { clave: c2, volvio: true, cargo: CARGO }; } throw 'Ese correo ya tiene cuenta'; }
+  const clave = crypto.randomBytes(5).toString('base64url'); run('insert into usuarios(email, nombre, hash, rol, colegio_id, carrera) values(?,?,?,?,?,?)', email, limpio(b.nombre, 80), hashPass(clave), ROL, u.colegio_id, esSec ? null : limpio(b.carrera, 40)); return { clave, cargo: CARGO };
 };
 
 // --- aulas y cursos ---
@@ -507,6 +515,10 @@ for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
 // 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
 const recadosM = require('./recados').crear({ db, q, q1, run, limpio, esStaff, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 for (const [k, f] of Object.entries(recadosM.API)) API[k] = f;
+
+// 💰 Cobranza: semáforo de mensualidades por alumno (ver cobranza.js)
+const cobranzaM = require('./cobranza').crear({ q, q1, run, hoy, limpio, esStaff, aulaDe, veAlumno, alumnosVisibles, audit });
+for (const [k, f] of Object.entries(cobranzaM.API)) API[k] = f;
 
 // 📊 Reportes oficiales: export de notas con estructura MINEDU para SIAGIE (ver reportes.js)
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
