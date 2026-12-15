@@ -21,6 +21,7 @@
     // A — Preparación de clases
     { id: 'planificador', cat: 'A', ic: '🗂️', nom: 'Planificador de clases', desc: 'Plan anual, unidad didáctica o sesión del CNEB; se guarda y se imprime.', estado: 'listo', go: 'tool:planificador' },
     { id: 'fichas', cat: 'A', ic: '📄', nom: 'Generador de fichas', desc: 'Fichas de trabajo por área, grado, dificultad y cantidad, con clave de respuestas.', estado: 'listo', go: 'tool:fichas' },
+    { id: 'sesion', cat: 'A', ic: '📸', nom: 'Sesión desde el libro', desc: 'Toma fotos de las páginas del libro del MINEDU y Libretín arma la sesión completa con tu estilo de enseñanza.', estado: 'listo', go: 'tool:sesion' },
     { id: 'presentaciones', cat: 'A', ic: '📊', nom: 'Presentaciones', desc: 'Dale un tema y Libretín arma las diapositivas para proyectar.', estado: 'listo', go: 'tic:presenta' },
     { id: 'mapas', cat: 'A', ic: '🧠', nom: 'Mapas mentales', desc: 'Dibuja esquemas y mapas conceptuales en ProfeCrea.', estado: 'listo', go: 'tic:diseno' },
     { id: 'dinamicas', cat: 'A', ic: '🎲', nom: 'Dinámicas y juegos', desc: 'Rompehielos, debates y actividades grupales con Libretín.', estado: 'listo', go: 'hash:#/asistente' },
@@ -68,6 +69,26 @@
   ];
   const byId = id => TOOLS.find(t => t.id === id);
 
+  // Datos para la herramienta «Sesión desde el libro» (deben coincidir con herramientas.js del servidor)
+  const SE_AREAS = [['mat', 'Matemática'], ['com', 'Comunicación'], ['cyt', 'Ciencia y Tecnología'], ['ps', 'Personal Social'], ['art', 'Arte y Cultura'], ['ef', 'Educación Física'], ['rel', 'Educación Religiosa']];
+  const SE_GRADOS = ['1.er grado', '2.° grado', '3.er grado', '4.° grado', '5.° grado', '6.° grado'];
+  const SE_ESTILOS = [
+    { id: 'ludico', g: 'clasico', n: 'Lúdico', l: 'Aprende jugando' },
+    { id: 'directo', g: 'clasico', n: 'Paso a paso', l: 'Simple y directo' },
+    { id: 'visual', g: 'clasico', n: 'Ilustrativo', l: 'Ver para entender' },
+    { id: 'narrativo', g: 'clasico', n: 'Narrativo', l: 'Un cuento lo explica' },
+    { id: 'poetico', g: 'clasico', n: 'Poético', l: 'Rima y ritmo' },
+    { id: 'indagacion', g: 'clasico', n: 'Indagación', l: 'Pregunta y descubre' },
+    { id: 'vivencial', g: 'clasico', n: 'Vivencial', l: 'Con las manos y el entorno' },
+    { id: 'dialogico', g: 'clasico', n: 'Dialógico', l: 'Preguntas que guían' },
+    { id: 'singapur', g: 'moderno', n: 'Método Singapur', l: 'Concreto → pictórico → abstracto' },
+    { id: 'invertida', g: 'moderno', n: 'Aula invertida', l: 'Lo ven en casa, lo trabajan en clase' },
+    { id: 'gamificacion', g: 'moderno', n: 'Gamificación', l: 'Misiones, puntos y niveles' },
+    { id: 'abp', g: 'moderno', n: 'Por proyectos', l: 'Un producto real para la comunidad' },
+    { id: 'rutinas', g: 'moderno', n: 'Rutinas de pensamiento', l: 'Veo, pienso, me pregunto' },
+    { id: 'cooperativo', g: 'moderno', n: 'Cooperativo', l: 'Roles y metas compartidas' }
+  ];
+
   function estilos() {
     if (document.getElementById('centro-css')) return;
     const s = document.createElement('style'); s.id = 'centro-css';
@@ -95,6 +116,17 @@
       .ch-doc h3,.ch-doc h4,.ch-doc h5{color:#0369a1;margin:14px 0 6px}
       .ch-doc ul{margin:6px 0 6px 18px} .ch-doc p{margin:6px 0}
       .ch-tabla{border-collapse:collapse;width:100%;margin:8px 0} .ch-tabla td{border:1px solid var(--bd,#cbd5e1);padding:5px 8px}
+      .se-drop{border:2px dashed var(--bd,#cbd5e1);border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:var(--cs,#fff);margin-top:4px}
+      .se-drop:hover{border-color:#0284c7;background:rgba(2,132,199,.05)}
+      .se-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+      .se-foto{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:#f1f5f9;border:1px solid var(--bd,#e2e8f0)}
+      .se-foto img{width:100%;height:100%;object-fit:cover;display:block}
+      .se-foto button{position:absolute;top:3px;right:3px;border:none;background:rgba(15,23,42,.65);color:#fff;border-radius:999px;width:22px;height:22px;cursor:pointer;line-height:1;font-size:12px}
+      .se-grp{font-size:12px;font-weight:700;color:#0369a1;margin:10px 0 2px}
+      .se-estilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+      .se-est{border:1px solid var(--bd,#e2e8f0);border-radius:12px;padding:8px 10px;cursor:pointer;background:var(--cs,#fff)}
+      .se-est.on{border-color:#0284c7;box-shadow:0 0 0 2px rgba(2,132,199,.25)}
+      .se-est b{display:block;font-size:13px} .se-est small{color:var(--mut,#64748b);font-size:11px}
     `;
     document.head.appendChild(s);
   }
@@ -108,7 +140,7 @@
     if (g.indexOf('tic:') === 0) { try { sessionStorage.setItem('centro_tool', g.slice(4)); } catch (e) {} location.hash = '#/tic'; return; }
     if (g.indexOf('hash:') === 0) { location.hash = g.slice(5); return; }
     if (g.indexOf('tab:') === 0) { const a = aulaPref(); if (!a) { CTX.toast('Primero crea tu aula 🙂'); location.hash = '#/inicio'; return; } location.hash = '#/aula/' + a.id + '/' + g.slice(4); return; }
-    if (g.indexOf('tool:') === 0) { herrForm(g.slice(5)); return; }
+    if (g.indexOf('tool:') === 0) { const id = g.slice(5); if (id === 'sesion') { sesionForm(); } else { herrForm(id); } return; }
   }
 
   // --- Markdown muy simple (seguro): escapa HTML y aplica títulos, negritas, listas y tablas ---
@@ -140,8 +172,124 @@
       campos: m => `<div class="grid g2"><div><label>Tipo de ficha</label><select name="tipo"><option value="lectura">📖 Comprensión lectora</option><option value="matematica">➗ Matemática</option><option value="comunicacion">✏️ Comunicación</option><option value="ciencia">🔬 Ciencia y Tecnología</option><option value="historia">🏛️ Personal Social / Historia</option><option value="ingles">💬 Inglés</option><option value="razonamiento">🧩 Razonamiento</option><option value="practica">🛠️ Actividades prácticas</option></select></div><div><label>Grado</label><input name="grado" placeholder="Ej: 4.°"></div></div>
         <div class="grid g2"><div><label>Dificultad</label><select name="dificultad"><option value="facil">Fácil (refuerzo)</option><option value="media" selected>Intermedia</option><option value="dificil">Desafiante</option></select></div><div><label>N.° de ejercicios</label><input name="cantidad" type="number" min="3" max="20" value="6"></div></div>
         <label>Tema</label><input name="tema" required placeholder="Ej: fracciones equivalentes">`
-    }
+    },
+    sesion: { ic: '📸', nom: 'Sesión desde el libro' }
   };
+
+  // Achica una imagen (desde un File) a JPEG data-URL: baja peso para enviarla a la IA sin saturar.
+  function achicar(file, max) {
+    max = max || 1200;
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onerror = () => reject(new Error('No se pudo leer la foto.'));
+      fr.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Esa foto no se pudo abrir.'));
+        img.onload = () => {
+          let { width: w, height: h } = img;
+          if (w > max || h > max) { const r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          try { resolve(cv.toDataURL('image/jpeg', 0.68)); } catch (e) { reject(new Error('No se pudo procesar la foto.')); }
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  // Herramienta «Sesión desde el libro»: sube fotos de las páginas del MINEDU + estilo → sesión completa.
+  function sesionForm() {
+    const M = CTX._M; if (!M) return; const esc = CTX.esc;
+    try { CTX.api('centro/abrir', { tool: 'sesion' }); } catch (e) {}
+    const fotos = []; let estilo = 'ludico';
+    const grupos = [['clasico', '📘 Métodos de siempre'], ['moderno', '🚀 Métodos actuales']];
+    const estilosHTML = grupos.map(([g, tit]) => `<div class="se-grp">${tit}</div><div class="se-estilos">${SE_ESTILOS.filter(e => e.g === g).map(e => `<div class="se-est${e.id === estilo ? ' on' : ''}" data-est="${e.id}"><b>${esc(e.n)}</b><small>${esc(e.l)}</small></div>`).join('')}</div>`).join('');
+    M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">📸 Sesión desde el libro</h2></div>
+      <div class="card" style="margin-top:12px"><p class="muted" style="margin:0 0 10px">Fotografía las páginas del libro o cuaderno de trabajo del MINEDU y Libretín arma la sesión de aprendizaje con tu estilo. <b>Solo se usan las fotos del libro</b> — nunca datos ni fotos de los alumnos — y no se guardan.</p>
+      <form id="seForm">
+        <label>Fotos de las páginas <small class="muted">(hasta 8, en orden)</small></label>
+        <div class="se-drop" id="seDrop">📷 <b>Toca para tomar o elegir fotos</b><div class="muted" style="font-size:12px">Páginas nítidas y bien iluminadas salen mejor.</div></div>
+        <input type="file" id="seFile" accept="image/*" capture="environment" multiple hidden>
+        <div class="se-fotos" id="seGrid"></div>
+        <div class="grid g2" style="margin-top:10px"><div><label>Grado</label><select name="grado">${SE_GRADOS.map((g, i) => `<option${i === 2 ? ' selected' : ''}>${g}</option>`).join('')}</select></div>
+          <div><label>Área</label><select name="area">${SE_AREAS.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select></div></div>
+        <div class="grid g2"><div><label>Duración (minutos)</label><select name="duracion"><option>45</option><option>60</option><option selected>90</option><option>120</option></select></div>
+          <div><label>Contexto del aula <small class="muted">(opcional)</small></label><input name="contexto" placeholder="Ej: aula multigrado, pocos materiales"></div></div>
+        <label style="margin-top:4px">Estilo de enseñanza</label>${estilosHTML}
+        <div class="fila" style="margin-top:12px"><button class="btn" type="submit">✨ Armar sesión con Libretín</button></div>
+      </form></div><div id="chOut"></div></div>`;
+    M.querySelector('[data-volver]').onclick = volver;
+    const grid = M.querySelector('#seGrid'), file = M.querySelector('#seFile'), drop = M.querySelector('#seDrop');
+    const pinta = () => {
+      grid.innerHTML = fotos.map((f, i) => `<div class="se-foto"><img src="${f}"><button type="button" data-quita="${i}" title="Quitar">✕</button></div>`).join('');
+      grid.querySelectorAll('[data-quita]').forEach(b => b.onclick = () => { fotos.splice(+b.dataset.quita, 1); pinta(); });
+    };
+    drop.onclick = () => file.click();
+    file.onchange = async () => {
+      const sel = Array.from(file.files || []); file.value = '';
+      for (const f of sel) { if (fotos.length >= 8) { CTX.toast('Máximo 8 fotos.'); break; } try { fotos.push(await achicar(f)); } catch (e) { CTX.toast('⚠️ ' + e.message); } }
+      pinta();
+    };
+    M.querySelectorAll('[data-est]').forEach(el => el.onclick = () => { estilo = el.dataset.est; M.querySelectorAll('[data-est]').forEach(x => x.classList.toggle('on', x.dataset.est === estilo)); });
+    M.querySelector('#seForm').onsubmit = async e => {
+      e.preventDefault();
+      if (!fotos.length) { CTX.toast('Agrega al menos una foto del libro 🙂'); return; }
+      if (fotos.reduce((n, f) => n + f.length, 0) > 3600000) { CTX.toast('Las fotos pesan demasiado juntas. Quita una o usa menos páginas 🙂'); return; }
+      const fd = new FormData(e.target), datos = { fotos, estilo }; fd.forEach((v, k) => datos[k] = v);
+      const btn = e.target.querySelector('button[type=submit]'); const t0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Leyendo el libro y armando la sesión…';
+      try {
+        const r = await CTX.api('herr/sesion', datos);
+        if (r.aviso) { CTX.toast(r.aviso); return; }
+        if (!r.sesion) { CTX.toast('No se pudo generar. Intenta con fotos más nítidas.'); return; }
+        herrResultado('sesion', r.sesion.titulo || 'Sesión de aprendizaje', sesionMarkdown(r.sesion));
+      } catch (er) { CTX.toast('⚠️ ' + er.message); }
+      finally { btn.disabled = false; btn.textContent = t0; }
+    };
+  }
+
+  // Convierte la sesión (JSON) en un documento Markdown para ver, guardar, imprimir y copiar.
+  function sesionMarkdown(s) {
+    s = s || {}; const L = s.libro || {}, g = s.guia || {}, v = s.visual || {}, o = v.organizador || {};
+    const li = a => (Array.isArray(a) ? a : []).filter(x => x && String(x).trim()).map(x => '- ' + x).join('\n');
+    const out = [];
+    out.push('# ' + (s.titulo || 'Sesión de aprendizaje'));
+    out.push(`**Área:** ${s.area || '—'} · **Grado:** ${s.grado || '—'} · **Duración:** ${s.duracion || '—'} min`);
+    if (s.tema) out.push(s.tema);
+    out.push('## 📘 Del libro del MINEDU');
+    if (L.resumen) out.push(L.resumen);
+    if (L.paginas && L.paginas.length) out.push(li(L.paginas));
+    if (L.advertencias) out.push('**Nota:** ' + L.advertencias);
+    out.push('## 🎯 Propósito y evaluación');
+    if (s.proposito) out.push('**Propósito de aprendizaje:** ' + s.proposito);
+    if (s.competencia) out.push('**Competencia:** ' + s.competencia);
+    if (s.capacidades && s.capacidades.length) out.push('**Capacidades:**\n' + li(s.capacidades));
+    if (s.desempeno) out.push('**Desempeño:** ' + s.desempeno);
+    if (s.criterios && s.criterios.length) out.push('**Criterios de evaluación:**\n' + li(s.criterios));
+    if (s.evidencia) out.push('**Evidencia:** ' + s.evidencia);
+    if (s.instrumento) out.push('**Instrumento:** ' + s.instrumento);
+    if ((s.antes && s.antes.length) || (s.materiales && s.materiales.length)) {
+      out.push('## 🧰 Antes de la sesión');
+      if (s.antes && s.antes.length) out.push(li(s.antes));
+      if (s.materiales && s.materiales.length) out.push('**Materiales:** ' + s.materiales.join(', '));
+    }
+    out.push('## ⏱️ Momentos de la sesión');
+    (s.momentos || []).forEach(m => { out.push(`### ${m.fase || 'Momento'} (${m.minutos || 0} min)`); if (m.actividades && m.actividades.length) out.push(li(m.actividades)); });
+    out.push('## 👩‍🏫 Guía del docente');
+    if (g.idea_clave) out.push('**Idea clave:** ' + g.idea_clave);
+    if (g.explicacion) out.push(g.explicacion);
+    if (g.preguntas && g.preguntas.length) out.push('**Preguntas para la clase:**\n' + li(g.preguntas));
+    if (g.errores && g.errores.length) out.push('**Errores frecuentes y cómo corregirlos:**\n' + g.errores.map(x => `- **${x.error}** → ${x.correccion}`).join('\n'));
+    if (g.adaptaciones && g.adaptaciones.length) out.push('**Adaptaciones (distintos ritmos y NEE):**\n' + li(g.adaptaciones));
+    if (g.consejo_estilo) out.push('**Consejo para este estilo:** ' + g.consejo_estilo);
+    out.push('## 🖼️ Apoyo visual');
+    if (v.pizarra && v.pizarra.length) out.push('**En la pizarra:**\n' + li(v.pizarra));
+    if (o.centro || (o.ramas && o.ramas.length)) { out.push('**Organizador visual' + (o.centro ? ' — ' + o.centro : '') + ':**'); if (o.ramas && o.ramas.length) out.push(o.ramas.map(r => `- **${r.titulo}:** ${r.detalle}`).join('\n')); }
+    if (v.imagenes && v.imagenes.length) out.push('**Imágenes para mostrar o dibujar:**\n' + li(v.imagenes));
+    if (v.recurso) out.push('**Recurso sugerido:** ' + v.recurso);
+    if (s.fuentes && s.fuentes.length) { out.push('## 📚 Fuentes (MINEDU)'); out.push(s.fuentes.map(f => `- **${f.titulo}**${f.detalle ? ' — ' + f.detalle : ''}`).join('\n')); }
+    return out.join('\n\n');
+  }
 
   function volver() { pintar(); }
 

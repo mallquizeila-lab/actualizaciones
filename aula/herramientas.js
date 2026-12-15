@@ -48,7 +48,97 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     return generar(u, sistema, pedido, 3000);
   };
 
-  const SINPLAN = ['POST /api/herr/plan', 'POST /api/herr/ficha'];
+  // 📸 Sesión Lista: lee FOTOS de las páginas del libro del MINEDU y arma la sesión de aprendizaje
+  // con el estilo de enseñanza elegido. Privacidad (Ley 29733): a la IA solo van las fotos del LIBRO
+  // (nunca datos ni fotos de alumnos) y no se guardan en el servidor.
+  const str = v => v == null ? '' : String(v);
+  const arrL = v => Array.isArray(v) ? v.filter(x => x != null && String(x).trim() !== '') : (v ? [v] : []);
+  const reparto = total => { const ini = Math.round(total * 0.17 / 5) * 5 || 5, cie = Math.round(total * 0.15 / 5) * 5 || 5; return [ini, total - ini - cie, cie]; };
+  const ESTILOS = [
+    { id: 'ludico', grupo: 'clasico', nombre: 'Lúdico', lema: 'Aprende jugando' },
+    { id: 'directo', grupo: 'clasico', nombre: 'Paso a paso', lema: 'Simple y directo' },
+    { id: 'visual', grupo: 'clasico', nombre: 'Ilustrativo', lema: 'Ver para entender' },
+    { id: 'narrativo', grupo: 'clasico', nombre: 'Narrativo', lema: 'Un cuento lo explica' },
+    { id: 'poetico', grupo: 'clasico', nombre: 'Poético', lema: 'Rima y ritmo' },
+    { id: 'indagacion', grupo: 'clasico', nombre: 'Indagación', lema: 'Pregunta y descubre' },
+    { id: 'vivencial', grupo: 'clasico', nombre: 'Vivencial', lema: 'Con las manos y el entorno' },
+    { id: 'dialogico', grupo: 'clasico', nombre: 'Dialógico', lema: 'Preguntas que guían' },
+    { id: 'singapur', grupo: 'moderno', nombre: 'Método Singapur', lema: 'Concreto → pictórico → abstracto' },
+    { id: 'invertida', grupo: 'moderno', nombre: 'Aula invertida', lema: 'Lo ven en casa, lo trabajan en clase' },
+    { id: 'gamificacion', grupo: 'moderno', nombre: 'Gamificación', lema: 'Misiones, puntos y niveles' },
+    { id: 'abp', grupo: 'moderno', nombre: 'Basado en proyectos', lema: 'Un producto real para la comunidad' },
+    { id: 'rutinas', grupo: 'moderno', nombre: 'Rutinas de pensamiento', lema: 'Veo, pienso, me pregunto' },
+    { id: 'cooperativo', grupo: 'moderno', nombre: 'Cooperativo', lema: 'Roles y metas compartidas' }
+  ];
+  const AREA_NOMBRE = { mat: 'Matemática', cyt: 'Ciencia y Tecnología', ps: 'Personal Social', com: 'Comunicación', art: 'Arte y Cultura', ef: 'Educación Física', rel: 'Educación Religiosa' };
+  const COMPETENCIAS = {
+    mat: ['Resuelve problemas de cantidad', 'Resuelve problemas de regularidad, equivalencia y cambio', 'Resuelve problemas de forma, movimiento y localización', 'Resuelve problemas de gestión de datos e incertidumbre'],
+    cyt: ['Indaga mediante métodos científicos para construir sus conocimientos', 'Explica el mundo natural y artificial en base a conocimientos sobre seres vivos; materia y energía; biodiversidad, Tierra y universo', 'Diseña y construye soluciones tecnológicas para resolver problemas de su entorno'],
+    ps: ['Construye su identidad', 'Convive y participa democráticamente en la búsqueda del bien común', 'Construye interpretaciones históricas', 'Gestiona responsablemente el espacio y el ambiente', 'Gestiona responsablemente los recursos económicos'],
+    com: ['Se comunica oralmente en su lengua materna', 'Lee diversos tipos de textos escritos en su lengua materna', 'Escribe diversos tipos de textos en su lengua materna'],
+    art: ['Aprecia de manera crítica manifestaciones artístico-culturales', 'Crea proyectos desde los lenguajes artísticos'],
+    ef: ['Se desenvuelve de manera autónoma a través de su motricidad', 'Asume una vida saludable', 'Interactúa a través de sus habilidades sociomotrices'],
+    rel: ['Construye su identidad como persona humana, amada por Dios, digna, libre y trascendente', 'Asume la experiencia del encuentro personal y comunitario con Dios']
+  };
+  function normalizar(s, meta) {
+    s = s && typeof s === 'object' ? s : {}; const g = s.guia || {}, v = s.visual || {}, l = s.libro || {}, o = v.organizador || {};
+    const c = (n, max) => limpio(str(n), max);
+    return {
+      estilo: meta.estilo, area: meta.area, grado: meta.grado, duracion: meta.duracion,
+      titulo: c(s.titulo, 160) || 'Sesión de aprendizaje', tema: c(s.tema, 200),
+      libro: { resumen: c(l.resumen, 600), paginas: arrL(l.paginas).map(x => limpio(str(x), 160)).slice(0, 12), advertencias: c(l.advertencias, 400) },
+      proposito: c(s.proposito, 400), competencia: c(s.competencia, 300), capacidades: arrL(s.capacidades).map(x => limpio(str(x), 240)).slice(0, 8), desempeno: c(s.desempeno, 500),
+      criterios: arrL(s.criterios).map(x => limpio(str(x), 240)).slice(0, 8), evidencia: c(s.evidencia, 400), instrumento: c(s.instrumento, 80) || 'Lista de cotejo',
+      antes: arrL(s.antes).map(x => limpio(str(x), 240)).slice(0, 8), materiales: arrL(s.materiales).map(x => limpio(str(x), 160)).slice(0, 20),
+      momentos: arrL(s.momentos).map(m => ({ fase: limpio(str(m && m.fase), 20), minutos: Math.max(0, Math.min(300, parseInt(m && m.minutos, 10) || 0)), actividades: arrL(m && m.actividades).map(x => limpio(str(x), 400)).slice(0, 8) })).slice(0, 4),
+      guia: { idea_clave: c(g.idea_clave, 400), explicacion: limpio(str(g.explicacion), 1000), preguntas: arrL(g.preguntas).map(x => limpio(str(x), 240)).slice(0, 8), errores: arrL(g.errores).map(x => ({ error: limpio(str(x && x.error), 240), correccion: limpio(str(x && x.correccion), 300) })).slice(0, 6), adaptaciones: arrL(g.adaptaciones).map(x => limpio(str(x), 300)).slice(0, 6), consejo_estilo: c(g.consejo_estilo, 300) },
+      visual: { pizarra: arrL(v.pizarra).map(x => limpio(str(x), 120)).slice(0, 10), organizador: { centro: limpio(str(o.centro), 60), ramas: arrL(o.ramas).map(r => ({ titulo: limpio(str(r && r.titulo), 60), detalle: limpio(str(r && r.detalle), 160) })).slice(0, 8) }, imagenes: arrL(v.imagenes).map(x => limpio(str(x), 300)).slice(0, 8), recurso: c(v.recurso, 300) },
+      fuentes: arrL(s.fuentes).map(f => ({ titulo: limpio(str(f && f.titulo), 200), detalle: limpio(str(f && f.detalle), 240) })).slice(0, 10)
+    };
+  }
+  async function iaFotos(messages, max) {
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(180000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
+    const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato. Intenta de nuevo.'); return JSON.parse(m[0]);
+  }
+
+  API['POST /api/herr/sesion'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    if (!iaActiva()) return { aviso: 'El asistente con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
+    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
+    const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(f => typeof f === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(f)).slice(0, 8);
+    if (!fotos.length) throw 'Agrega al menos una foto de las páginas del libro del MINEDU.';
+    const grado = limpio(b.grado, 30) || '3.er grado';
+    const areaKey = AREA_NOMBRE[b.area] ? b.area : 'mat';
+    const est = ESTILOS.find(e => e.id === b.estilo) || ESTILOS[0];
+    const dur = Math.max(30, Math.min(180, parseInt(b.duracion, 10) || 90));
+    const [m1, m2, m3] = reparto(dur);
+    const ctx = limpio(b.contexto, 400);
+    const sistema = `Eres «Libretín», especialista en planificación curricular de Educación Primaria del Perú (Currículo Nacional de la Educación Básica 2016 y Programa Curricular de Educación Primaria del MINEDU). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo. Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
+    const pedido = `Te envío ${fotos.length} foto(s), en orden, de páginas del libro o cuaderno de trabajo del MINEDU para esta clase.
+DATOS
+- Grado: ${grado}
+- Área: ${AREA_NOMBRE[areaKey]}
+- Duración: ${dur} minutos (Inicio ${m1}, Desarrollo ${m2}, Cierre ${m3}; puedes ajustar ±5)
+- Estilo de enseñanza: ${est.nombre} — ${est.lema}${est.grupo === 'moderno' ? ' (método actual: aplícalo con sus rasgos propios y reconocibles)' : ''}
+${ctx ? '- Contexto del aula: ' + ctx : ''}
+- Competencias oficiales del área: ${COMPETENCIAS[areaKey].join(' | ')}
+TAREA
+1. Lee las fotos. Identifica el tema, las actividades y los ejemplos del libro. Si una página no se lee bien, dilo en libro.advertencias y trabaja con lo legible.
+2. Diseña la sesión con la estructura del MINEDU usando el contenido real de esas páginas y el estilo elegido en TODAS las actividades, la explicación y los recursos. El estilo cambia el camino, no el propósito ni los criterios.
+3. Usa una de las competencias oficiales listadas, sus capacidades oficiales y un desempeño propio del grado. Criterios observables, en tercera persona.
+4. Fuentes: cita solo el Currículo Nacional 2016, el Programa Curricular de Primaria, el libro fotografiado (con número de página si se ve) u otros documentos oficiales del MINEDU que conozcas con certeza. No inventes enlaces ni títulos.
+Responde SOLO con un objeto JSON con esta forma exacta:
+{"titulo":"","tema":"","libro":{"resumen":"","paginas":["p. 34: …"],"advertencias":""},"proposito":"Hoy …","competencia":"","capacidades":[""],"desempeno":"","criterios":[""],"evidencia":"","instrumento":"Lista de cotejo","antes":[""],"materiales":[""],"momentos":[{"fase":"Inicio","minutos":${m1},"actividades":[""]},{"fase":"Desarrollo","minutos":${m2},"actividades":[""]},{"fase":"Cierre","minutos":${m3},"actividades":[""]}],"guia":{"idea_clave":"","explicacion":"explicación del tema tal como la diría el docente en este estilo, 3-6 oraciones","preguntas":[""],"errores":[{"error":"","correccion":""}],"adaptaciones":[""],"consejo_estilo":""},"visual":{"pizarra":["líneas cortas tal como se escriben en la pizarra"],"organizador":{"centro":"","ramas":[{"titulo":"","detalle":""}]},"imagenes":["qué dibujar o mostrar y cómo"],"recurso":""},"fuentes":[{"titulo":"","detalle":""}]}
+Extensión: Inicio 2-3 actividades, Desarrollo 3-5, Cierre 2-3 (incluye metacognición); 3-4 criterios; 3 errores frecuentes; 4-6 líneas de pizarra; 3-5 ramas.`;
+    const messages = [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: pedido }, ...fotos.map(f => ({ type: 'image_url', image_url: { url: f } }))] }];
+    const data = await iaFotos(messages, 4000);
+    const s = normalizar(data, { estilo: est.id, area: AREA_NOMBRE[areaKey], grado, duracion: dur });
+    if (!s.momentos.length || !s.proposito) throw 'La respuesta salió incompleta. Intenta de nuevo con fotos más nítidas.';
+    return { sesion: s };
+  };
+
+  const SINPLAN = ['POST /api/herr/plan', 'POST /api/herr/ficha', 'POST /api/herr/sesion'];
   return { API, SINPLAN };
 }
 module.exports = { crear };
