@@ -1,3 +1,9 @@
+9.130.0 · 👨‍👩‍👧 La secretaria ya atiende a las familias del instituto
+- La secretaria tiene una nueva pestaña «👨‍👩‍👧 Familias» en su menú.
+- Desde ahí avisa a las familias: a TODO el instituto/colegio de una vez, o a un aula puntual (título + mensaje).
+- Ve y responde la bandeja de las familias de todo el instituto: justificaciones de faltas y mensajes de los padres (igual que el director). La secretaria no pone notas.
+- Se mantienen sus otras funciones: Portería QR (asistencia) y Recados para escribirse con cada docente y con dirección.
+
 9.129.0 · 🌉 Imágenes gratis con tu Gemini (puente estilo Suno)
 - En ProfeCrea → «🖼️ Imagen con IA» ahora hay un puente GRATIS con Gemini (sin API de pago): 1) botón «Copiar descripción y abrir Gemini» (abre gemini.google.com en otra pestaña, ya logueado, con el texto listo para pegar); 2) el docente genera gratis en Gemini y copia la imagen; 3) botón «Pegar aquí la imagen copiada» (lee el portapapeles) o la suelta/sube en la zona punteada → entra al lienzo.
 - No se automatiza el login de Google (eso rompería sus reglas) y no se sale de ProfeTok: solo se abre una pestaña, como hacemos con Suno para la voz.
