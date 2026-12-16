@@ -56,6 +56,8 @@ try { db.exec("create table if not exists cursos_colegio (id integer primary key
 // 🎟️ Matrícula alumno↔curso (institutos/academias): si un curso NO tiene matrícula, lo llevan TODOS los del aula (como siempre); si tiene, solo los inscritos ven sus evaluaciones.
 try { db.exec("create table if not exists matricula (curso_id integer, alumno_id integer, creado text default (datetime('now')), primary key (curso_id, alumno_id))"); } catch (e) {}
 try { db.exec("create index if not exists mat_curso on matricula(curso_id)"); } catch (e) {}
+// 🏁 Cohorte / ritmo del alumno dentro de un curso (institutos): etiqueta libre (ej. «Grupo A», «Empezó marzo», «Avanzados») para separar a los que van a distinto ritmo. Vacío = sin cohorte (como siempre).
+try { db.exec("alter table matricula add column cohorte text"); } catch (e) {}
 // 🔢 Código visible del alumno (institutos): un número corto propio del instituto (ej. 501), distinto del código secreto del QR. Se muestra en registro, asistencia y carnet.
 try { db.exec("alter table alumnos add column codigo_inst text"); } catch (e) {}
 // 🌳 Jerarquía de cursos (institutos): un curso puede ser hijo de otro → subcurso (ej. Ofimática ▸ Excel). null = curso raíz (como siempre). Los criterios (evaluaciones) cuelgan del curso hoja.
@@ -447,14 +449,16 @@ API['POST /api/asistencia'] = async ({ u, b }) => {
 
 // --- evaluaciones y notas ---
 API['GET /api/registro-notas'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; const cid = +url.searchParams.get('curso'); const ev = q('select * from evaluaciones where aula_id=? and curso_id=? order by fecha, id', a.id, cid); const notas = q('select n.* from notas n join evaluaciones e on e.id=n.evaluacion_id where e.aula_id=? and e.curso_id=?', a.id, cid);
-  const mat = q('select alumno_id from matricula where curso_id=?', cid); const inscritos = mat.length ? mat.map(r => r.alumno_id) : null; // null = lo llevan todos (como siempre)
-  return { evaluaciones: ev, notas, inscritos }; };
+  const mat = q('select alumno_id, cohorte from matricula where curso_id=?', cid); const inscritos = mat.length ? mat.map(r => r.alumno_id) : null; // null = lo llevan todos (como siempre)
+  const cohortes = {}; for (const r of mat) if (r.cohorte) cohortes[r.alumno_id] = r.cohorte;
+  return { evaluaciones: ev, notas, inscritos, cohortes }; };
 // 🎟️ Matrícula alumno↔curso. Ver: quién está inscrito en un curso. Guardar: toggle (alumno_id+inscrito) o lista completa (alumno_ids).
-API['GET /api/matricula'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; const cid = +url.searchParams.get('curso'); if (!q1('select 1 from cursos where id=? and aula_id=?', cid, a.id)) throw 'Curso no válido'; return { inscritos: q('select alumno_id from matricula where curso_id=?', cid).map(r => r.alumno_id) }; };
+API['GET /api/matricula'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; const cid = +url.searchParams.get('curso'); if (!q1('select 1 from cursos where id=? and aula_id=?', cid, a.id)) throw 'Curso no válido'; const rows = q('select alumno_id, cohorte from matricula where curso_id=?', cid); const cohortes = {}; for (const r of rows) if (r.cohorte) cohortes[r.alumno_id] = r.cohorte; return { inscritos: rows.map(r => r.alumno_id), cohortes }; };
 API['POST /api/matricula'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; const cid = +b.curso_id; if (!q1('select 1 from cursos where id=? and aula_id=?', cid, a.id)) throw 'Curso no válido';
   const valido = aid => !!q1('select 1 from alumnos where id=? and aula_id=?', +aid, a.id);
+  if (Array.isArray(b.matriculas)) { run('delete from matricula where curso_id=?', cid); for (const m of b.matriculas) { if (!m || !valido(m.alumno_id)) continue; run('insert or ignore into matricula(curso_id, alumno_id, cohorte) values(?,?,?)', cid, +m.alumno_id, limpio(m.cohorte, 40) || null); } return { ok: 1, n: q('select alumno_id from matricula where curso_id=?', cid).length }; }
   if (Array.isArray(b.alumno_ids)) { run('delete from matricula where curso_id=?', cid); for (const aid of b.alumno_ids) if (valido(aid)) run('insert or ignore into matricula(curso_id, alumno_id) values(?,?)', cid, +aid); return { ok: 1, n: q('select alumno_id from matricula where curso_id=?', cid).length }; }
-  if (b.alumno_id && valido(b.alumno_id)) { if (b.inscrito) run('insert or ignore into matricula(curso_id, alumno_id) values(?,?)', cid, +b.alumno_id); else run('delete from matricula where curso_id=? and alumno_id=?', cid, +b.alumno_id); return { ok: 1 }; }
+  if (b.alumno_id && valido(b.alumno_id)) { if (b.inscrito) run('insert into matricula(curso_id, alumno_id, cohorte) values(?,?,?) on conflict(curso_id, alumno_id) do update set cohorte=excluded.cohorte', cid, +b.alumno_id, limpio(b.cohorte, 40) || null); else run('delete from matricula where curso_id=? and alumno_id=?', cid, +b.alumno_id); return { ok: 1 }; }
   throw 'Falta el alumno'; };
 API['POST /api/evaluacion'] = async ({ u, b }) => { if (u.rol === 'secretaria') throw 403; const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Curso no válido'; if (b.borrar) { run('delete from notas where evaluacion_id=?', +b.id); run('delete from evaluaciones where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; }
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), tipo = limpio(b.tipo, 30), bim = Math.min(4, Math.max(1, +b.bimestre || 1));

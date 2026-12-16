@@ -1,3 +1,8 @@
+9.160.0 · 🏁 Cohortes / ritmos dentro de un curso (Plano 06, Etapa D)
+- En 🎟️ Matrícula ahora puedes ponerle a cada alumno una «cohorte» o ritmo (texto libre: «Avanzados», «Empezó marzo», «Grupo A»…). Es opcional.
+- En 📊 Notas aparece un filtro de cohorte (solo si hay alguna): eliges una y el registro muestra solo a esos alumnos. Ideal para institutos donde, dentro del mismo curso, unos van más adelantados que otros.
+- 100% compatible: sin cohorte, todo queda igual; la matrícula de siempre (solo marcar alumnos) sigue funcionando.
+
 9.159.0 · 📒 Libreta con subcursos agrupados (institutos)
 - En la libreta impresa, los subcursos ahora salen agrupados y con sangría (▸) debajo de su curso (ej. Ofimática ▸ Excel, ▸ Word), en vez de como filas sueltas. El curso principal va en negrita.
 - Respeta los periodos del aula (bimestres/trimestres/semestres). Cosmético: no cambia ninguna nota.
