@@ -1,3 +1,8 @@
+9.169.0 · 💬 Chat de «Mi asistente» más fácil: ejemplos para tocar y botones para afinar la respuesta
+- Al entrar al chat vacío, Libretín muestra 4 ejemplos listos para tocar (una sesión, un examen, un mensaje a las familias, problemas de matemática): un toque y ya está escrito, solo cambias el tema o el grado.
+- Debajo de cada respuesta de Libretín aparecen botones para afinarla con un toque: «✂️ Más corto», «🧒 Más simple», «📝 Para el cuaderno» y «🌱 Más ejemplos». Libretín recuerda de qué hablaban, así que rehace solo esa respuesta.
+- Sin cambios en el servidor ni en tu cupo; es más rápido pedir y mejorar lo que necesitas.
+
 9.168.0 · 🔑 Conectar tu Gemini (gratis) en «Mi asistente», más fácil y a prueba de errores
 - En «🤖 Mi asistente», el panel «Conecta tu propia IA (gratis)» ahora trae un botón grande «🔑 Abrir Google AI Studio (gratis)» que lleva directo a sacar tu clave en una pestaña nueva.
 - Nuevo botón «📋 Pegar»: después de copiar tu clave en AI Studio, con un toque la pegas en el recuadro (ideal en el celular, sin escribir nada).
