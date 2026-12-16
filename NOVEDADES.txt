@@ -1,3 +1,10 @@
+9.162.0 · 📴 Modo sin internet: asistencia y notas se guardan y se sincronizan solas (Plano 01)
+- Si te quedas sin señal en plena toma de asistencia o cargando notas, ya no pierdes nada: el cambio se guarda en el dispositivo y se envía solo al volver internet (o al abrir la app de nuevo).
+- Abajo aparece un aviso flotante «⏳ N cambios sin sincronizar»; puedes tocarlo para reintentar al instante.
+- La app ahora carga más rápido y abre aunque estés sin conexión (el Service Worker guarda el «cascarón»). Si de verdad no hay red, muestra una página amable de «Sin conexión» con botón de reintentar.
+- Privacidad: NO se guardan en caché datos de alumnos de las consultas (dispositivos compartidos del colegio). Solo se encola lo que TÚ escribes (asistencia/notas), con su identificador único para no duplicar aunque reenvíes.
+- 100% compatible: si el dispositivo no soporta la bandeja offline, todo funciona exactamente como antes.
+
 9.161.0 · 📊 Exportar SIAGIE respeta subcursos y el periodo
 - En el Excel de notas (estructura MINEDU), los subcursos salen como columnas «Padre ▸ Hijo» (ej. «Ofimática ▸ Excel», «Ofimática ▸ Word»); los cursos sin subcursos salen con su nombre, como siempre. El curso padre ya no ocupa una columna vacía.
 - El encabezado y el nombre del archivo usan el periodo del aula (Bimestre/Trimestre/Semestre).

@@ -58,6 +58,8 @@ try { db.exec("create table if not exists matricula (curso_id integer, alumno_id
 try { db.exec("create index if not exists mat_curso on matricula(curso_id)"); } catch (e) {}
 // 🏁 Cohorte / ritmo del alumno dentro de un curso (institutos): etiqueta libre (ej. «Grupo A», «Empezó marzo», «Avanzados») para separar a los que van a distinto ritmo. Vacío = sin cohorte (como siempre).
 try { db.exec("alter table matricula add column cohorte text"); } catch (e) {}
+// 📴 Offline-first: idempotencia de la sincronización. Cada operación enviada lleva su op_id; si llega dos veces, no se reaplica.
+try { db.exec("create table if not exists sync_ops (op_id text primary key, recibido_utc text)"); } catch (e) {}
 // 🔢 Código visible del alumno (institutos): un número corto propio del instituto (ej. 501), distinto del código secreto del QR. Se muestra en registro, asistencia y carnet.
 try { db.exec("alter table alumnos add column codigo_inst text"); } catch (e) {}
 // 🌳 Jerarquía de cursos (institutos): un curso puede ser hijo de otro → subcurso (ej. Ofimática ▸ Excel). null = curso raíz (como siempre). Los criterios (evaluaciones) cuelgan del curso hoja.
@@ -477,6 +479,25 @@ API['POST /api/notas'] = async ({ u, b }) => {
     run('insert into notas(evaluacion_id, alumno_id, valor, comentario) values(?,?,?,?) on conflict(evaluacion_id, alumno_id) do update set valor=excluded.valor, comentario=coalesce(excluded.comentario, notas.comentario)', ev.id, +n.alumno_id, v, n.comentario != null ? limpio(n.comentario, 200) : null);
     if (!b.sinAviso && antes !== v) avisar('nota', +n.alumno_id, { valor: v, curso: q1('select nombre from cursos where id=?', ev.curso_id)?.nombre, evaluacion: ev.titulo }, `nota|${ev.id}|${n.alumno_id}|${v}`); }
   return { ok: 1 };
+};
+// 📴 Sincronización offline: recibe un lote de operaciones que el docente hizo sin internet (asistencia/notas) y las aplica de forma idempotente (por op_id). Reusa las rutas reales, así validan permisos igual que online.
+API['POST /api/sync'] = async ({ u, b }) => {
+  if (!esStaff(u)) throw 403;
+  const ops = Array.isArray(b.ops) ? b.ops.slice(0, 100) : [], resultados = [];
+  const RUTA = { asistencia: 'POST /api/asistencia', nota: 'POST /api/notas' };
+  for (const op of ops) {
+    const opId = String(op && op.op_id || '').slice(0, 64);
+    if (!opId) { resultados.push({ op_id: op && op.op_id, estado: 'rechazado', motivo: 'sin op_id' }); continue; }
+    if (q1('select 1 from sync_ops where op_id=?', opId)) { resultados.push({ op_id: opId, estado: 'duplicado' }); continue; }
+    const ruta = RUTA[op.tipo];
+    if (!ruta) { resultados.push({ op_id: opId, estado: 'rechazado', motivo: 'tipo no soportado' }); continue; }
+    try {
+      await API[ruta]({ u, b: op.payload || {} });
+      run('insert or ignore into sync_ops(op_id, recibido_utc) values(?,?)', opId, new Date().toISOString());
+      resultados.push({ op_id: opId, estado: 'ok' });
+    } catch (e) { resultados.push({ op_id: opId, estado: 'rechazado', motivo: String((e && e.message) || e || 'error').slice(0, 120) }); }
+  }
+  return { resultados };
 };
 
 // --- tareas ---

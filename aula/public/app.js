@@ -16,6 +16,40 @@
     if (j.error) throw new Error(j.error); return j;
   }
   const guardarTok = t => { TOK = t; try { t ? localStorage.setItem('libretin', t) : localStorage.removeItem('libretin'); } catch (e) {} };
+  // ====== 📴 Offline-first: bandeja de salida (outbox) en IndexedDB + sincronización. Degrada sin romper (si no hay IndexedDB, sigue online como hoy). ======
+  const OFF = (() => {
+    const DB = 'profetok', STORE = 'outbox'; let dbP = null;
+    const soporta = () => { try { return typeof indexedDB !== 'undefined' && !!indexedDB; } catch (e) { return false; } };
+    const uuid = () => { try { return crypto.randomUUID(); } catch (e) { return 'x' + Date.now().toString(16) + Math.random().toString(16).slice(2); } };
+    const deviceId = () => { try { let d = localStorage.getItem('pt_dev'); if (!d) { d = uuid(); localStorage.setItem('pt_dev', d); } return d; } catch (e) { return 'dev'; } };
+    const esRed = e => { const m = String((e && e.message) || '').toLowerCase(); return (e && e.name === 'TypeError') || /failed to fetch|load failed|networkerror|no se pudo conectar|sin conexión/.test(m); };
+    function abrir() { if (dbP) return dbP; dbP = new Promise((ok, err) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = e => { const d = e.target.result; if (!d.objectStoreNames.contains(STORE)) { const s = d.createObjectStore(STORE, { keyPath: 'id' }); s.createIndex('porSync', 'sync'); } }; r.onsuccess = e => ok(e.target.result); r.onerror = () => err(r.error); }); return dbP; }
+    async function insertar(reg) { const d = await abrir(); return new Promise((ok, err) => { const tx = d.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(reg); tx.oncomplete = () => ok(); tx.onerror = () => err(tx.error); }); }
+    async function pendientes(lim = 100) { const d = await abrir(); return new Promise(ok => { const out = [], idx = d.transaction(STORE, 'readonly').objectStore(STORE).index('porSync'); idx.openCursor(IDBKeyRange.only(0)).onsuccess = e => { const c = e.target.result; if (c && out.length < lim) { out.push(c.value); c.continue(); } else ok(out); }; }); }
+    async function actualizar(reg) { const d = await abrir(); return new Promise(ok => { const tx = d.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(reg); tx.oncomplete = () => ok(); tx.onerror = () => ok(); }); }
+    async function contar() { if (!soporta()) return 0; try { return (await pendientes(999)).length; } catch (e) { return 0; } }
+    let sincronizando = false;
+    async function sincronizar() {
+      if (!soporta() || sincronizando || navigator.onLine === false || !TOK) return;
+      sincronizando = true;
+      try {
+        const ops = await pendientes(50); if (!ops.length) return;
+        let r; try { r = await api('sync', { device_id: deviceId(), ops: ops.map(o => ({ id: o.id, tipo: o.tipo, op_id: o.op_id, creado_utc: o.creado_utc, payload: o.payload })) }); } catch (e) { return; }
+        const byId = {}; for (const o of ops) byId[o.op_id] = o;
+        for (const res of (r.resultados || [])) { const o = byId[res.op_id]; if (!o) continue; o.sync = (res.estado === 'ok' || res.estado === 'duplicado') ? 1 : 2; o.motivo = res.motivo || ''; await actualizar(o); }
+      } catch (e) {} finally { sincronizando = false; pintarBadge(); }
+    }
+    async function encolar(tipo, payload) { await insertar({ id: uuid(), tipo, payload, op_id: uuid(), creado_utc: new Date().toISOString(), sync: 0, intentos: 0, device_id: deviceId() }); pintarBadge(); sincronizar(); }
+    // Guarda online; si no hay red, a la cola local. Devuelve 'online' | 'cola'. Un error REAL del servidor (403/validación) se propaga.
+    async function guardar(ruta, payload, tipo) {
+      if (navigator.onLine !== false) { try { await api(ruta, payload); return 'online'; } catch (e) { if (!esRed(e)) throw e; } }
+      if (!soporta()) throw new Error('Sin conexión, y este navegador no puede guardar sin internet. Intenta cuando vuelva la señal.');
+      await encolar(tipo, payload); return 'cola';
+    }
+    function pintarBadge() { contar().then(n => { const b = document.getElementById('offBadge'); if (!b) return; b.style.display = n > 0 ? '' : 'none'; if (n > 0) b.textContent = '⏳ ' + n + ' cambio' + (n === 1 ? '' : 's') + ' sin sincronizar'; }); }
+    return { guardar, sincronizar, contar, pintarBadge, soporta };
+  })();
+  try { window.addEventListener('online', () => OFF.sincronizar()); } catch (e) {}
   // 🔐 Entrar/registrarse con Google (el botón solo aparece si el dueño configuró el ID de cliente en Ajustes)
   let GCFG = null;
   const inicioCfg = async () => { if (GCFG) return GCFG; try { GCFG = await api('inicio-config'); } catch (e) { GCFG = {}; } return GCFG; };
@@ -58,6 +92,8 @@
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEv = e; if (!document.querySelector('.aviso-inst') && document.querySelector('.top')) document.querySelector('.top').insertAdjacentHTML('afterend', avisoInst()); });
   addEventListener('appinstalled', () => { LS.set('pt_inst', 'ok'); document.querySelectorAll('.aviso-inst').forEach(x => x.remove()); toast('🎉 ¡Listo! ProfeTok ya está en tu pantalla de inicio'); });
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // 📴 Chip flotante de «cambios sin sincronizar» (offline). Al tocarlo, reintenta la sincronización.
+  try { const ob = document.createElement('div'); ob.id = 'offBadge'; ob.title = 'Tocar para reintentar'; ob.style.cssText = 'display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#f59e0b;color:#fff;padding:6px 13px;border-radius:999px;font-weight:700;font-size:.82rem;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer'; ob.onclick = () => { toast('🔄 Sincronizando…'); OFF.sincronizar(); }; document.body.appendChild(ob); OFF.pintarBadge(); } catch (e) {}
   async function instalar() {
     if (instEv) { instEv.prompt(); const r = await instEv.userChoice.catch(() => ({})); instEv = null; if (r.outcome === 'accepted') LS.set('pt_inst', 'ok'); document.querySelectorAll('.aviso-inst').forEach(x => x.remove()); return; }
     const url = location.origin;
@@ -242,6 +278,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if ((location.hash || '').startsWith('#/clave')) return nuevaClave();
     if (!TOK) return landing();
     try { YO = await api('yo'); } catch (e) { return; }
+    OFF.sincronizar(); // 📴 vacía lo que haya quedado pendiente sin conexión
     const h = location.hash || '#/inicio', p = h.slice(2).split('?')[0].split('/'), rol = YO.usuario.rol;
     if (rol === 'dueno') return dueno();
     if (p[0] === 'cuenta') return cuenta();
@@ -855,7 +892,7 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
       const tf = $('#turF'); if (tf) tf.onchange = e => { turF = e.target.value; pintar(); }; };
     T.onclick = async e => { const m = e.target.closest('[data-m]'); if (m) { const al = m.closest('[data-al]').dataset.al; marcas[al] = m.dataset.m; m.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === m)); }
       if (e.target.closest('[data-todos]')) { D.alumnos.forEach(a => { if (!marcas[a.id]) marcas[a.id] = 'P'; }); T.querySelectorAll('[data-al]').forEach(g => { const k = marcas[g.dataset.al]; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === k)); }); }
-      const g = e.target.closest('[data-guardar]'); if (g) conBoton(g, async () => { await api('asistencia', { aula_id: D.aula.id, fecha, marcas }); toast('✅ Asistencia guardada'); }); };
+      const g = e.target.closest('[data-guardar]'); if (g) conBoton(g, async () => { const modo = await OFF.guardar('asistencia', { aula_id: D.aula.id, fecha, marcas }, 'asistencia'); toast(modo === 'online' ? '✅ Asistencia guardada' : '📥 Guardada sin conexión: se sincroniza sola cuando vuelva la señal'); }); };
     pintar();
   }
   async function tNotas(T, D) {
@@ -879,7 +916,7 @@ ${als.map(a => { const vals = r.evaluaciones.map(ev => num(N[ev.id + '|' + a.id]
         const d = modal(`<h2>🎟️ Matrícula · ${esc(cn ? cn.nombre : '')}</h2><p class="small muted" style="margin:-4px 0 10px">Marca qué alumnos llevan este curso. <b>Si no marcas a nadie, lo llevan todos</b> (como siempre). La <b>cohorte</b> (opcional) separa a los que van a distinto ritmo, ej. «Avanzados» o «Empezó marzo»; luego puedes filtrar por ella en el registro.</p><form><div class="lista" style="max-height:50vh;overflow:auto">${D.alumnos.map(a => `<div class="fila" style="margin:0;gap:8px;align-items:center"><label class="fila" style="margin:0;font-weight:500;flex:1;gap:6px"><input type="checkbox" value="${a.id}" ${set.has(a.id) ? 'checked' : ''} style="width:auto"> ${esc(a.apellidos + ', ' + a.nombres)}</label><input class="cohin" data-coh="${a.id}" value="${esc(coh[a.id] || '')}" placeholder="cohorte / ritmo" style="width:132px;padding:4px 6px;font-size:.85rem"></div>`).join('') || '<div class="muted small">Este grupo aún no tiene alumnos.</div>'}</div><div class="fila" style="margin-top:12px"><button class="btn">Guardar matrícula</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>`);
         d.querySelector('form').onsubmit = async ev => { ev.preventDefault(); await conBoton(ev.target.querySelector('button'), async () => { const matriculas = [...d.querySelectorAll('input[type=checkbox]:checked')].map(i => ({ alumno_id: +i.value, cohorte: (d.querySelector(`[data-coh="${i.value}"]`)?.value || '').trim() })); const r = await api('matricula', { aula_id: D.aula.id, curso_id: curso, matriculas }); d.remove(); toast(matriculas.length ? `✅ Matrícula: ${matriculas.length} alumno(s)` : '✅ Sin matrícula: lo llevan todos'); pintar(); }); }; return; }
       const del = e.target.closest('[data-delev]'); if (del && confirm('¿Borrar esta evaluación y sus notas?')) { await api('evaluacion', { aula_id: D.aula.id, curso_id: curso, id: +del.dataset.delev, borrar: 1 }); pintar(); }
-      const g = e.target.closest('[data-guardar]'); if (g) conBoton(g, async () => { const notas = [...T.querySelectorAll('[data-n]')].map(i => { const [ev, al] = i.dataset.n.split('|'); return { evaluacion_id: +ev, alumno_id: +al, valor: i.value }; }); await api('notas', { aula_id: D.aula.id, notas }); toast('✅ Notas guardadas'); pintar(); });
+      const g = e.target.closest('[data-guardar]'); if (g) conBoton(g, async () => { const notas = [...T.querySelectorAll('[data-n]')].map(i => { const [ev, al] = i.dataset.n.split('|'); return { evaluacion_id: +ev, alumno_id: +al, valor: i.value }; }); const modo = await OFF.guardar('notas', { aula_id: D.aula.id, notas }, 'nota'); if (modo === 'online') { toast('✅ Notas guardadas'); pintar(); } else toast('📥 Guardadas sin conexión: se sincronizan solas cuando vuelva la señal'); });
     };
     pintar();
   }

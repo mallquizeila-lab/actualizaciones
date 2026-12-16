@@ -102,6 +102,8 @@ async function marcar(ids, sync) { const d = await abrir(); const tx = d.transac
 4. **Fase 4 — extender** a notas, bitácora y cola de escaneo de exámenes.
 5. **Fase 5 — Background Sync real** + panel “pendientes por subir” para el docente.
 
+> **Estado (9.162.0):** ✅ Fase 1 (Service Worker cachea el cascarón + página “sin conexión”), ✅ Fase 2 **ampliada** (outbox en IndexedDB + `POST /api/sync` idempotente por `op_id`, para asistencia **y** notas; badge flotante “N cambios sin sincronizar” + reintento al volver la red y en cada carga). La bajada delta (Fase 3), la bitácora/escaneo (Fase 4) y el Background Sync real (Fase 5) quedan pendientes. El camino online no cambió: si no hay IndexedDB, todo degrada a como estaba.
+
 ## 7. Lo que cuesta S/ 0 y lo que no
 - Todo esto (IndexedDB, Service Worker, endpoints en el mismo Node) es **gratis**.
 - Lo único con costo potencial es el **procesamiento IA** del escaneo de exámenes (usa la cuota Gemini del docente, no la de ProfeTok) y el **Drive** (usa el Drive del propio docente). El motor de sincronización en sí no cuesta.
