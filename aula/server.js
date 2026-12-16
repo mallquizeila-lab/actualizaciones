@@ -392,7 +392,13 @@ API['POST /api/asistencia'] = async ({ u, b }) => {
 
 // --- evaluaciones y notas ---
 API['GET /api/registro-notas'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; const cid = +url.searchParams.get('curso'); const ev = q('select * from evaluaciones where aula_id=? and curso_id=? order by fecha, id', a.id, cid); const notas = q('select n.* from notas n join evaluaciones e on e.id=n.evaluacion_id where e.aula_id=? and e.curso_id=?', a.id, cid); return { evaluaciones: ev, notas }; };
-API['POST /api/evaluacion'] = async ({ u, b }) => { if (u.rol === 'secretaria') throw 403; const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Curso no válido'; if (b.borrar) { run('delete from notas where evaluacion_id=?', +b.id); run('delete from evaluaciones where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } return { id: run('insert into evaluaciones(curso_id, aula_id, titulo, fecha, tipo, bimestre) values(?,?,?,?,?,?)', +b.curso_id, a.id, limpio(b.titulo, 80) || 'Evaluación', /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), limpio(b.tipo, 30), Math.min(4, Math.max(1, +b.bimestre || 1))).lastInsertRowid }; };
+API['POST /api/evaluacion'] = async ({ u, b }) => { if (u.rol === 'secretaria') throw 403; const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Curso no válido'; if (b.borrar) { run('delete from notas where evaluacion_id=?', +b.id); run('delete from evaluaciones where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; }
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), tipo = limpio(b.tipo, 30), bim = Math.min(4, Math.max(1, +b.bimestre || 1));
+    if (Array.isArray(b.titulos)) { // ➕ subtemas en lote: una lista de títulos → una evaluación por cada uno
+      const titulos = b.titulos.map(t => limpio(t, 80)).filter(Boolean).slice(0, 60); if (!titulos.length) throw 'Escribe al menos un subtema'; const ids = [];
+      for (const t of titulos) ids.push(run('insert into evaluaciones(curso_id, aula_id, titulo, fecha, tipo, bimestre) values(?,?,?,?,?,?)', +b.curso_id, a.id, t, fecha, tipo, bim).lastInsertRowid);
+      return { ok: 1, n: ids.length, ids }; }
+    return { id: run('insert into evaluaciones(curso_id, aula_id, titulo, fecha, tipo, bimestre) values(?,?,?,?,?,?)', +b.curso_id, a.id, limpio(b.titulo, 80) || 'Evaluación', fecha, tipo, bim).lastInsertRowid }; };
 API['POST /api/notas'] = async ({ u, b }) => {
   if (u.rol === 'secretaria') throw 403;
   const a = aulaDe(u, b.aula_id); if (!a) throw 403;

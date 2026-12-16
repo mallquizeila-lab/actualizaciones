@@ -1,3 +1,7 @@
+9.148.0 · ➕ Agregar subtemas/evaluaciones en lote (varios de una vez)
+- En 📊 Notas, el botón «➕ Evaluación» ahora deja escribir VARIOS subtemas de golpe: uno por línea (o separados por coma) y se crean todos con la misma fecha y bimestre. Ideal para institutos (p. ej. curso «Peinado» → trenzas, moños, calavera, de novia) y colegios (p. ej. aritmética, álgebra, razonamiento). Antes había que crearlos uno por uno.
+- El docente es quien arma sus propios cursos y subtemas; cada subtema saca su promedio y el alumno/familia los ve reflejados (vacíos primero, llenándose a medida que el profe califica). El director los exporta a Excel. Tope de 60 subtemas por lote; la creación de una sola evaluación sigue igual.
+
 9.147.0 · 📎 «Sesión desde el libro» ahora acepta fotos, PDF y Word/texto + currículo vigente
 - La herramienta «📸 Sesión desde el libro» del Centro ya no es solo para fotos: acepta también el PDF del libro del MINEDU (de cada PDF se toman las páginas como imágenes) y documentos de Word o texto (se usa su contenido). Puedes mezclar fotos + PDF + documentos.
 - Las librerías de lectura (PDF y Word) se sirven desde el propio ProfeTok (/vendor), sin depender de ningún servicio externo, y solo se cargan cuando el docente sube ese tipo de archivo (el flujo de fotos no pesa más). Privacidad igual: a la IA solo va el contenido del libro, nunca datos de alumnos, y no se guarda.
