@@ -1,3 +1,8 @@
+9.166.0 · 🔧 Los últimos cambios ahora son para TODOS (colegio e instituto)
+- El «Código del estudiante» (ej. 501) y su número sugerido automático aparecen destacados en Nuevo alumno para cualquier cuenta, no solo institutos. El «Turno» queda como (opcional) para todos.
+- En Nuevo grupo/aula, «Grado/Ciclo» y «Sección/Turno» se muestran como (opcional) para todos.
+- El acceso de la familia en un toque y el campo de «Docente a cargo» con nombre escrito a mano ya funcionaban para todos; aquí solo se uniformó el resto.
+
 9.165.0 · 👨‍👩‍👧 Acceso de la familia en un toque al crear al alumno
 - Apenas guardas un alumno NUEVO, ProfeTok te ofrece el botón «Generar acceso de la familia»: con un toque crea la cuenta del padre/madre (usuario + contraseña, SIN correo) lista para entregar, con botón de WhatsApp y de copiar.
 - El usuario se arma con el código del estudiante que pone la secretaria (ej. código 501 → usuario «fam-501»), fácil de recordar y ligado a tu registro por código. Si vuelves a generarlo, solo cambia la contraseña (no duplica la cuenta).
