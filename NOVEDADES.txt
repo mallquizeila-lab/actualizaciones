@@ -1,3 +1,8 @@
+9.151.0 · 🎟️ Matrícula por curso (institutos: distintos alumnos, distintos cursos)
+- En 📊 Notas, el botón «🎟️ Matrícula» deja elegir qué alumnos del grupo llevan cada curso. Así un mismo docente maneja varios cursos a la vez en el mismo grupo (unos en Computación, otros en Diseño, otros en Ofimática): el registro de notas y la libreta de cada alumno muestran solo SUS cursos y evaluaciones.
+- Compatibilidad total: si un curso no tiene a nadie matriculado, lo llevan TODOS los del aula, como siempre (los colegios normales no cambian en nada). Etapa 1; las cohortes por ritmo/fecha de inicio quedan para una 2.ª etapa.
+- Backend: tabla matricula (curso_id, alumno_id) + GET/POST /api/matricula; registro-notas devuelve «inscritos» y fichaAlumno filtra los cursos del alumno. La matrícula vacía = sin filtro.
+
 9.150.0 · 🎵 TikTok en 🎮 Recursos interactivos
 - Ahora el docente puede pegar el enlace de un video de TikTok en 🎮 Recursos y se incrusta con el reproductor oficial (vertical 9:16), igual que YouTube. Alumnos y familias lo abren dentro de ProfeTok. Pega el enlace completo (…/video/NÚMERO); los enlaces cortos vm.tiktok.com no traen el id y se avisan.
 - Seguridad/privacidad igual que el resto: coincidencia estricta de dominio (eviltiktok.com NO cuenta como TikTok), iframe aislado y sin que viaje tu sesión. Si TikTok bloquea el embed en alguna red, queda el botón «ver en TikTok».
