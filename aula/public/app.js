@@ -1105,6 +1105,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
 <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">💡 ¿Cómo te ahorro tiempo? (toca para ver)</summary><div class="grid g3" style="margin-top:8px">${[['⏱️', 'Planifica en minutos', 'Sesiones, unidades y ...listas para tu carpeta pedagógica.'], ['📝', 'Evalúa mejor', 'Exámenes con respuestas, rúbricas AD/A/B/C y conclusiones descriptivas para la libreta.'], ['🚦', 'Apoya a tiempo', 'Te digo quiénes van mal y te doy un plan de refuerzo con actividades.'], ['💬', 'Comunica mejor', 'Mensajes amables para las familias, que envías por correo con un clic.'], ['🧩', 'Incluye a todos', 'Adapta actividades para estudiantes con necesidades educativas especiales.'], ['📨', 'Papeleo rápido', 'Oficios, informes y solicitudes con formato formal.']].map(([i, t, d]) => `<div class="feat"><span class="ic" style="width:42px;height:42px;font-size:1.3rem">${i}</span><div><b>${t}</b><div class="small muted">${d.replace(' y ...', ', fichas y problemas')}</div></div></div>`).join('')}</div></details></div>
 <div class="card" id="miIA" style="background:linear-gradient(135deg,#f0fdf4,#fff)"><div class="small muted">Cargando…</div></div>
 <div class="card"><div class="fila" style="margin-bottom:8px"><b>Para el aula:</b><select id="asAula" style="width:auto">${A.aulas.map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('') || '<option value="">(crea tu aula)</option>'}</select></div><div class="fila" style="gap:6px">${ACCIONES.map(([i, t], k) => `<button class="btn sec sm" data-acc="${k}">${i} ${t}</button>`).join('')}</div></div>
+<div id="asAviso"></div>
 <div id="chat" style="display:flex;flex-direction:column;gap:10px">${A.historial.length ? A.historial.map(burbuja).join('') : vacioHTML}</div>
 <style>
 .gbar{position:sticky;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:5}
@@ -1140,6 +1141,13 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     montarMiIA();
     const chat = $('#chat'), F = $('#asF'), textos = Object.fromEntries(A.historial.map(m => [m.id, m.texto]));
     const pintarSeg = () => { if (!chat) return; chat.querySelector('.seg-row')?.remove(); const last = chat.lastElementChild; if (last && last.matches && last.matches('[data-msg]')) chat.insertAdjacentHTML('beforeend', segHTML); };
+    // ⚡ Aviso cuando quedan pocas consultas gratis: invita a conectar su Gemini (sin límite).
+    const pintarAviso = (uso, limite) => {
+      const box = $('#asAviso'); if (!box) return;
+      if (A.suIA || !limite || uso / limite < 0.7) { box.innerHTML = ''; return; }
+      const restan = Math.max(0, limite - uso);
+      box.innerHTML = `<div class="card" style="background:linear-gradient(135deg,#fef9c3,#fff);border-color:#fde68a"><div class="fila" style="gap:10px"><span style="font-size:26px">⚡</span><div style="flex:1;min-width:190px"><b>${restan === 0 ? 'Usaste tus consultas gratis de este mes' : 'Te ' + (restan === 1 ? 'queda 1 consulta gratis' : 'quedan ' + restan + ' consultas gratis') + ' este mes'}</b><div class="small muted">Conecta tu propio Gemini (gratis) y pídele a Libretín <b>sin límite</b>.</div></div><button class="btn sm" data-iraconectar>🔑 Conectar gratis</button></div></div>`;
+    };
     const ctxLib = { api, nombre: (YO.usuario && YO.usuario.nombre) || '' };
     const asMic = $('#asMic');
     if (asMic && window.LIBRETIN && window.LIBRETIN.dictado) {
@@ -1189,9 +1197,10 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
         if (r.img) { chat.insertAdjacentHTML('beforeend', `<div class="card" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><img src="${r.img}" alt="imagen" style="max-width:100%;border-radius:12px"><div class="fila noprint" style="margin-top:8px;gap:6px"><a class="btn sec sm" href="${r.img}" download="imagen-profetok.png">⬇️ Descargar</a></div></div>`); chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
         else toast(r.aviso || 'No se pudo generar la imagen'); } catch (e) { $('#pensando')?.remove(); toast(e.message || 'No se pudo generar la imagen'); }
     };
-    pintarSeg();
+    pintarSeg(); pintarAviso(A.uso, A.limite);
     setTimeout(() => chat.lastElementChild?.scrollIntoView({ block: 'end' }), 50);
     M.onclick = async e => {
+      if (e.target.closest('[data-iraconectar]')) { const mi = $('#miIA'); if (mi) { mi.scrollIntoView({ behavior: 'smooth', block: 'center' }); const d = mi.querySelector('details'); if (d) d.open = true; setTimeout(() => mi.querySelector('#iaF [name="clave"]')?.focus(), 500); } return; }
       const ej = e.target.closest('[data-ej]'); if (ej) { const t = EJEMPLOS[+ej.dataset.ej][1]; F.mensaje.value = t; F.mensaje.focus(); autoGrow(); try { F.mensaje.setSelectionRange(t.length, t.length); } catch (_) {} return; }
       const sg = e.target.closest('[data-seg]'); if (sg) { if (F.querySelector('.send').disabled) return toast('Espera la respuesta anterior…'); F.mensaje.value = SEG[+sg.dataset.seg][2]; F.requestSubmit(); return; }
       if (e.target.closest('[data-llamar]')) { if (window.LIBRETIN && window.LIBRETIN.llamada) window.LIBRETIN.llamada(ctxLib); else toast('Actualiza la página, profe'); return; }
@@ -1213,7 +1222,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       else { if (/\[[^\]]+\]/.test(t) && !confirm('Todavía hay partes entre [corchetes]. ¿Enviar así?')) return; userHTML = burbuja({ rol: 'user', texto: t }); }
       const pendPrev = pend; pend = null; renderAdj();
       chat.querySelector('.vacio')?.remove(); chat.querySelector('.seg-row')?.remove(); chat.insertAdjacentHTML('beforeend', userHTML + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está ' + (envio.imagen ? 'mirando la foto…' : 'escribiendo…') + '</div>'); F.mensaje.value = ''; autoGrow(); $('#pensando').scrollIntoView({ block: 'end' });
-      await conBoton(F.querySelector('.send'), async () => { try { const r = await api('asistente', envio); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); const bot = chat.lastElementChild; pintarSeg(); bot.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; pend = pendPrev; renderAdj(); throw er; } }); };
+      await conBoton(F.querySelector('.send'), async () => { try { const r = await api('asistente', envio); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; pintarAviso(r.uso, r.limite); if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); const bot = chat.lastElementChild; pintarSeg(); bot.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; pend = pendPrev; renderAdj(); throw er; } }); };
   }
   // ⚡ Conectar mi IA (Gemini): el docente pega su clave gratis y Libretín usa su cupo (sin costo para ProfeTok).
   async function montarMiIA() {
