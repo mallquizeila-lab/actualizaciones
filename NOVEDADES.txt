@@ -1,3 +1,7 @@
+9.150.0 · 🎵 TikTok en 🎮 Recursos interactivos
+- Ahora el docente puede pegar el enlace de un video de TikTok en 🎮 Recursos y se incrusta con el reproductor oficial (vertical 9:16), igual que YouTube. Alumnos y familias lo abren dentro de ProfeTok. Pega el enlace completo (…/video/NÚMERO); los enlaces cortos vm.tiktok.com no traen el id y se avisan.
+- Seguridad/privacidad igual que el resto: coincidencia estricta de dominio (eviltiktok.com NO cuenta como TikTok), iframe aislado y sin que viaje tu sesión. Si TikTok bloquea el embed en alguna red, queda el botón «ver en TikTok».
+
 9.149.0 · 📋 Catálogo de cursos del colegio (el docente se los agrega a su aula)
 - En ⚙️ Aula/Grupo hay una lista común «Cursos del colegio». El director o la secretaría arma el catálogo (agregar, ocultar/activar, borrar) y cada docente agrega a su aula los cursos que dicta con un clic, sin reescribirlos. También puede seguir creando cursos sueltos como antes.
 - Backend: tabla cursos_colegio por colegio + GET/POST /api/catalogo (solo director/secretaría/dueño editan; cualquier usuario del colegio ve la lista). Asignar al aula reutiliza POST /api/curso, así que las notas siguen igual. Ocultar o borrar un curso del catálogo NO quita los que ya están en las aulas.

@@ -543,11 +543,12 @@ ${['director', 'secretaria'].includes(YO.usuario.rol) ? `<label>Docente a cargo<
     const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
   }
   // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura
-  const PROV_R = { youtube: ['▶️', 'YouTube'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
+  const PROV_R = { youtube: ['▶️', 'YouTube'], tiktok: ['🎵', 'TikTok'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
   function abrirRecurso(r) {
     if (!r.embed) { window.open(r.url, '_blank', 'noopener'); return; }
+    const tk = r.proveedor === 'tiktok', box = tk ? 'margin:10px auto 0;position:relative;width:100%;max-width:340px;aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden' : 'margin-top:10px;position:relative;width:100%;aspect-ratio:16/10;background:#000;border-radius:12px;overflow:hidden';
     const d = modal(`<div class="fila entre"><h3 style="margin:0">${(PROV_R[r.proveedor] || ['🔗'])[0]} ${esc(r.titulo)}</h3><button class="btn sec sm" data-cerrar>✕ Cerrar</button></div>
-<div style="margin-top:10px;position:relative;width:100%;aspect-ratio:16/10;background:#000;border-radius:12px;overflow:hidden"><iframe src="${esc(r.embed)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
+<div style="${box}"><iframe src="${esc(r.embed)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
 <p class="small muted" style="margin:8px 0 0">¿No carga? <a href="${esc(r.url)}" target="_blank" rel="noopener">Ábrelo en una pestaña nueva</a>.</p>`);
     d.querySelector('.card').style.maxWidth = '820px'; d.querySelector('.card').style.width = '94vw';
     api('recurso-visto', { id: r.id }).catch(() => {}); // marca "visto" (si es alumno/familia)
@@ -556,7 +557,7 @@ ${['director', 'secretaria'].includes(YO.usuario.rol) ? `<label>Docente a cargo<
     const cursosOpt = (D.cursos || []).map(c => `<option value="${c.id}" ${r && +r.curso_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
     const d = modal(`<h2>${r ? '✏️ Editar recurso' : '🎮 Agregar recurso'}</h2><form>
 <label>Título</label><input name="titulo" value="${r ? esc(r.titulo) : ''}" placeholder="Ej: Juego de fracciones" required>
-<label>Enlace (Genially, Wordwall, YouTube, LearningApps…)</label><input name="url" value="${r ? esc(r.url) : ''}" placeholder="https://..." required inputmode="url">
+<label>Enlace (YouTube, TikTok, Genially, Wordwall, LearningApps…)</label><input name="url" value="${r ? esc(r.url) : ''}" placeholder="https://..." required inputmode="url">
 <p class="small muted" style="margin:4px 0">Pega el enlace de «Compartir» de la actividad que ya creaste. Si el sitio no permite incrustar, se abrirá en una pestaña nueva.</p>
 ${cursosOpt ? `<label>Curso (opcional)</label><select name="curso_id"><option value="">— Sin curso —</option>${cursosOpt}</select>` : ''}
 <label>Descripción (opcional)</label><input name="descripcion" value="${r ? esc(r.descripcion || '') : ''}" placeholder="Para qué sirve, qué deben hacer…">
@@ -572,7 +573,7 @@ ${cursosOpt ? `<label>Curso (opcional)</label><select name="curso_id"><option va
 ${r.descripcion ? `<p class="small muted" style="margin:0">${esc(r.descripcion)}</p>` : ''}
 ${v ? `<small class="muted">👀 Abierto por ${v.n} de ${v.total}</small>` : ''}
 <div class="fila" style="flex-wrap:nowrap;margin-top:2px"><button class="btn sm" data-abrir="${r.id}" style="flex:1">▶ Abrir</button>${R.gestiona ? `<button class="btn sec sm" data-edit="${r.id}">✏️</button><button class="btn sec sm" data-del="${r.id}">🗑</button>` : ''}</div></div>`; };
-      T.innerHTML = `<div class="card"><div class="fila entre"><div><h3 style="margin:0">🎮 Recursos interactivos</h3><p class="small muted" style="margin:4px 0 0">Pega enlaces de Genially, Wordwall, YouTube, LearningApps… y tus alumnos los abren aquí mismo. Es gratis.</p></div>${R.gestiona ? '<button class="btn sm" id="rAdd">➕ Agregar</button>' : ''}</div></div>
+      T.innerHTML = `<div class="card"><div class="fila entre"><div><h3 style="margin:0">🎮 Recursos interactivos</h3><p class="small muted" style="margin:4px 0 0">Pega enlaces de YouTube, TikTok, Genially, Wordwall, LearningApps… y tus alumnos los abren aquí mismo. Es gratis.</p></div>${R.gestiona ? '<button class="btn sm" id="rAdd">➕ Agregar</button>' : ''}</div></div>
 ${R.recursos.length ? `<div class="grid g2" style="margin-top:12px">${R.recursos.map(tarjeta).join('')}</div>` : `<div class="card vacio" style="margin-top:12px">${R.gestiona ? 'Aún no hay recursos. Toca «➕ Agregar» y pega el enlace de una actividad que ya creaste en Genially, Wordwall o YouTube.' : 'El docente aún no agregó recursos.'}</div>`}`;
       const addBtn = $('#rAdd'); if (addBtn) addBtn.onclick = () => formRecurso(D, pintar);
       T.onclick = async e => {

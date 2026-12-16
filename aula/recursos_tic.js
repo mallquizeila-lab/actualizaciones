@@ -63,6 +63,12 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     // Liveworksheets (es./www. subdominios) y Educaplay: incrustables tal cual
     if (esHost(host, 'liveworksheets.com')) return { proveedor: 'liveworksheets', embed: crudo, url: crudo };
     if (esHost(host, 'educaplay.com')) return { proveedor: 'educaplay', embed: crudo, url: crudo };
+    // TikTok: /@usuario/video/<id> (o /embed/<id>) → reproductor oficial /embed/v2/<id>. Los enlaces cortos (vm./vt.) no traen el id.
+    if (esHost(host, 'tiktok.com')) {
+      const m = /\/video\/(\d{6,25})/.exec(p) || /^\/embed(?:\/v2)?\/(\d{6,25})/.exec(p);
+      if (!m) throw 'Copia el enlace completo del video de TikTok (debe tener .../video/NÚMERO). Los enlaces cortos de vm.tiktok.com no sirven aquí.';
+      return { proveedor: 'tiktok', embed: 'https://www.tiktok.com/embed/v2/' + m[1], url: crudo };
+    }
     // Cualquier otro https: se guarda como ENLACE (se abre en pestaña nueva, nunca en iframe).
     return { proveedor: 'enlace', embed: null, url: crudo };
   }
