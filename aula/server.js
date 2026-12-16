@@ -63,6 +63,11 @@ try { db.exec("alter table cursos add column curso_padre integer"); } catch (e) 
 try { db.exec("create index if not exists cur_padre on cursos(curso_padre)"); } catch (e) {}
 // 🕗 Turno del alumno (institutos): mañana / tarde / noche. Permite filtrar en alumnos, asistencia y notas. Vacío = sin turno.
 try { db.exec("alter table alumnos add column turno text"); } catch (e) {}
+// 📵 Acceso de la familia sin correo: el staff crea una cuenta lista (usuario + contraseña) para padres que no tienen email.
+//    usuario = login alterno (ej. fam-501). email queda null. terminos=0 => en el primer ingreso el padre acepta la política de privacidad una vez.
+try { db.exec("alter table usuarios add column usuario text"); } catch (e) {}
+try { db.exec("create unique index if not exists us_usuario on usuarios(usuario)"); } catch (e) {}
+try { db.exec("alter table usuarios add column terminos integer default 1"); } catch (e) {}
 // 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
@@ -255,7 +260,7 @@ API['POST /api/registro'] = async ({ b, ip }) => { // docente nuevo: crea su col
 };
 API['POST /api/entrar'] = async ({ b, ip }) => {
   if (!/^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip) && limite(ip, 'login', 10, 15 * 60000)) throw 'Demasiados intentos. Espera 15 minutos.';
-  const em = String(b.email || '').toLowerCase().trim().slice(0, 190), u = q1('select * from usuarios where email=? and activo=1', em);
+  const em = String(b.email || '').toLowerCase().trim().slice(0, 190), u = q1('select * from usuarios where (email=? or usuario=?) and activo=1', em, em);
   // tope por cuenta (aunque cambien de IP) y registro de cada intento fallido para el panel de seguridad del dueño
   if (u && q1("select count(*) n from auditoria where accion='login fallido' and detalle like ? and fecha>datetime('now','-30 minutes')", em + ' |%').n >= 12) throw 'Demasiados intentos con esta cuenta. Espera 30 minutos.';
   if (!u || !verPass(b.clave, u.hash)) { audit(null, 'login fallido', `${em} | ${ip}`); throw 'Correo o contraseña incorrectos'; } audit(u.id, 'entrar'); return { token: nuevaSesion(u.id) };
@@ -308,7 +313,7 @@ API['POST /api/aceptar'] = async ({ b, ip }) => {
 // --- quién soy ---
 API['GET /api/yo'] = async ({ u }) => {
   const col = u.colegio_id ? q1('select * from colegios where id=?', u.colegio_id) : null;
-  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
+  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '', terminos: u.terminos == null ? 1 : u.terminos }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
   if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
   if (u.rol === 'padre' || u.rol === 'alumno') { const cc = {}; r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado, x.vacacional, x.colegio_id from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id).filter(h => !h.vacacional || vacacionalActivo(cc[h.colegio_id] || (cc[h.colegio_id] = q1('select * from colegios where id=?', h.colegio_id)))); }
@@ -405,6 +410,29 @@ API['POST /api/alumno-borrar'] = async ({ u, b }) => { // borra al alumno y todo
   run('delete from alumnos where id=?', al.id); audit(u.id, 'borrar alumno', al.nombres); return { ok: 1 };
 };
 API['POST /api/invitar'] = async ({ u, b }) => { if (!esStaff(u) || !veAlumno(u, b.alumno_id)) throw 403; const t = crypto.randomBytes(18).toString('base64url'); run('insert into invitaciones(token, alumno_id, rol, creado) values(?,?,?,?)', t, +b.alumno_id, b.rol === 'alumno' ? 'alumno' : 'padre', Date.now()); return { token: t }; };
+// 📵 Acceso directo para familias SIN correo: el staff crea (o regenera) una cuenta lista (usuario + contraseña fácil) para entregar.
+//    No guardamos la contraseña en claro (solo el hash): si se pierde, se vuelve a generar aquí mismo. El padre acepta la política en su primer ingreso.
+const PAL_FAC = ['sol', 'luna', 'gato', 'pato', 'rio', 'mar', 'flor', 'pan', 'uva', 'oso', 'ave', 'nube', 'cielo', 'campo', 'libro', 'lapiz'];
+const claveFacil = () => PAL_FAC[crypto.randomInt(PAL_FAC.length)] + crypto.randomInt(1000, 10000);
+API['POST /api/acceso-familia'] = async ({ u, b }) => {
+  if (!esStaff(u) || !veAlumno(u, b.alumno_id)) throw 403;
+  const al = q1('select * from alumnos where id=?', +b.alumno_id); if (!al) throw 'No encuentro a ese alumno';
+  const clave = claveFacil();
+  // ¿ya existe una cuenta sin-correo de esta familia? entonces REGENERAMOS su contraseña (no duplicamos).
+  let fam = q1("select * from usuarios where usuario is not null and rol='padre' and activo=1 and id in (select padre_id from familia where alumno_id=?) order by id limit 1", al.id);
+  if (fam) { run('update usuarios set hash=? where id=?', hashPass(clave), fam.id); run('delete from sesiones where usuario_id=?', fam.id); audit(u.id, 'regenera acceso familia', 'alumno ' + al.id); return { usuario: fam.usuario, clave, nuevo: false }; }
+  const base = 'fam-' + (String(al.codigo_inst || '').replace(/[^a-z0-9]/gi, '').toLowerCase() || al.id);
+  let usuario = base, n = 1; while (q1('select 1 from usuarios where usuario=?', usuario)) usuario = base + '-' + (++n);
+  const uid = run('insert into usuarios(email, usuario, nombre, hash, rol, colegio_id, terminos) values(NULL,?,?,?,?,?,0)', usuario, 'Familia de ' + al.nombres, hashPass(clave), 'padre', al.colegio_id).lastInsertRowid;
+  run('insert or ignore into familia(padre_id, alumno_id, parentesco) values(?,?,?)', uid, al.id, limpio(b.parentesco, 30) || 'apoderado');
+  audit(u.id, 'crea acceso familia', 'alumno ' + al.id); return { usuario, clave, nuevo: true };
+};
+// ✅ El padre/alumno acepta la política de privacidad en su primer ingreso (cuentas creadas por el staff sin correo).
+API['POST /api/acepto-terminos'] = async ({ u }) => {
+  run('update usuarios set terminos=1 where id=?', u.id);
+  if (u.rol === 'padre') for (const f of q('select alumno_id from familia where padre_id=?', u.id)) run('update alumnos set consentimiento=1 where id=?', f.alumno_id);
+  audit(u.id, 'acepta política'); return { ok: 1 };
+};
 API['GET /api/alumno'] = async ({ u, url }) => { const id = +url.searchParams.get('id'); if (!veAlumno(u, id)) throw 403; const f = fichaAlumno(id, u); if (esStaff(u)) { const al = q1('select dni, notas_salud, consentimiento from alumnos where id=?', id); Object.assign(f.alumno, al); f.familia = q('select x.nombre, x.email, x.telefono, x.rol, f.parentesco from familia f join usuarios x on x.id=f.padre_id where f.alumno_id=?', id); } return f; };
 
 // --- asistencia ---

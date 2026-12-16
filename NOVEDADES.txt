@@ -1,3 +1,9 @@
+9.156.0 · 📵 Acceso de la familia SIN correo
+- En «👨‍👩‍👧 Invitar a la familia» hay un botón nuevo: «📵 La familia no tiene correo». Crea al instante una cuenta lista (usuario tipo fam-501 + contraseña fácil) que le entregas por WhatsApp o copias. El padre entra con ese usuario y contraseña, sin necesitar correo.
+- Seguridad: la contraseña NO se guarda (solo su huella). Si la familia la pierde, vuelves a tocar el botón y se genera otra (regenera la misma cuenta, no duplica, y cierra las sesiones viejas).
+- Ley 29733: en su primer ingreso el padre acepta la política de privacidad una sola vez (y eso marca el consentimiento del alumno).
+- El login ahora acepta usuario O correo; los que entran con correo siguen igual.
+
 9.155.0 · 🕗 Turno del alumno (mañana/tarde/noche) + filtro (Plano 06, Etapa B)
 - Al crear o editar un alumno puedes elegir su turno (mañana, tarde o noche). Sale como etiqueta 🕗 en la lista de alumnos y en la asistencia.
 - En 📊 Notas y en ✅ Asistencia aparece un filtro «turno» (solo si hay alumnos con turno): eliges un turno y la tabla muestra únicamente a esos alumnos. Útil para institutos con el mismo grupo repartido en varios turnos.
