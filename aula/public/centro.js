@@ -112,6 +112,10 @@
       .ch-chip{cursor:pointer;border:1px solid var(--bd,#e2e8f0);border-radius:999px;padding:6px 12px;background:var(--cs,#fff);font-size:13px;text-decoration:none;color:inherit}
       .ch-chip .ic{margin-right:4px}
       .ch-trab{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--bd,#e2e8f0);border-radius:10px;margin-bottom:6px}
+      .ch-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 2px;border-bottom:1px solid var(--bd,#e2e8f0)}
+      .ch-tab{border:none;background:none;padding:8px 12px;cursor:pointer;font-weight:700;color:var(--mut,#64748b);border-bottom:2px solid transparent;border-radius:8px 8px 0 0}
+      .ch-tab:hover{background:rgba(2,132,199,.06)}
+      .ch-tab.on{color:#0369a1;border-bottom-color:#0284c7}
       .ch-doc{margin-top:10px;line-height:1.55}
       .ch-doc h3,.ch-doc h4,.ch-doc h5{color:#0369a1;margin:14px 0 6px}
       .ch-doc ul{margin:6px 0 6px 18px} .ch-doc p{margin:6px 0}
@@ -327,47 +331,91 @@
     };
   }
 
-  // Convierte la sesión (JSON) en un documento Markdown para ver, guardar, imprimir y copiar.
-  function sesionMarkdown(s) {
+  // Divide la sesión (JSON) en pestañas (Sesión · Guía del docente · Apoyo visual · Fuentes). Cada una devuelve su Markdown.
+  function sesionTabs(s) {
     s = s || {}; const L = s.libro || {}, g = s.guia || {}, v = s.visual || {}, o = v.organizador || {};
     const li = a => (Array.isArray(a) ? a : []).filter(x => x && String(x).trim()).map(x => '- ' + x).join('\n');
-    const out = [];
-    out.push('# ' + (s.titulo || 'Sesión de aprendizaje'));
-    out.push(`**Área:** ${s.area || '—'} · **Grado:** ${s.grado || '—'} · **Duración:** ${s.duracion || '—'} min`);
-    if (s.tema) out.push(s.tema);
-    out.push('## 📘 Del libro del MINEDU');
-    if (L.resumen) out.push(L.resumen);
-    if (L.paginas && L.paginas.length) out.push(li(L.paginas));
-    if (L.advertencias) out.push('**Nota:** ' + L.advertencias);
-    out.push('## 🎯 Propósito y evaluación');
-    if (s.proposito) out.push('**Propósito de aprendizaje:** ' + s.proposito);
-    if (s.competencia) out.push('**Competencia:** ' + s.competencia);
-    if (s.capacidades && s.capacidades.length) out.push('**Capacidades:**\n' + li(s.capacidades));
-    if (s.desempeno) out.push('**Desempeño:** ' + s.desempeno);
-    if (s.criterios && s.criterios.length) out.push('**Criterios de evaluación:**\n' + li(s.criterios));
-    if (s.evidencia) out.push('**Evidencia:** ' + s.evidencia);
-    if (s.instrumento) out.push('**Instrumento:** ' + s.instrumento);
+    const A = []; // Sesión
+    A.push('# ' + (s.titulo || 'Sesión de aprendizaje'));
+    A.push(`**Área:** ${s.area || '—'} · **Grado:** ${s.grado || '—'} · **Duración:** ${s.duracion || '—'} min`);
+    if (s.tema) A.push(s.tema);
+    A.push('## 📘 Del libro del MINEDU');
+    if (L.resumen) A.push(L.resumen);
+    if (L.paginas && L.paginas.length) A.push(li(L.paginas));
+    if (L.advertencias) A.push('**Nota:** ' + L.advertencias);
+    A.push('## 🎯 Propósito y evaluación');
+    if (s.proposito) A.push('**Propósito de aprendizaje:** ' + s.proposito);
+    if (s.competencia) A.push('**Competencia:** ' + s.competencia);
+    if (s.capacidades && s.capacidades.length) A.push('**Capacidades:**\n' + li(s.capacidades));
+    if (s.desempeno) A.push('**Desempeño:** ' + s.desempeno);
+    if (s.criterios && s.criterios.length) A.push('**Criterios de evaluación:**\n' + li(s.criterios));
+    if (s.evidencia) A.push('**Evidencia:** ' + s.evidencia);
+    if (s.instrumento) A.push('**Instrumento:** ' + s.instrumento);
     if ((s.antes && s.antes.length) || (s.materiales && s.materiales.length)) {
-      out.push('## 🧰 Antes de la sesión');
-      if (s.antes && s.antes.length) out.push(li(s.antes));
-      if (s.materiales && s.materiales.length) out.push('**Materiales:** ' + s.materiales.join(', '));
+      A.push('## 🧰 Antes de la sesión');
+      if (s.antes && s.antes.length) A.push(li(s.antes));
+      if (s.materiales && s.materiales.length) A.push('**Materiales:** ' + s.materiales.join(', '));
     }
-    out.push('## ⏱️ Momentos de la sesión');
-    (s.momentos || []).forEach(m => { out.push(`### ${m.fase || 'Momento'} (${m.minutos || 0} min)`); if (m.actividades && m.actividades.length) out.push(li(m.actividades)); });
-    out.push('## 👩‍🏫 Guía del docente');
-    if (g.idea_clave) out.push('**Idea clave:** ' + g.idea_clave);
-    if (g.explicacion) out.push(g.explicacion);
-    if (g.preguntas && g.preguntas.length) out.push('**Preguntas para la clase:**\n' + li(g.preguntas));
-    if (g.errores && g.errores.length) out.push('**Errores frecuentes y cómo corregirlos:**\n' + g.errores.map(x => `- **${x.error}** → ${x.correccion}`).join('\n'));
-    if (g.adaptaciones && g.adaptaciones.length) out.push('**Adaptaciones (distintos ritmos y NEE):**\n' + li(g.adaptaciones));
-    if (g.consejo_estilo) out.push('**Consejo para este estilo:** ' + g.consejo_estilo);
-    out.push('## 🖼️ Apoyo visual');
-    if (v.pizarra && v.pizarra.length) out.push('**En la pizarra:**\n' + li(v.pizarra));
-    if (o.centro || (o.ramas && o.ramas.length)) { out.push('**Organizador visual' + (o.centro ? ' — ' + o.centro : '') + ':**'); if (o.ramas && o.ramas.length) out.push(o.ramas.map(r => `- **${r.titulo}:** ${r.detalle}`).join('\n')); }
-    if (v.imagenes && v.imagenes.length) out.push('**Imágenes para mostrar o dibujar:**\n' + li(v.imagenes));
-    if (v.recurso) out.push('**Recurso sugerido:** ' + v.recurso);
-    if (s.fuentes && s.fuentes.length) { out.push('## 📚 Fuentes (MINEDU)'); out.push(s.fuentes.map(f => `- **${f.titulo}**${f.detalle ? ' — ' + f.detalle : ''}`).join('\n')); }
-    return out.join('\n\n');
+    A.push('## ⏱️ Momentos de la sesión');
+    (s.momentos || []).forEach(m => { A.push(`### ${m.fase || 'Momento'} (${m.minutos || 0} min)`); if (m.actividades && m.actividades.length) A.push(li(m.actividades)); });
+    const G = ['## 👩‍🏫 Guía del docente']; // Guía
+    if (g.idea_clave) G.push('**Idea clave:** ' + g.idea_clave);
+    if (g.explicacion) G.push(g.explicacion);
+    if (g.preguntas && g.preguntas.length) G.push('**Preguntas para la clase:**\n' + li(g.preguntas));
+    if (g.errores && g.errores.length) G.push('**Errores frecuentes y cómo corregirlos:**\n' + g.errores.map(x => `- **${x.error}** → ${x.correccion}`).join('\n'));
+    if (g.adaptaciones && g.adaptaciones.length) G.push('**Adaptaciones (distintos ritmos y NEE):**\n' + li(g.adaptaciones));
+    if (g.consejo_estilo) G.push('**Consejo para este estilo:** ' + g.consejo_estilo);
+    const V = ['## 🖼️ Apoyo visual']; // Apoyo visual
+    if (v.pizarra && v.pizarra.length) V.push('**En la pizarra:**\n' + li(v.pizarra));
+    if (o.centro || (o.ramas && o.ramas.length)) { V.push('**Organizador visual' + (o.centro ? ' — ' + o.centro : '') + ':**'); if (o.ramas && o.ramas.length) V.push(o.ramas.map(r => `- **${r.titulo}:** ${r.detalle}`).join('\n')); }
+    if (v.imagenes && v.imagenes.length) V.push('**Imágenes para mostrar o dibujar:**\n' + li(v.imagenes));
+    if (v.recurso) V.push('**Recurso sugerido:** ' + v.recurso);
+    const F = ['## 📚 Fuentes (MINEDU)']; // Fuentes
+    if (s.fuentes && s.fuentes.length) F.push(s.fuentes.map(f => `- **${f.titulo}**${f.detalle ? ' — ' + f.detalle : ''}`).join('\n')); else F.push('_Sin fuentes citadas._');
+    return [
+      { id: 'sesion', label: '📝 Sesión', md: A.join('\n\n') },
+      { id: 'guia', label: '👩‍🏫 Guía del docente', md: G.join('\n\n') },
+      { id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') },
+      { id: 'fuentes', label: '📚 Fuentes', md: F.join('\n\n') }
+    ];
+  }
+  // Documento completo (para guardar, copiar, imprimir y Word): une todas las pestañas.
+  function sesionMarkdown(s) { return sesionTabs(s).map(t => t.md).join('\n\n'); }
+  // 📄 Descarga como Word (.doc): un HTML con cabecera de Office; Word lo abre como documento editable, sin librerías ni costo.
+  function descargarWord(titulo, htmlInterno) {
+    const esc = CTX.esc, t = esc(titulo || 'Documento');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${t}</title><style>body{font-family:Calibri,Arial,sans-serif;color:#1e293b;line-height:1.5}h1{font-size:18pt;color:#0369a1}h3,h4,h5{color:#0369a1}table{border-collapse:collapse}td{border:1px solid #94a3b8;padding:4px 8px}</style></head><body><h1>${t}</h1>${htmlInterno}</body></html>`;
+    const blob = new Blob(['﻿', html], { type: 'application/msword' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (titulo || 'documento').replace(/[^\w\sáéíóúñ-]+/gi, '').trim().slice(0, 60) + '.doc';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+  // 🖼️ Genera con la IA (Gemini del docente) las imágenes del apoyo visual descritas en la sesión.
+  function montarImagenes(docEl, s) {
+    if (docEl.querySelector('#imgWrap')) return; // ya montado en esta pestaña
+    const imgs = ((s.visual && s.visual.imagenes) || []).filter(x => x && String(x).trim()).slice(0, 4);
+    if (!imgs.length) return;
+    const wrap = document.createElement('div'); wrap.id = 'imgWrap'; wrap.style.marginTop = '12px';
+    wrap.innerHTML = `<button class="btn sm" id="imgGen">🖼️ Crear las imágenes con mi Gemini</button><p class="small muted" style="margin:4px 0 0">Usa tu cupo <b>gratis</b> de Gemini. Si no la tienes conectada, hazlo en «🤖 Mi asistente». No se envían datos de alumnos.</p><div id="imgBox" class="se-fotos" style="margin-top:8px"></div>`;
+    docEl.appendChild(wrap);
+    wrap.querySelector('#imgGen').onclick = async () => {
+      const btn = wrap.querySelector('#imgGen'), box = wrap.querySelector('#imgBox'); btn.disabled = true; box.innerHTML = '';
+      for (let i = 0; i < imgs.length; i++) {
+        btn.textContent = `⏳ Creando ${i + 1}/${imgs.length}…`;
+        const prompt = 'Ilustración educativa clara y amigable para mostrar en clase, colores agradables, sin ningún texto escrito dentro de la imagen: ' + imgs[i];
+        try {
+          const r = await CTX.api('tic/imagen-ia', { prompt, w: 1024, h: 768 });
+          if (r && r.img) {
+            const fig = document.createElement('div'); fig.className = 'se-foto'; fig.style.aspectRatio = '4/3';
+            fig.innerHTML = `<img src="${r.img}" title="${CTX.esc(imgs[i])}">`;
+            const a = document.createElement('a'); a.href = r.img; a.download = 'apoyo-visual-' + (i + 1) + '.jpg'; a.textContent = '⬇'; a.title = 'Descargar'; a.style.cssText = 'position:absolute;bottom:3px;right:3px;background:rgba(15,23,42,.65);color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;text-decoration:none;font-size:12px';
+            fig.appendChild(a); box.appendChild(fig);
+          } else if (r && r.aviso) { CTX.toast(r.aviso); break; }
+          else { CTX.toast('No se pudo crear la imagen ' + (i + 1) + '.'); }
+        } catch (e) { CTX.toast('⚠️ ' + e.message); break; }
+      }
+      btn.disabled = false; btn.textContent = '🖼️ Crear las imágenes con mi Gemini';
+    };
   }
 
   function volver() { pintar(); }
@@ -393,13 +441,18 @@
   function herrResultado(tool, titulo, texto, savedId, sdata) {
     const H = HERR[tool] || { ic: '📄', nom: 'Trabajo' }; const M = CTX._M; if (!M) return; const esc = CTX.esc;
     let out = M.querySelector('#chOut'); if (!out) { M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${esc(H.nom)}</h2></div><div id="chOut"></div></div>`; M.querySelector('[data-volver]').onclick = volver; out = M.querySelector('#chOut'); }
-    out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px">${savedId ? '' : '<button class="btn sm" data-guardar>💾 Guardar</button>'}<button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
-      <div id="chDoc" class="ch-doc">${md(texto)}</div></div>`;
+    const tabs = (tool === 'sesion' && sdata) ? sesionTabs(sdata) : null;
+    const docHTML = md(texto); // documento completo: lo usan Imprimir, Word y Copiar aunque haya pestañas
+    out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px">${savedId ? '' : '<button class="btn sm" data-guardar>💾 Guardar</button>'}<button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-word>📄 Word</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
+      ${tabs ? `<div class="ch-tabs">${tabs.map((t, i) => `<button class="ch-tab${i === 0 ? ' on' : ''}" data-tab="${i}">${t.label}</button>`).join('')}</div>` : ''}
+      <div id="chDoc" class="ch-doc">${tabs ? md(tabs[0].md) : docHTML}</div></div>`;
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (tabs) { const docEl = out.querySelector('#chDoc'); out.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { const i = +b.dataset.tab; out.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); docEl.innerHTML = md(tabs[i].md); if (tabs[i].id === 'visual') montarImagenes(docEl, sdata); }); }
     const g = out.querySelector('[data-guardar]');
     if (g) g.onclick = async () => { const titulo2 = out.querySelector('#chTit').value || H.nom; try { const r = await CTX.api('centro/trabajo', { tool, titulo: titulo2, datos: texto }); DATA.trabajos = [{ id: r.id, tool, titulo: titulo2, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; g.textContent = '✅ Guardado'; g.disabled = true; CTX.toast('💾 Guardado en «Mis trabajos»'); } catch (er) { CTX.toast('⚠️ ' + er.message); } };
     out.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(texto); CTX.toast('📋 Copiado'); };
-    out.querySelector('[data-imprimir]').onclick = () => imprimir(out.querySelector('#chTit').value || H.nom, out.querySelector('#chDoc').innerHTML);
+    out.querySelector('[data-imprimir]').onclick = () => imprimir(out.querySelector('#chTit').value || H.nom, docHTML);
+    out.querySelector('[data-word]').onclick = () => descargarWord(out.querySelector('#chTit').value || H.nom, docHTML);
     if (tool === 'sesion' && sdata) montarPuentes(out, sdata);
   }
 

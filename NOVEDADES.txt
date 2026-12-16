@@ -1,3 +1,9 @@
+9.167.0 · ✨ «Sesión desde el libro» con pestañas, imágenes del apoyo visual y descarga en Word
+- La sesión generada ahora se ve en PESTAÑAS: 📝 Sesión · 👩‍🏫 Guía del docente · 🖼️ Apoyo visual · 📚 Fuentes. Más ordenada y fácil de leer (como el diseño que querías).
+- En la pestaña «Apoyo visual», botón «🖼️ Crear las imágenes con mi Gemini»: convierte las láminas descritas en imágenes reales (hasta 4) para proyectar o imprimir, cada una con su botón de descarga. Usa tu cupo gratis de Gemini; no se envían datos de alumnos.
+- Nuevo botón «📄 Word» en la sesión, el planificador y las fichas: descarga el documento en Word (.doc) para editar o entregar a la UGEL, además de Imprimir y Copiar.
+- Imprimir, Word y Copiar siempre bajan el documento COMPLETO (todas las pestañas), no solo la que estás viendo.
+
 9.166.0 · 🔧 Los últimos cambios ahora son para TODOS (colegio e instituto)
 - El «Código del estudiante» (ej. 501) y su número sugerido automático aparecen destacados en Nuevo alumno para cualquier cuenta, no solo institutos. El «Turno» queda como (opcional) para todos.
 - En Nuevo grupo/aula, «Grado/Ciclo» y «Sección/Turno» se muestran como (opcional) para todos.
