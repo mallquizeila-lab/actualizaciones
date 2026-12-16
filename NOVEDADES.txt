@@ -1,3 +1,7 @@
+9.159.0 · 📒 Libreta con subcursos agrupados (institutos)
+- En la libreta impresa, los subcursos ahora salen agrupados y con sangría (▸) debajo de su curso (ej. Ofimática ▸ Excel, ▸ Word), en vez de como filas sueltas. El curso principal va en negrita.
+- Respeta los periodos del aula (bimestres/trimestres/semestres). Cosmético: no cambia ninguna nota.
+
 9.158.0 · 📅 Trimestres / semestres (no solo bimestres) — Audio 2
 - Al crear o editar un aula eliges «Periodos del año»: 4 bimestres (como siempre), 3 trimestres o 2 semestres. Cada aula con lo suyo.
 - 📊 Notas (crear evaluación y filtro de reporte), la ficha del alumno (✏️ Calificar) y la libreta impresa ahora muestran el rótulo correcto (Bim/Tri/Sem) y solo las columnas que corresponden (3 en trimestres, 2 en semestres).
