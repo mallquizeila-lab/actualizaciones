@@ -1,3 +1,7 @@
+9.152.0 · 🔢 Código del alumno (institutos): en registro, asistencia y carnet
+- Cada alumno puede tener un código corto propio del instituto (ej. Juanita = 501). Se pone al crear/editar al alumno (al crear uno nuevo se sugiere el siguiente número). Aparece junto al nombre en el registro de notas y en la asistencia, y en el carnet sale pequeño en la esquina inferior («N° 501»).
+- Es un dato VISIBLE y distinto del código secreto del QR del carnet (ese sigue siendo intransferible y no se muestra). Déjalo vacío si no lo usas: colegios normales no cambian en nada.
+
 9.151.0 · 🎟️ Matrícula por curso (institutos: distintos alumnos, distintos cursos)
 - En 📊 Notas, el botón «🎟️ Matrícula» deja elegir qué alumnos del grupo llevan cada curso. Así un mismo docente maneja varios cursos a la vez en el mismo grupo (unos en Computación, otros en Diseño, otros en Ofimática): el registro de notas y la libreta de cada alumno muestran solo SUS cursos y evaluaciones.
 - Compatibilidad total: si un curso no tiene a nadie matriculado, lo llevan TODOS los del aula, como siempre (los colegios normales no cambian en nada). Etapa 1; las cohortes por ritmo/fecha de inicio quedan para una 2.ª etapa.

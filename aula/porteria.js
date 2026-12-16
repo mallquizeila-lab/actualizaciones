@@ -97,7 +97,7 @@ function crear({ db, q, q1, run, hoy, limpio, alumnosVisibles, veAlumno, esStaff
     staff(u); const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403;
     for (const s of q('select id from alumnos where aula_id=? and codigo is null', a.id)) run('update alumnos set codigo=? where id=?', 'PT' + crypto.randomBytes(8).toString('base64url'), s.id);
     const col = q1('select nombre, tipo, lema, logo is not null as logo, color from colegios where id=?', u.colegio_id);
-    return { aula: { nombre: a.nombre, grado: a.grado, seccion: a.seccion, nivel: a.nivel }, colegio: col, puedeLogo: admin(u), alumnos: q('select id, nombres, apellidos, foto is not null as foto, codigo from alumnos where aula_id=? order by apellidos, nombres', a.id) };
+    return { aula: { nombre: a.nombre, grado: a.grado, seccion: a.seccion, nivel: a.nivel }, colegio: col, puedeLogo: admin(u), alumnos: q('select id, nombres, apellidos, foto is not null as foto, codigo, codigo_inst from alumnos where aula_id=? order by apellidos, nombres', a.id) };
   };
   // 🪪 carnets del personal para imprimir: director/secretaria ven todo el equipo; cada docente, el suyo
   API['GET /api/porteria/fotochecks-personal'] = async ({ u }) => {

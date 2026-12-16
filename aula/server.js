@@ -56,6 +56,8 @@ try { db.exec("create table if not exists cursos_colegio (id integer primary key
 // 🎟️ Matrícula alumno↔curso (institutos/academias): si un curso NO tiene matrícula, lo llevan TODOS los del aula (como siempre); si tiene, solo los inscritos ven sus evaluaciones.
 try { db.exec("create table if not exists matricula (curso_id integer, alumno_id integer, creado text default (datetime('now')), primary key (curso_id, alumno_id))"); } catch (e) {}
 try { db.exec("create index if not exists mat_curso on matricula(curso_id)"); } catch (e) {}
+// 🔢 Código visible del alumno (institutos): un número corto propio del instituto (ej. 501), distinto del código secreto del QR. Se muestra en registro, asistencia y carnet.
+try { db.exec("alter table alumnos add column codigo_inst text"); } catch (e) {}
 // 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
@@ -368,7 +370,7 @@ API['POST /api/catalogo'] = async ({ u, b }) => { if (!['director', 'secretaria'
   return { id: run('insert into cursos_colegio(colegio_id, nombre) values(?,?)', u.colegio_id, nombre).lastInsertRowid }; };
 API['GET /api/aula'] = async ({ u, url }) => {
   const a = aulaDe(u, url.searchParams.get('id')); if (!a) throw 403;
-  const alumnos = q('select id, nombres, apellidos, foto is not null foto, nacimiento, dni, consentimiento, (select count(*) from familia f join usuarios x on x.id=f.padre_id where f.alumno_id=alumnos.id and x.rol=\'padre\') padres from alumnos where aula_id=? order by apellidos, nombres', a.id).map(x => ({ ...x, riesgo: riesgo(x.id) }));
+  const alumnos = q('select id, nombres, apellidos, foto is not null foto, nacimiento, dni, codigo_inst, consentimiento, (select count(*) from familia f join usuarios x on x.id=f.padre_id where f.alumno_id=alumnos.id and x.rol=\'padre\') padres from alumnos where aula_id=? order by apellidos, nombres', a.id).map(x => ({ ...x, riesgo: riesgo(x.id) }));
   return { aula: a, cursos: q('select * from cursos where aula_id=? order by id', a.id), alumnos, colegio: q1('select nombre, color, lema, logo is not null logo from colegios where id=?', a.colegio_id) };
 };
 
@@ -377,9 +379,9 @@ API['POST /api/alumno'] = async ({ u, b }) => {
   if (!esStaff(u)) throw 403; const a = aulaDe(u, b.aula_id); if (!a) throw 403;
   const nombres = limpio(b.nombres, 60), apellidos = limpio(b.apellidos, 60); if (!nombres) throw 'Escribe los nombres del alumno';
   if (b.id) { if (!veAlumno(u, b.id)) throw 403; const al = q1('select * from alumnos where id=?', +b.id); let foto = al.foto; if (b.foto) { const nf = guardarImagen(b.foto); borrarArchivo(foto); foto = nf; } if (b.quitarFoto) { borrarArchivo(foto); foto = null; }
-    run('update alumnos set nombres=?, apellidos=?, nacimiento=?, dni=?, notas_salud=?, foto=?, aula_id=? where id=?', nombres, apellidos, limpio(b.nacimiento, 10), limpio(b.dni, 12), limpio(b.notas_salud, 300), foto, a.id, al.id); return { id: al.id }; }
+    run('update alumnos set nombres=?, apellidos=?, nacimiento=?, dni=?, notas_salud=?, codigo_inst=?, foto=?, aula_id=? where id=?', nombres, apellidos, limpio(b.nacimiento, 10), limpio(b.dni, 12), limpio(b.notas_salud, 300), limpio(b.codigo_inst, 20), foto, a.id, al.id); return { id: al.id }; }
   const foto = b.foto ? guardarImagen(b.foto) : null;
-  return { id: run('insert into alumnos(aula_id, colegio_id, nombres, apellidos, nacimiento, dni, notas_salud, foto) values(?,?,?,?,?,?,?,?)', a.id, a.colegio_id, nombres, apellidos, limpio(b.nacimiento, 10), limpio(b.dni, 12), limpio(b.notas_salud, 300), foto).lastInsertRowid };
+  return { id: run('insert into alumnos(aula_id, colegio_id, nombres, apellidos, nacimiento, dni, notas_salud, codigo_inst, foto) values(?,?,?,?,?,?,?,?,?)', a.id, a.colegio_id, nombres, apellidos, limpio(b.nacimiento, 10), limpio(b.dni, 12), limpio(b.notas_salud, 300), limpio(b.codigo_inst, 20), foto).lastInsertRowid };
 };
 API['POST /api/alumnos-lote'] = async ({ u, b }) => { // pegar una lista (uno por línea: Apellidos, Nombres)
   const a = aulaDe(u, b.aula_id); if (!a) throw 403; let n = 0;
