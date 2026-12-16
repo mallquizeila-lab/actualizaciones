@@ -1046,6 +1046,16 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     ['🧩', 'Adaptar para NEE', 'Adapta esta actividad para un estudiante con [necesidad educativa]: [describe la actividad].'],
     ['📨', 'Oficio o informe', 'Redacta un [oficio / informe / solicitud] dirigido a la dirección sobre [asunto], con formato formal.'],
   ];
+  // 📄 Descargar un texto como documento Word (.doc) — mismo truco de Office que el Centro, sin librerías.
+  const descargarDocWord = (titulo, htmlInterno) => {
+    const t = esc(titulo || 'Documento');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${t}</title><style>body{font-family:Calibri,Arial,sans-serif;color:#1e293b;line-height:1.5}h1{font-size:18pt;color:#0369a1}h3,h4,h5{color:#0369a1}table{border-collapse:collapse}td{border:1px solid #94a3b8;padding:4px 8px}</style></head><body><h1>${t}</h1>${htmlInterno}</body></html>`;
+    const blob = new Blob(['﻿', html], { type: 'application/msword' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (titulo || 'documento').replace(/[^\w\sáéíóúñ-]+/gi, '').trim().slice(0, 60) + '.doc';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  };
+  const tituloDe = t => (/^#+\s*(.+)$/m.exec(t || '')?.[1] || String(t || '').split('\n').find(x => x.trim()) || 'Documento de Libretín').replace(/[*#]/g, '').trim().slice(0, 80);
   const md = t => { const L = esc(t).split('\n'); let h = '', lista = false, tabla = [];
     const flushT = () => { if (!tabla.length) return; const filas = tabla.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r)); h += `<div class="scroll" style="max-height:none;margin:8px 0"><table class="tabla">${filas.map((r, i) => `<tr>${r.replace(/^\s*\||\|\s*$/g, '').split('|').map(c => i ? `<td>${c.trim()}</td>` : `<th>${c.trim()}</th>`).join('')}</tr>`).join('')}</table></div>`; tabla = []; };
     for (let l of L) { if (/^\s*\|.*\|\s*$/.test(l)) { if (lista) { h += '</ul>'; lista = false; } tabla.push(l); continue; } flushT();
@@ -1059,7 +1069,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     let A; try { A = await api('asistente'); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     const aulaTxt = () => { const a = A.aulas.find(x => x.id === +($('#asAula')?.value || 0)); return a ? `${a.nombre} (${[a.nivel, a.grado].filter(Boolean).join(' ')})` : 'mi aula'; };
     const burbuja = m => m.rol === 'user' ? `<div style="align-self:flex-end;max-width:85%;background:var(--c);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;white-space:pre-wrap">${esc(m.texto)}</div>`
-      : `<div class="card" data-msg="${m.id}" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><div class="resp">${md(m.texto)}</div><div class="fila noprint" style="margin-top:8px;gap:6px"><button class="btn sec sm" data-copiar="${m.id}">📋 Copiar</button><button class="btn sec sm" data-imprimir="${m.id}">🖨️ Imprimir</button><button class="btn sec sm" data-correo="${m.id}">📧 Enviar a familias</button></div></div>`;
+      : `<div class="card" data-msg="${m.id}" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><div class="resp">${md(m.texto)}</div><div class="fila noprint" style="margin-top:8px;gap:6px"><button class="btn sec sm" data-copiar="${m.id}">📋 Copiar</button><button class="btn sec sm" data-word="${m.id}">📄 Word</button><button class="btn sec sm" data-imprimir="${m.id}">🖨️ Imprimir</button><button class="btn sec sm" data-correo="${m.id}">📧 Enviar a familias</button></div></div>`;
     const EJEMPLOS = [
       ['📝', 'Una sesión de Comunicación para 3.° de primaria sobre la familia'],
       ['❓', 'Un examen de 10 preguntas de Ciencia (5.°) sobre el cuerpo humano'],
@@ -1173,6 +1183,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       if (e.target.closest('[data-llamar]')) { if (window.LIBRETIN && window.LIBRETIN.llamada) window.LIBRETIN.llamada(ctxLib); else toast('Actualiza la página, profe'); return; }
       const a = e.target.closest('[data-acc]'); if (a) { const t = ACCIONES[+a.dataset.acc][2].replace('{aula}', aulaTxt()); F.mensaje.value = t; F.mensaje.focus(); const i = t.indexOf('['); if (i >= 0) F.mensaje.setSelectionRange(i, t.indexOf(']', i) + 1); return; }
       const c = e.target.closest('[data-copiar]'); if (c) { navigator.clipboard?.writeText(textos[c.dataset.copiar] || ''); toast('📋 Copiado'); }
+      const w = e.target.closest('[data-word]'); if (w) { const t = textos[w.dataset.word] || ''; descargarDocWord(tituloDe(t), md(t)); toast('📄 Descargando en Word…'); }
       const p = e.target.closest('[data-imprimir]'); if (p) { const col = YO.colegio || {}; const w = window.open('', '_blank'); w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(col.nombre || 'ProfeTok')}</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#0f172a;line-height:1.5}h3{color:${esc(col.color || '#0284c7')}}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cbd5e1;padding:6px;text-align:left}.enc{border-bottom:3px solid ${esc(col.color || '#0284c7')};margin-bottom:14px;padding-bottom:8px}</style><div class="enc"><b style="font-size:1.2rem">${esc(col.nombre || '')}</b><br><small>${esc(YO.usuario.nombre)} · ${new Date().toLocaleDateString('es-PE')}</small></div>${md(textos[p.dataset.imprimir] || '')}<script>print()<\/script>`); w.document.close(); }
       const co = e.target.closest('[data-correo]'); if (co) { const t = textos[co.dataset.correo] || '', aula = +($('#asAula')?.value || 0); if (!aula) return toast('Primero crea tu aula'); const tit = (/^#+\s*(.+)$/m.exec(t)?.[1] || 'Mensaje de tu docente').replace(/\*/g, '').slice(0, 100); sessionStorage.setItem('prefill', JSON.stringify({ asunto: tit, cuerpo: t.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').slice(0, 3800) })); location.hash = `#/aula/${aula}/correos`; }
       if (e.target.closest('[data-borrar]') && confirm('¿Borrar toda la conversación?')) { await api('asistente-borrar', {}); asistenteV(); }

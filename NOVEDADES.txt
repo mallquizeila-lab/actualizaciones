@@ -1,3 +1,8 @@
+9.170.0 · 📄 Descargar en Word las respuestas de Libretín (chat de «Mi asistente»)
+- Cada respuesta de Libretín en el chat ahora tiene un botón «📄 Word»: descarga el texto como documento Word (.doc) para editarlo o entregarlo a la UGEL, igual que ya hacían las herramientas del Centro.
+- Se suma a los botones que ya tenía: 📋 Copiar, 🖨️ Imprimir y 📧 Enviar a familias.
+- Sin librerías ni cambios en el servidor; el archivo se arma en tu mismo dispositivo.
+
 9.169.0 · 💬 Chat de «Mi asistente» más fácil: ejemplos para tocar y botones para afinar la respuesta
 - Al entrar al chat vacío, Libretín muestra 4 ejemplos listos para tocar (una sesión, un examen, un mensaje a las familias, problemas de matemática): un toque y ya está escrito, solo cambias el tema o el grado.
 - Debajo de cada respuesta de Libretín aparecen botones para afinarla con un toque: «✂️ Más corto», «🧒 Más simple», «📝 Para el cuaderno» y «🌱 Más ejemplos». Libretín recuerda de qué hablaban, así que rehace solo esa respuesta.
