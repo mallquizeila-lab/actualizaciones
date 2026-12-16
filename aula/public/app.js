@@ -1098,11 +1098,25 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     };
     pintar();
   }
-  function tAjustes(T, D) {
-    T.innerHTML = `<div class="grid g2"><div class="card"><h3>🏫 Datos del aula</h3><p class="muted small">${esc(D.aula.nombre)} · escala ${D.aula.escala === 'vigesimal' ? '0–20' : 'AD/A/B/C'}${D.aula.meet ? ' · Meet ✅' : ''}</p><button class="btn" data-ed>✏️ Editar aula y enlace de Meet</button></div>
-<div class="card"><h3>📚 Cursos</h3><div class="lista">${D.cursos.map(c => `<div><span class="chip" style="background:${c.color}22;color:${c.color}">●</span><b style="flex:1">${esc(c.nombre)}</b><button class="btn sec sm" data-delc="${c.id}">🗑</button></div>`).join('')}</div><form class="fila" style="margin-top:8px"><input name="nombre" placeholder="Nuevo curso" required style="flex:1"><button class="btn sm">➕</button></form></div></div>`;
-    T.onclick = async e => { if (e.target.closest('[data-ed]')) editarAula(D.aula); const dc = e.target.closest('[data-delc]'); if (dc && confirm('¿Quitar este curso?')) { await api('curso', { aula_id: D.aula.id, id: +dc.dataset.delc, borrar: 1 }); render(); } };
-    T.querySelector('form').onsubmit = async e => { e.preventDefault(); await api('curso', { ...form(e.target), aula_id: D.aula.id }); render(); };
+  async function tAjustes(T, D) {
+    const editor = ['director', 'secretaria', 'dueno'].includes(YO.usuario.rol), UN = esInst() ? 'grupo' : 'aula';
+    let cat = { cursos: [] }; try { cat = await api('catalogo'); } catch (e) { } if (!T.isConnected) return;
+    const yaTengo = new Set(D.cursos.map(c => (c.nombre || '').trim().toLowerCase()));
+    const dispo = cat.cursos.filter(c => c.activo && !yaTengo.has(c.nombre.trim().toLowerCase())), activos = cat.cursos.filter(c => c.activo).length;
+    T.innerHTML = `<div class="grid g2"><div class="card"><h3>🏫 Datos del ${UN}</h3><p class="muted small">${esc(D.aula.nombre)} · escala ${D.aula.escala === 'vigesimal' ? '0–20' : 'AD/A/B/C'}${D.aula.meet ? ' · Meet ✅' : ''}</p><button class="btn" data-ed>✏️ Editar ${UN} y enlace de Meet</button></div>
+<div class="card"><h3>📚 Cursos de este ${UN}</h3><div class="lista">${D.cursos.map(c => `<div><span class="chip" style="background:${c.color}22;color:${c.color}">●</span><b style="flex:1">${esc(c.nombre)}</b><button class="btn sec sm" data-delc="${c.id}">🗑</button></div>`).join('') || '<div class="muted small">Aún no hay cursos. Agrégalos abajo o desde el catálogo del colegio.</div>'}</div><form class="fila fnew" style="margin-top:8px"><input name="nombre" placeholder="Nuevo curso" required style="flex:1"><button class="btn sm">➕</button></form></div></div>
+<div class="card" style="margin-top:12px"><h3>📋 Cursos del colegio</h3><p class="muted small" style="margin:-4px 0 10px">Lista común del colegio. Agrega a tu ${UN} los que dictas, sin reescribirlos.</p>
+${dispo.length ? `<div class="fila" style="flex-wrap:wrap;gap:6px">${dispo.map(c => `<button class="btn sec sm" data-add="${esc(c.nombre)}">➕ ${esc(c.nombre)}</button>`).join('')}</div>` : `<div class="muted small">${activos ? 'Ya agregaste todos los cursos activos del colegio.' : 'El colegio aún no tiene cursos en el catálogo.'}</div>`}
+${editor ? `<hr style="border:none;border-top:1px solid rgba(0,0,0,.08);margin:12px 0"><p class="small" style="font-weight:600;margin:0 0 6px">Gestionar el catálogo (director / secretaría)</p><div class="lista">${cat.cursos.map(c => `<div><b style="flex:1${c.activo ? '' : ';opacity:.5'}">${esc(c.nombre)}${c.activo ? '' : ' <span class="chip">oculto</span>'}</b><button class="btn sec sm" data-togg="${c.id}" data-act="${c.activo ? 0 : 1}">${c.activo ? '🙈 Ocultar' : '👁️ Activar'}</button><button class="btn sec sm" data-delcat="${c.id}">🗑</button></div>`).join('') || '<div class="muted small">Catálogo vacío.</div>'}</div><form class="fila fcat" style="margin-top:8px"><input name="nombre" placeholder="Agregar curso al catálogo" required style="flex:1"><button class="btn sm">➕</button></form>` : ''}</div>`;
+    T.onclick = async e => {
+      if (e.target.closest('[data-ed]')) return editarAula(D.aula);
+      const dc = e.target.closest('[data-delc]'); if (dc && confirm('¿Quitar este curso del ' + UN + '? (no borra el catálogo del colegio)')) { await api('curso', { aula_id: D.aula.id, id: +dc.dataset.delc, borrar: 1 }); return render(); }
+      const ad = e.target.closest('[data-add]'); if (ad) { await api('curso', { aula_id: D.aula.id, nombre: ad.dataset.add }); toast('✅ Curso agregado'); return render(); }
+      const tg = e.target.closest('[data-togg]'); if (tg) { await api('catalogo', { id: +tg.dataset.togg, activo: +tg.dataset.act }); return render(); }
+      const dk = e.target.closest('[data-delcat]'); if (dk && confirm('¿Borrar del catálogo del colegio? (no quita los cursos ya agregados a las aulas)')) { await api('catalogo', { id: +dk.dataset.delcat, borrar: 1 }); return render(); }
+    };
+    T.querySelector('.fnew').onsubmit = async e => { e.preventDefault(); await api('curso', { ...form(e.target), aula_id: D.aula.id }); render(); };
+    const fc = T.querySelector('.fcat'); if (fc) fc.onsubmit = async e => { e.preventDefault(); try { await api('catalogo', form(e.target)); toast('✅ Agregado al catálogo'); render(); } catch (er) { toast(er.message); } };
   }
 
   // ================= Ficha del alumno (docente y familia) =================

@@ -1,3 +1,7 @@
+9.149.0 · 📋 Catálogo de cursos del colegio (el docente se los agrega a su aula)
+- En ⚙️ Aula/Grupo hay una lista común «Cursos del colegio». El director o la secretaría arma el catálogo (agregar, ocultar/activar, borrar) y cada docente agrega a su aula los cursos que dicta con un clic, sin reescribirlos. También puede seguir creando cursos sueltos como antes.
+- Backend: tabla cursos_colegio por colegio + GET/POST /api/catalogo (solo director/secretaría/dueño editan; cualquier usuario del colegio ve la lista). Asignar al aula reutiliza POST /api/curso, así que las notas siguen igual. Ocultar o borrar un curso del catálogo NO quita los que ya están en las aulas.
+
 9.148.0 · ➕ Agregar subtemas/evaluaciones en lote (varios de una vez)
 - En 📊 Notas, el botón «➕ Evaluación» ahora deja escribir VARIOS subtemas de golpe: uno por línea (o separados por coma) y se crean todos con la misma fecha y bimestre. Ideal para institutos (p. ej. curso «Peinado» → trenzas, moños, calavera, de novia) y colegios (p. ej. aritmética, álgebra, razonamiento). Antes había que crearlos uno por uno.
 - El docente es quien arma sus propios cursos y subtemas; cada subtema saca su promedio y el alumno/familia los ve reflejados (vacíos primero, llenándose a medida que el profe califica). El director los exporta a Excel. Tope de 60 subtemas por lote; la creación de una sola evaluación sigue igual.

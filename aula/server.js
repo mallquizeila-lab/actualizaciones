@@ -51,6 +51,8 @@ try { db.exec("alter table alumnos add column pago_vence text"); } catch (e) {}
 try { db.exec("alter table alumnos add column pago_baja text"); } catch (e) {}
 try { db.exec("alter table alumnos add column pago_color text"); } catch (e) {}
 try { db.exec("create table if not exists mensualidades (id integer primary key, alumno_id integer, colegio_id integer, periodo text, monto real, metodo text, nota text, registrado_por integer, creado text default (datetime('now')))"); } catch (e) {}
+// 📋 Catálogo de cursos del colegio: lista común que el staff arma; el docente los agrega a su aula (auto-servicio).
+try { db.exec("create table if not exists cursos_colegio (id integer primary key, colegio_id integer, nombre text, activo integer default 1, creado text default (datetime('now')))"); } catch (e) {}
 // 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
@@ -353,6 +355,14 @@ API['POST /api/aula'] = async ({ u, b }) => {
   base.forEach((c, i) => run('insert into cursos(aula_id, nombre, color) values(?,?,?)', id, c, colores[i % colores.length])); return { id };
 };
 API['POST /api/curso'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (b.borrar) { run('delete from cursos where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } if (b.id) run('update cursos set nombre=? where id=? and aula_id=?', limpio(b.nombre, 50), +b.id, a.id); else run('insert into cursos(aula_id, nombre, color) values(?,?,?)', a.id, limpio(b.nombre, 50), '#64748b'); return { ok: 1 }; };
+// 📋 Catálogo de cursos del colegio (lista común). Lo ve cualquier usuario del colegio; solo el staff lo edita.
+API['GET /api/catalogo'] = async ({ u }) => { if (!u.colegio_id) throw 403; return { cursos: q('select id, nombre, activo from cursos_colegio where colegio_id=? order by activo desc, nombre', u.colegio_id), staff: esStaff(u) && u.rol !== 'docente' }; };
+API['POST /api/catalogo'] = async ({ u, b }) => { if (!['director', 'secretaria', 'dueno'].includes(u.rol) || !u.colegio_id) throw 403;
+  if (b.borrar) { run('delete from cursos_colegio where id=? and colegio_id=?', +b.id, u.colegio_id); return { ok: 1 }; }
+  if (b.id) { run('update cursos_colegio set activo=? where id=? and colegio_id=?', b.activo ? 1 : 0, +b.id, u.colegio_id); return { ok: 1 }; }
+  const nombre = limpio(b.nombre, 50); if (!nombre) throw 'Escribe el nombre del curso';
+  if (q1('select 1 from cursos_colegio where colegio_id=? and lower(nombre)=lower(?)', u.colegio_id, nombre)) throw 'Ese curso ya está en el catálogo';
+  return { id: run('insert into cursos_colegio(colegio_id, nombre) values(?,?)', u.colegio_id, nombre).lastInsertRowid }; };
 API['GET /api/aula'] = async ({ u, url }) => {
   const a = aulaDe(u, url.searchParams.get('id')); if (!a) throw 403;
   const alumnos = q('select id, nombres, apellidos, foto is not null foto, nacimiento, dni, consentimiento, (select count(*) from familia f join usuarios x on x.id=f.padre_id where f.alumno_id=alumnos.id and x.rol=\'padre\') padres from alumnos where aula_id=? order by apellidos, nombres', a.id).map(x => ({ ...x, riesgo: riesgo(x.id) }));
