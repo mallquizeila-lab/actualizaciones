@@ -1,3 +1,7 @@
+9.173.0 · 🛡️ Red de seguridad interna: la actualización nocturna se autocomprueba antes de publicar
+- Nueva prueba de humo (aula/pruebas/humo.mjs): revisa sola el camino principal (registro, aulas, alumnos, asistencia, notas, acceso de la familia, el asistente y que carguen los archivos del sitio) con datos desechables.
+- Pensada para que el actualizador del VPS la corra antes de cambiar de versión: si algo básico está roto, NO publica y deja la versión anterior. Así un error nunca llega a los docentes. (Cambio interno; no cambia nada de lo que ves en pantalla.)
+
 9.172.0 · ⚡ Aviso amable cuando quedan pocas consultas gratis, con un toque para conectar tu Gemini
 - Cuando te acercas al tope de consultas gratis del mes (desde el 70 %), aparece un aviso en el chat que te dice cuántas te quedan y un botón «🔑 Conectar gratis».
 - El botón te lleva directo al panel «Conecta tu propia IA», lo abre y deja el cursor en el recuadro de la clave, para que conectes tu Gemini y sigas sin límite. Si ya tienes tu IA conectada, el aviso no aparece.

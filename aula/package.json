@@ -1,0 +1,9 @@
+{
+  "name": "profetok",
+  "private": true,
+  "description": "ProfeTok — plataforma para docentes del Perú. Sin librerías (Node nativo).",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node pruebas/humo.mjs"
+  }
+}
