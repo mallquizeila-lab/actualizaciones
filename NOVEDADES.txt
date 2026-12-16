@@ -1,3 +1,9 @@
+9.168.0 · 🔑 Conectar tu Gemini (gratis) en «Mi asistente», más fácil y a prueba de errores
+- En «🤖 Mi asistente», el panel «Conecta tu propia IA (gratis)» ahora trae un botón grande «🔑 Abrir Google AI Studio (gratis)» que lleva directo a sacar tu clave en una pestaña nueva.
+- Nuevo botón «📋 Pegar»: después de copiar tu clave en AI Studio, con un toque la pegas en el recuadro (ideal en el celular, sin escribir nada).
+- Mientras pegas, Libretín te dice al instante si la clave se ve bien («✅ Se ve bien») o si tiene espacios o quedó incompleta, así no te sale error al conectar.
+- Sin cambios en el servidor: tu clave se sigue guardando cifrada y a la IA nunca se envían datos de tus alumnos.
+
 9.167.0 · ✨ «Sesión desde el libro» con pestañas, imágenes del apoyo visual y descarga en Word
 - La sesión generada ahora se ve en PESTAÑAS: 📝 Sesión · 👩‍🏫 Guía del docente · 🖼️ Apoyo visual · 📚 Fuentes. Más ordenada y fácil de leer (como el diseño que querías).
 - En la pestaña «Apoyo visual», botón «🖼️ Crear las imágenes con mi Gemini»: convierte las láminas descritas en imágenes reales (hasta 4) para proyectar o imprimir, cada una con su botón de descarga. Usa tu cupo gratis de Gemini; no se envían datos de alumnos.

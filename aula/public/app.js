@@ -1181,18 +1181,37 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       box.innerHTML = `<div class="fila" style="align-items:flex-start;gap:10px"><span style="font-size:30px">⚡</span><div style="flex:1;min-width:200px"><h3 style="margin:0">Conecta tu propia IA <span class="chip" style="background:#dcfce7;color:#166534">gratis</span></h3>
 <p class="small muted" style="margin:4px 0 0">${S.conectada ? `✅ <b>Conectada</b> con Google Gemini (clave ····${esc(S.cola || '')}). Libretín y las Herramientas TIC usan <b>tu</b> cupo gratis.${S.etiqueta ? ' Modelo: <b>' + esc(S.etiqueta) + '</b>.' : ''}` : 'Conecta el cupo <b>gratis</b> de Google Gemini para que Libretín te responda sin gastar tus consultas del plan. Tu clave queda en el servidor de tu colegio.'}</p></div>${S.conectada ? '<div class="fila" style="gap:6px;flex-wrap:wrap"><button class="btn sec sm" id="iaProbar">🔍 Probar</button><button class="btn sec sm" id="iaNuevo">✨ Modelo más nuevo</button><button class="btn sec sm" id="iaDesc">Desconectar</button></div>' : ''}</div>${S.conectada ? '<div id="iaProbaR" class="small" style="margin-top:8px"></div>' : ''}
 <details${S.conectada ? '' : ' open'} style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">${S.conectada ? '🔁 Cambiar clave o modelo' : '🔌 Conectar ahora (2 minutos, es gratis)'}</summary>
+${S.conectada ? '' : '<a class="btn sec" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="margin:10px 0 2px;width:100%">🔑 Abrir Google AI Studio (gratis) ↗</a>'}
 <ol class="small muted" style="margin:8px 0;padding-left:20px;line-height:1.7">
 <li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> con tu cuenta de Google (gratis).</li>
 <li>Toca <b>«Crear clave de API»</b> («Create API key»), acepta y <b>copia</b> la clave (empieza con <code>AIza…</code>).</li>
 <li>Pégala aquí abajo, elige el modelo y toca <b>${S.conectada ? 'Actualizar' : 'Conectar'}</b>.</li>
 </ol>
-<form id="iaF" class="fila" style="gap:8px;flex-wrap:wrap;align-items:center"><input name="clave" type="password" autocomplete="off" spellcheck="false" placeholder="Pega tu clave AIza…" style="flex:1;min-width:190px" required><select name="modelo" style="width:auto">${ops}</select><button class="btn">${S.conectada ? 'Actualizar' : 'Conectar'}</button></form>
+<form id="iaF" style="margin-top:2px"><div class="fila" style="gap:8px;flex-wrap:wrap;align-items:center"><input name="clave" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Pega tu clave AIza…" style="flex:1;min-width:170px;font-family:ui-monospace,monospace" required><button type="button" class="btn sec sm" id="iaPegar">📋 Pegar</button><select name="modelo" style="width:auto">${ops}</select><button class="btn" id="iaOk">${S.conectada ? 'Actualizar' : 'Conectar'}</button></div><div class="small" id="iaHint" style="margin:6px 0 0;min-height:18px"></div></form>
 <p class="small muted" style="margin:6px 0 0">🔒 Tu clave se guarda <b>cifrada</b> en el servidor de tu colegio; nunca la mostramos completa ni la compartimos. A la IA nunca se envían apellidos ni datos de tus alumnos.${S.compartida ? ' Si algún día falla tu clave, Libretín sigue funcionando con la IA de ProfeTok.' : ''}</p></details>`;
       const F2 = $('#iaF');
-      if (F2) F2.onsubmit = async e => {
-        e.preventDefault(); const clave = F2.clave.value.trim(); if (!clave) return;
-        await conBoton(F2.querySelector('button'), async () => { const r = await api('tic/ia-conectar', { clave, modelo: F2.modelo.value }); S = Object.assign({}, S, { conectada: true, modelo: r.modelo, cola: r.cola }); toast(r.aviso || '✅ ¡IA conectada! Libretín ya usa tu cupo gratis.'); pintar(); });
-      };
+      if (F2) {
+        const inp = F2.clave, hint = $('#iaHint'), ok = $('#iaOk');
+        const revisar = () => {
+          const t = (inp.value || '').trim();
+          if (!t) { hint.textContent = ''; ok.disabled = false; return; }
+          if (/\s/.test(t)) { hint.innerHTML = '⚠️ La clave no lleva espacios — bórralos.'; hint.style.color = '#b45309'; ok.disabled = true; return; }
+          if (t.length < 20) { hint.innerHTML = 'Sigue pegando… la clave es larga (empieza con <code>AIza…</code>).'; hint.style.color = '#64748b'; ok.disabled = true; return; }
+          if (/^AIza[\w-]{20,}$/.test(t)) { hint.innerHTML = '✅ Se ve bien. Toca <b>' + (S.conectada ? 'Actualizar' : 'Conectar') + '</b>.'; hint.style.color = '#166534'; }
+          else { hint.innerHTML = '👍 Lista para probar. (Normalmente empieza con <code>AIza…</code>.)'; hint.style.color = '#64748b'; }
+          ok.disabled = false;
+        };
+        inp.addEventListener('input', revisar);
+        const peg = $('#iaPegar');
+        if (peg) peg.onclick = async () => {
+          try { const t = ((await navigator.clipboard.readText()) || '').trim(); if (!t) return toast('No hay nada copiado. Copia tu clave en AI Studio.'); inp.value = t; revisar(); inp.focus(); toast('📋 Clave pegada'); }
+          catch (e) { toast('Toca el recuadro y pega tu clave (mantén presionado → Pegar).'); inp.focus(); }
+        };
+        F2.onsubmit = async e => {
+          e.preventDefault(); const clave = (inp.value || '').trim(); if (!clave) return;
+          await conBoton(ok, async () => { const r = await api('tic/ia-conectar', { clave, modelo: F2.modelo.value }); S = Object.assign({}, S, { conectada: true, modelo: r.modelo, cola: r.cola }); toast(r.aviso || '🎉 ¡Gemini conectado! Libretín ya usa tu cupo gratis, sin límite.'); pintar(); });
+        };
+      }
       const d = $('#iaDesc');
       if (d) d.onclick = async () => { if (!confirm('¿Desconectar tu IA? Libretín volverá a usar la IA de ProfeTok.')) return; await conBoton(d, async () => { await api('tic/ia-desconectar', {}); S = Object.assign({}, S, { conectada: false, cola: '' }); toast('IA desconectada'); pintar(); }); };
       const nv = $('#iaNuevo');
