@@ -28,7 +28,7 @@ function crear({ db, q, q1, run, hashPass, nuevaSesion, correo, getS, limpio, ve
   // enlace manual para mandar por WhatsApp: el dueño (a cualquiera) o el docente (a las familias de su aula)
   API['POST /api/clave-enlace'] = async ({ u, b }) => {
     const v = b.email && u.rol === 'dueno' ? q1('select * from usuarios where email=?', String(b.email).toLowerCase().trim()) : q1('select * from usuarios where id=?', +b.usuario_id); if (!v) throw 404;
-    const ok = u.rol === 'dueno' || (['docente', 'director'].includes(u.rol) && v.rol === 'padre' && q('select alumno_id from familia where padre_id=?', v.id).some(f => veAlumno(u, f.alumno_id))) || (u.rol === 'director' && v.colegio_id === u.colegio_id && v.rol === 'docente');
+    const ok = u.rol === 'dueno' || (['docente', 'director'].includes(u.rol) && v.rol === 'padre' && q('select alumno_id from familia where padre_id=?', v.id).some(f => veAlumno(u, f.alumno_id))) || (u.rol === 'director' && v.colegio_id === u.colegio_id && ['docente', 'secretaria'].includes(v.rol));
     if (!ok) throw 403; audit(u.id, 'enlace de contraseña', 'para ' + v.id); return { url: enlace(v.id, 24), nombre: v.nombre, telefono: v.telefono || '' };
   };
   return { API, LIBRES };

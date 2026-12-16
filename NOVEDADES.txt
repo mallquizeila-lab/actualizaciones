@@ -1,3 +1,9 @@
+9.157.0 · 🔑 El director ayuda a recuperar accesos (Mi equipo)
+- En «📋 Mi equipo» cada docente y cada secretaria ahora muestra su correo de acceso 👤 y un botón «🔑 Nueva contraseña». Genera al instante un enlace de un solo uso (vale 24 h) para que esa persona cree una contraseña nueva; se envía por WhatsApp o se copia. Así, si alguien del equipo pierde sus datos, el director lo resuelve en 2 toques.
+- Antes solo se podía generar ese enlace para docentes; ahora también para la secretaria.
+- No se muestran ni guardan contraseñas: siempre es un enlace seguro que caduca y se usa una sola vez.
+- (La recuperación de las familias ya está: desde el alumno, en «📵 La familia no tiene correo», vuelves a generar su usuario y contraseña.)
+
 9.156.0 · 📵 Acceso de la familia SIN correo
 - En «👨‍👩‍👧 Invitar a la familia» hay un botón nuevo: «📵 La familia no tiene correo». Crea al instante una cuenta lista (usuario tipo fam-501 + contraseña fácil) que le entregas por WhatsApp o copias. El padre entra con ese usuario y contraseña, sin necesitar correo.
 - Seguridad: la contraseña NO se guarda (solo su huella). Si la familia la pierde, vuelves a tocar el botón y se genera otra (regenera la misma cuenta, no duplica, y cierra las sesiones viejas).
