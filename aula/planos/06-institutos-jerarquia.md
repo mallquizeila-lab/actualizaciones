@@ -34,6 +34,8 @@ Reusar la tabla `cursos` dándole **jerarquía**, en vez de crear tablas nuevas:
 
 > Alternativa descartada: tablas separadas `programas`/`subcursos`. Más código, más JOINs y duplica lógica (crear, borrar, matricular, promediar) que ya existe para `cursos`. El árbol con `curso_padre` reusa todo.
 
+> **Estado (actualizado):** A ✅ (9.153.0) · C ✅ (9.154.0) · B ✅ (9.155.0) · D ✅ (9.160.0, cohortes en matrícula). Extras entregados: libreta con subcursos agrupados (9.159.0) y export SIAGIE jerárquico + periodo (9.161.0). También «periodos del año» configurables por aula: bimestres/trimestres/semestres (9.158.0, Audio 2).
+
 ## 3. Etapas (entregar en trozos probados)
 
 ### Etapa A — Subcursos (3.er nivel)

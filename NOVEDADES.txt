@@ -1,3 +1,8 @@
+9.161.0 · 📊 Exportar SIAGIE respeta subcursos y el periodo
+- En el Excel de notas (estructura MINEDU), los subcursos salen como columnas «Padre ▸ Hijo» (ej. «Ofimática ▸ Excel», «Ofimática ▸ Word»); los cursos sin subcursos salen con su nombre, como siempre. El curso padre ya no ocupa una columna vacía.
+- El encabezado y el nombre del archivo usan el periodo del aula (Bimestre/Trimestre/Semestre).
+- Colegios normales (sin subcursos): sin cambios.
+
 9.160.0 · 🏁 Cohortes / ritmos dentro de un curso (Plano 06, Etapa D)
 - En 🎟️ Matrícula ahora puedes ponerle a cada alumno una «cohorte» o ritmo (texto libre: «Avanzados», «Empezó marzo», «Grupo A»…). Es opcional.
 - En 📊 Notas aparece un filtro de cohorte (solo si hay alguna): eliges una y el registro muestra solo a esos alumnos. Ideal para institutos donde, dentro del mismo curso, unos van más adelantados que otros.

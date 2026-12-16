@@ -21,13 +21,21 @@ function crear({ q, q1, aNum, letraDe, hoy }) {
     const col = q1('select * from colegios where id=?', au.colegio_id);
     const docente = q1('select nombre from usuarios where id=?', au.docente_id)?.nombre || '';
     const escala = au.escala, vig = escala === 'vigesimal';
-    const cursos = q('select id, nombre from cursos where aula_id=? order by id', aulaId);
+    const perNom = ({ 2: 'Semestre', 3: 'Trimestre', 4: 'Bimestre' })[au.periodos] || 'Bimestre';
+    // Jerarquía: las notas viven en el curso hoja. Columnas = hojas; un subcurso se rotula «Padre ▸ Hijo». Un colegio sin subcursos queda igual que antes.
+    const todos = q('select id, nombre, curso_padre from cursos where aula_id=? order by id', aulaId);
+    const cursos = [];
+    for (const t of todos.filter(c => !c.curso_padre)) {
+      const hijos = todos.filter(c => c.curso_padre === t.id);
+      if (hijos.length) for (const h of hijos) cursos.push({ id: h.id, nombre: t.nombre + ' ▸ ' + h.nombre });
+      else cursos.push({ id: t.id, nombre: t.nombre });
+    }
     const alumnos = q('select id, dni, apellidos, nombres from alumnos where aula_id=? order by apellidos, nombres', aulaId);
     const bimN = /^[1-4]$/.test(String(bim || '')) ? +bim : null;
 
     const rows = [];
     rows.push([{ v: (col?.nombre || 'ProfeTok') + ' — Acta de notas (estructura MINEDU)', b: true }]);
-    rows.push([{ v: `${au.nivel || ''} · ${au.grado || ''} ${au.seccion || ''}`.replace(/\s+/g, ' ').trim() }, '', { v: `Periodo: ${bimN ? 'Bimestre ' + bimN : 'Todo el año'}` }]);
+    rows.push([{ v: `${au.nivel || ''} · ${au.grado || ''} ${au.seccion || ''}`.replace(/\s+/g, ' ').trim() }, '', { v: `Periodo: ${bimN ? perNom + ' ' + bimN : 'Todo el año'}` }]);
     rows.push([{ v: `Docente: ${docente}` }, '', { v: `Escala: ${vig ? 'Vigesimal (0–20)' : 'Literal (AD/A/B/C)'}` }, '', { v: `Emitido: ${hoy()}` }]);
     rows.push([]);
     rows.push([{ v: 'N°', b: true }, { v: 'DNI', b: true }, { v: 'Apellidos y Nombres', b: true },
@@ -52,7 +60,7 @@ function crear({ q, q1, aNum, letraDe, hoy }) {
     if (!alumnos.length) rows.push([{ v: 'Este aula aún no tiene alumnos.' }]);
 
     const marca = `${(au.grado || '').replace(/\s+/g, '')}${au.seccion || ''}`.replace(/[^\w-]/g, '') || 'aula';
-    const nombre = `SIAGIE-${marca}-${bimN ? 'B' + bimN : 'anual'}-${hoy()}.xlsx`;
+    const nombre = `SIAGIE-${marca}-${bimN ? perNom[0] + bimN : 'anual'}-${hoy()}.xlsx`;
     return { buf: xlsx.libro('Notas', rows), nombre };
   }
 
