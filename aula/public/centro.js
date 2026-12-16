@@ -225,6 +225,20 @@
     }
     return { urls, total: pdf.numPages };
   }
+  // Saca el TEXTO de un PDF (si lo tiene). Mandar texto a la IA es más barato y exacto que mandar la página como imagen.
+  // Devuelve '' cuando el PDF es un escaneo (sin capa de texto): ahí sí conviene procesarlo como imagen.
+  async function pdfTexto(file) {
+    const lib = await pdfLib();
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const tope = Math.min(pdf.numPages, 20); let txt = '';
+    for (let p = 1; p <= tope; p++) {
+      const page = await pdf.getPage(p);
+      const c = await page.getTextContent();
+      const linea = c.items.map(it => it.str).join(' ').replace(/[ \t]+/g, ' ').trim();
+      if (linea) txt += (txt ? '\n\n' : '') + '— p. ' + p + ' —\n' + linea;
+    }
+    return txt.trim();
+  }
 
   // Herramienta «Sesión desde el libro»: sube fotos / PDF / Word del MINEDU + estilo → sesión completa.
   function sesionForm() {
@@ -266,9 +280,17 @@
           if (/^image\//.test(type)) { if (fotos.length >= TOPE) { CTX.toast('Máximo ' + TOPE + ' páginas de imagen.'); break; } fotos.push(await achicar(f)); }
           else if (type === 'application/pdf' || name.endsWith('.pdf')) {
             CTX.toast('Leyendo el PDF…');
-            const { urls, total } = await pdfAImagenes(f, TOPE, fotos.length);
-            urls.forEach(u => fotos.push(u));
-            if (total > urls.length) CTX.toast('El PDF tiene más páginas que el máximo (' + TOPE + '). Tomé las primeras.');
+            let txt = ''; try { txt = await pdfTexto(f); } catch (e) {}
+            // ¿Trae texto de verdad (no un escaneo)? Entonces va como texto: más rápido y más económico.
+            const neto = txt.replace(/—\s*p\.\s*\d+\s*—/g, '').replace(/\s/g, '').length;
+            if (neto >= 200 && textos.length < 6) {
+              textos.push({ name: f.name || 'documento.pdf', text: txt.slice(0, 16000) });
+              CTX.toast('📄 Leí el texto del PDF (más rápido y económico para la IA).');
+            } else {
+              const { urls, total } = await pdfAImagenes(f, TOPE, fotos.length);
+              urls.forEach(u => fotos.push(u));
+              if (total > urls.length) CTX.toast('El PDF tiene más páginas que el máximo (' + TOPE + '). Tomé las primeras.');
+            }
           }
           else if (name.endsWith('.docx') || name.endsWith('.doc') || /wordprocessing|msword/.test(type)) {
             if (textos.length >= 6) { CTX.toast('Máximo 6 documentos de texto.'); continue; }
@@ -298,7 +320,8 @@
         const r = await CTX.api('herr/sesion', datos);
         if (r.aviso) { CTX.toast(r.aviso); return; }
         if (!r.sesion) { CTX.toast('No se pudo generar. Intenta con fotos más nítidas.'); return; }
-        herrResultado('sesion', r.sesion.titulo || 'Sesión de aprendizaje', sesionMarkdown(r.sesion));
+        const sx = r.sesion; sx._grado = datos.grado || ''; sx._area = datos.area || '';
+        herrResultado('sesion', sx.titulo || 'Sesión de aprendizaje', sesionMarkdown(sx), null, sx);
       } catch (er) { CTX.toast('⚠️ ' + er.message); }
       finally { btn.disabled = false; btn.textContent = t0; }
     };
@@ -349,7 +372,7 @@
 
   function volver() { pintar(); }
 
-  function herrForm(id) {
+  function herrForm(id, prefill) {
     const H = HERR[id]; if (!H) return; const M = CTX._M; if (!M) return;
     try { CTX.api('centro/abrir', { tool: id }); } catch (e) {}
     M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${CTX.esc(H.nom)}</h2></div>
@@ -363,10 +386,11 @@
       catch (er) { CTX.toast('⚠️ ' + er.message); }
       finally { btn.disabled = false; btn.textContent = txt0; }
     };
+    if (prefill) Object.entries(prefill).forEach(([k, v]) => { const el = M.querySelector('#chForm [name="' + k + '"]'); if (el && v) el.value = v; });
   }
 
   // Muestra el resultado (recién generado o un trabajo guardado) con imprimir/copiar/guardar.
-  function herrResultado(tool, titulo, texto, savedId) {
+  function herrResultado(tool, titulo, texto, savedId, sdata) {
     const H = HERR[tool] || { ic: '📄', nom: 'Trabajo' }; const M = CTX._M; if (!M) return; const esc = CTX.esc;
     let out = M.querySelector('#chOut'); if (!out) { M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${esc(H.nom)}</h2></div><div id="chOut"></div></div>`; M.querySelector('[data-volver]').onclick = volver; out = M.querySelector('#chOut'); }
     out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px">${savedId ? '' : '<button class="btn sm" data-guardar>💾 Guardar</button>'}<button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
@@ -376,6 +400,55 @@
     if (g) g.onclick = async () => { const titulo2 = out.querySelector('#chTit').value || H.nom; try { const r = await CTX.api('centro/trabajo', { tool, titulo: titulo2, datos: texto }); DATA.trabajos = [{ id: r.id, tool, titulo: titulo2, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; g.textContent = '✅ Guardado'; g.disabled = true; CTX.toast('💾 Guardado en «Mis trabajos»'); } catch (er) { CTX.toast('⚠️ ' + er.message); } };
     out.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(texto); CTX.toast('📋 Copiado'); };
     out.querySelector('[data-imprimir]').onclick = () => imprimir(out.querySelector('#chTit').value || H.nom, out.querySelector('#chDoc').innerHTML);
+    if (tool === 'sesion' && sdata) montarPuentes(out, sdata);
+  }
+
+  // 🔗 Puentes: de la sesión recién armada → directo a la ficha de trabajo o a una evaluación del aula (lista de cotejo).
+  function montarPuentes(out, s) {
+    const esc = CTX.esc;
+    const crit = (s.criterios || []).filter(x => x && String(x).trim());
+    const pan = document.createElement('div'); pan.className = 'card'; pan.style.marginTop = '10px';
+    pan.innerHTML = `<div class="fila" style="gap:8px;flex-wrap:wrap;align-items:center"><b>➡️ ¿Y ahora qué?</b>
+      <button class="btn sec sm" data-pficha>📄 Crear la ficha de esta sesión</button>
+      <button class="btn sec sm" data-peval>✅ Pasar a mi aula (lista de cotejo)</button></div>
+      <div id="puenteBox" style="margin-top:10px"></div>`;
+    out.appendChild(pan);
+    pan.querySelector('[data-pficha]').onclick = () => {
+      const areaF = { com: 'comunicacion', mat: 'matematica', cyt: 'ciencia', ps: 'historia', art: 'practica', ef: 'practica', rel: 'practica' };
+      herrForm('fichas', { tema: s.tema || s.titulo || '', grado: s._grado || '', tipo: areaF[s._area] || 'lectura' });
+    };
+    pan.querySelector('[data-peval]').onclick = () => pintarEval(pan.querySelector('#puenteBox'), s, crit);
+  }
+
+  // Panel para crear la evaluación en un aula/curso elegido, marcando qué criterios se vuelven columnas de 📊 Notas.
+  function pintarEval(box, s, crit) {
+    const esc = CTX.esc; const aulas = (CTX.YO && CTX.YO.aulas) || [];
+    if (!aulas.length) { box.innerHTML = '<p class="muted">Primero crea un aula para pasar la evaluación 🙂</p>'; return; }
+    const critArr = crit.length ? crit : [s.titulo || 'Evaluación'];
+    box.innerHTML = `<div class="grid g2"><div><label>Aula</label><select id="pvAula">${aulas.map(a => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('')}</select></div>
+      <div><label>Curso</label><select id="pvCurso"><option>Cargando…</option></select></div></div>
+      <label style="margin-top:6px">¿Qué criterios crear como columnas en 📊 Notas?</label>
+      <div id="pvCrit" class="se-docs">${critArr.map((c, i) => `<label class="se-docf" style="cursor:pointer"><input type="checkbox" data-c="${i}" checked> <span class="nm">${esc(c)}</span></label>`).join('')}</div>
+      <div class="fila" style="margin-top:10px"><button class="btn sm" id="pvGo">✅ Crear en mi aula</button></div>`;
+    const selA = box.querySelector('#pvAula'), selC = box.querySelector('#pvCurso');
+    const cargarCursos = async () => {
+      selC.innerHTML = '<option>Cargando…</option>';
+      try { const r = await CTX.api('aula?id=' + selA.value); selC.innerHTML = (r.cursos || []).map(c => `<option value="${c.id}">${esc(c.nombre)}</option>`).join('') || '<option value="">(este grupo no tiene cursos)</option>'; }
+      catch (e) { selC.innerHTML = '<option value="">(no se pudo cargar)</option>'; }
+    };
+    selA.onchange = cargarCursos; cargarCursos();
+    box.querySelector('#pvGo').onclick = async () => {
+      const cid = selC.value; if (!cid) { CTX.toast('Elige un curso 🙂'); return; }
+      const titulos = critArr.filter((_, i) => box.querySelector('[data-c="' + i + '"]') && box.querySelector('[data-c="' + i + '"]').checked).map(x => String(x).slice(0, 80));
+      if (!titulos.length) { CTX.toast('Marca al menos un criterio.'); return; }
+      const go = box.querySelector('#pvGo'); go.disabled = true; go.textContent = '⏳ Creando…';
+      try {
+        await CTX.api('evaluacion', { aula_id: +selA.value, curso_id: +cid, titulos, tipo: 'Cotejo', bimestre: 1 });
+        const curNom = selC.options[selC.selectedIndex] ? selC.options[selC.selectedIndex].text : '';
+        box.innerHTML = `<p>✅ Se crearon <b>${titulos.length}</b> criterio(s) en <b>${esc(curNom)}</b> (como «Cotejo», 1.er periodo). <a href="#/aula/${selA.value}/notas">Ir a 📊 Notas para calificar →</a></p>`;
+        CTX.toast('✅ Listo: ya aparece en 📊 Notas.');
+      } catch (er) { CTX.toast('⚠️ ' + er.message); go.disabled = false; go.textContent = '✅ Crear en mi aula'; }
+    };
   }
 
   function imprimir(titulo, html) {

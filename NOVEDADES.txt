@@ -1,3 +1,8 @@
+9.163.0 · 🔗 «Sesión desde el libro»: puentes a ficha y a notas + PDF más barato
+- Al terminar una sesión, aparecen dos botones nuevos: «📄 Crear la ficha de esta sesión» (abre el Generador de fichas ya con el tema, grado y tipo cargados) y «✅ Pasar a mi aula (lista de cotejo)» (crea los criterios de la sesión como columnas en 📊 Notas del curso que elijas, listas para calificar). El puente sesión → evaluación conecta la planificación con las notas reales.
+- Ahorro de IA: si el PDF del MINEDU trae texto (la mayoría), ahora se lee como TEXTO en vez de mandar cada página como imagen. Es más rápido, más exacto y gasta menos de tu cupo de Gemini. Los PDF escaneados (sin texto) y las fotos siguen yendo como imagen, igual que antes.
+- 100% compatible: el flujo de armar la sesión no cambió; los botones solo aparecen cuando acabas de generarla.
+
 9.162.0 · 📴 Modo sin internet: asistencia y notas se guardan y se sincronizan solas (Plano 01)
 - Si te quedas sin señal en plena toma de asistencia o cargando notas, ya no pierdes nada: el cambio se guarda en el dispositivo y se envía solo al volver internet (o al abrir la app de nuevo).
 - Abajo aparece un aviso flotante «⏳ N cambios sin sincronizar»; puedes tocarlo para reintentar al instante.
