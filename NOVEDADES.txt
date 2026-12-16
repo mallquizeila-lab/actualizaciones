@@ -1,3 +1,8 @@
+9.155.0 · 🕗 Turno del alumno (mañana/tarde/noche) + filtro (Plano 06, Etapa B)
+- Al crear o editar un alumno puedes elegir su turno (mañana, tarde o noche). Sale como etiqueta 🕗 en la lista de alumnos y en la asistencia.
+- En 📊 Notas y en ✅ Asistencia aparece un filtro «turno» (solo si hay alumnos con turno): eliges un turno y la tabla muestra únicamente a esos alumnos. Útil para institutos con el mismo grupo repartido en varios turnos.
+- 100% compatible: si un alumno no tiene turno, nada cambia y el filtro ni aparece.
+
 9.154.0 · ✏️ Calificar al tocar al alumno (Plano 06, Etapa C)
 - En la ficha del alumno (docente/dirección) hay una tarjeta «✏️ Calificar»: muestra SUS cursos y subcursos asignados con cada criterio de evaluación y una casilla de nota. Escribes la nota y se guarda sola (AD/A/B/C o 0–20), con el promedio por curso/subcurso al lado. Ideal para institutos: evalúas a cada alumno en tiempo real sin entrar al registro completo.
 - Respeta la matrícula (solo salen sus cursos) y la jerarquía programa ▸ subcurso. Para no llenar de avisos a la familia en cada ajuste, el guardado desde la ficha es silencioso (los avisos siguen saliendo desde el registro de 📊 Notas).
