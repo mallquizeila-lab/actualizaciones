@@ -1056,6 +1056,20 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   };
   const tituloDe = t => (/^#+\s*(.+)$/m.exec(t || '')?.[1] || String(t || '').split('\n').find(x => x.trim()) || 'Documento de Libretín').replace(/[*#]/g, '').trim().slice(0, 80);
+  // 🔊 Leer en voz alta (voz gratis del navegador, es-PE). Un toque lee; otro toque detiene.
+  let _tts = null; // { btn, lbl }
+  const limpiarParaVoz = t => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#*_`>|]/g, ' ').replace(/^\s*[-•]\s*/gm, '. ').replace(/\s+/g, ' ').trim();
+  const pararVoz = () => { try { speechSynthesis.cancel(); } catch (e) {} if (_tts && _tts.btn && _tts.btn.isConnected) _tts.btn.innerHTML = _tts.lbl; _tts = null; };
+  const leerVoz = (btn, texto) => {
+    if (!('speechSynthesis' in window)) return toast('Tu navegador no puede leer en voz alta, profe.');
+    const activo = _tts && _tts.btn === btn; pararVoz(); if (activo) return; // tocar de nuevo = detener
+    const t = limpiarParaVoz(texto); if (!t) return;
+    const u = new SpeechSynthesisUtterance(t.slice(0, 6000)); u.lang = 'es-PE'; u.rate = 1;
+    try { const v = speechSynthesis.getVoices().find(x => /es[-_]/i.test(x.lang)); if (v) u.voice = v; } catch (e) {}
+    const lbl = btn.innerHTML; _tts = { btn, lbl }; btn.innerHTML = '⏹️ Detener';
+    u.onend = u.onerror = () => { if (_tts && _tts.btn === btn) { if (btn.isConnected) btn.innerHTML = lbl; _tts = null; } };
+    try { speechSynthesis.speak(u); } catch (e) { pararVoz(); }
+  };
   const md = t => { const L = esc(t).split('\n'); let h = '', lista = false, tabla = [];
     const flushT = () => { if (!tabla.length) return; const filas = tabla.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r)); h += `<div class="scroll" style="max-height:none;margin:8px 0"><table class="tabla">${filas.map((r, i) => `<tr>${r.replace(/^\s*\||\|\s*$/g, '').split('|').map(c => i ? `<td>${c.trim()}</td>` : `<th>${c.trim()}</th>`).join('')}</tr>`).join('')}</table></div>`; tabla = []; };
     for (let l of L) { if (/^\s*\|.*\|\s*$/.test(l)) { if (lista) { h += '</ul>'; lista = false; } tabla.push(l); continue; } flushT();
@@ -1069,7 +1083,7 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
     let A; try { A = await api('asistente'); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     const aulaTxt = () => { const a = A.aulas.find(x => x.id === +($('#asAula')?.value || 0)); return a ? `${a.nombre} (${[a.nivel, a.grado].filter(Boolean).join(' ')})` : 'mi aula'; };
     const burbuja = m => m.rol === 'user' ? `<div style="align-self:flex-end;max-width:85%;background:var(--c);color:#fff;border-radius:16px 16px 4px 16px;padding:10px 14px;white-space:pre-wrap">${esc(m.texto)}</div>`
-      : `<div class="card" data-msg="${m.id}" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><div class="resp">${md(m.texto)}</div><div class="fila noprint" style="margin-top:8px;gap:6px"><button class="btn sec sm" data-copiar="${m.id}">📋 Copiar</button><button class="btn sec sm" data-word="${m.id}">📄 Word</button><button class="btn sec sm" data-imprimir="${m.id}">🖨️ Imprimir</button><button class="btn sec sm" data-correo="${m.id}">📧 Enviar a familias</button></div></div>`;
+      : `<div class="card" data-msg="${m.id}" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><div class="resp">${md(m.texto)}</div><div class="fila noprint" style="margin-top:8px;gap:6px"><button class="btn sec sm" data-copiar="${m.id}">📋 Copiar</button><button class="btn sec sm" data-leer="${m.id}">🔊 Escuchar</button><button class="btn sec sm" data-word="${m.id}">📄 Word</button><button class="btn sec sm" data-imprimir="${m.id}">🖨️ Imprimir</button><button class="btn sec sm" data-correo="${m.id}">📧 Enviar a familias</button></div></div>`;
     const EJEMPLOS = [
       ['📝', 'Una sesión de Comunicación para 3.° de primaria sobre la familia'],
       ['❓', 'Un examen de 10 preguntas de Ciencia (5.°) sobre el cuerpo humano'],
@@ -1184,13 +1198,14 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       const a = e.target.closest('[data-acc]'); if (a) { const t = ACCIONES[+a.dataset.acc][2].replace('{aula}', aulaTxt()); F.mensaje.value = t; F.mensaje.focus(); const i = t.indexOf('['); if (i >= 0) F.mensaje.setSelectionRange(i, t.indexOf(']', i) + 1); return; }
       const c = e.target.closest('[data-copiar]'); if (c) { navigator.clipboard?.writeText(textos[c.dataset.copiar] || ''); toast('📋 Copiado'); }
       const w = e.target.closest('[data-word]'); if (w) { const t = textos[w.dataset.word] || ''; descargarDocWord(tituloDe(t), md(t)); toast('📄 Descargando en Word…'); }
+      const lv = e.target.closest('[data-leer]'); if (lv) { leerVoz(lv, textos[lv.dataset.leer] || ''); return; }
       const p = e.target.closest('[data-imprimir]'); if (p) { const col = YO.colegio || {}; const w = window.open('', '_blank'); w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(col.nombre || 'ProfeTok')}</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#0f172a;line-height:1.5}h3{color:${esc(col.color || '#0284c7')}}table{border-collapse:collapse;width:100%}td,th{border:1px solid #cbd5e1;padding:6px;text-align:left}.enc{border-bottom:3px solid ${esc(col.color || '#0284c7')};margin-bottom:14px;padding-bottom:8px}</style><div class="enc"><b style="font-size:1.2rem">${esc(col.nombre || '')}</b><br><small>${esc(YO.usuario.nombre)} · ${new Date().toLocaleDateString('es-PE')}</small></div>${md(textos[p.dataset.imprimir] || '')}<script>print()<\/script>`); w.document.close(); }
       const co = e.target.closest('[data-correo]'); if (co) { const t = textos[co.dataset.correo] || '', aula = +($('#asAula')?.value || 0); if (!aula) return toast('Primero crea tu aula'); const tit = (/^#+\s*(.+)$/m.exec(t)?.[1] || 'Mensaje de tu docente').replace(/\*/g, '').slice(0, 100); sessionStorage.setItem('prefill', JSON.stringify({ asunto: tit, cuerpo: t.replace(/^#+\s*/gm, '').replace(/\*\*/g, '').slice(0, 3800) })); location.hash = `#/aula/${aula}/correos`; }
-      if (e.target.closest('[data-borrar]') && confirm('¿Borrar toda la conversación?')) { await api('asistente-borrar', {}); asistenteV(); }
+      if (e.target.closest('[data-borrar]') && confirm('¿Borrar toda la conversación?')) { pararVoz(); await api('asistente-borrar', {}); asistenteV(); }
     };
     const esTactil = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
     F.mensaje.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!e.shiftKey && !esTactil))) { e.preventDefault(); F.requestSubmit(); } };
-    F.onsubmit = async e => { e.preventDefault(); const t = F.mensaje.value.trim();
+    F.onsubmit = async e => { e.preventDefault(); pararVoz(); const t = F.mensaje.value.trim();
       if (!t && !pend) return;
       const envio = { mensaje: t }; let userHTML;
       if (pend && pend.tipo === 'foto') { envio.imagen = pend.url; userHTML = `<div style="align-self:flex-end;max-width:85%;background:var(--c);color:#fff;border-radius:16px 16px 4px 16px;padding:8px"><img src="${pend.url}" alt="" style="max-width:220px;border-radius:10px;display:block">${t ? `<div style="padding:6px 4px 2px;white-space:pre-wrap">${esc(t)}</div>` : ''}</div>`; }

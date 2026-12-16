@@ -1,3 +1,7 @@
+9.171.0 · 🔊 Escuchar las respuestas de Libretín en voz alta (chat de «Mi asistente»)
+- Cada respuesta de Libretín tiene ahora un botón «🔊 Escuchar»: la lee en voz alta (voz del celular o la PC, es-PE), útil para oírla mientras preparas material o para modelar la lectura en clase. Tócalo de nuevo y se detiene («⏹️ Detener»).
+- Es gratis y funciona sin internet (usa la voz del propio dispositivo); no gasta tu cupo ni envía nada a la nube.
+
 9.170.0 · 📄 Descargar en Word las respuestas de Libretín (chat de «Mi asistente»)
 - Cada respuesta de Libretín en el chat ahora tiene un botón «📄 Word»: descarga el texto como documento Word (.doc) para editarlo o entregarlo a la UGEL, igual que ya hacían las herramientas del Centro.
 - Se suma a los botones que ya tenía: 📋 Copiar, 🖨️ Imprimir y 📧 Enviar a familias.
