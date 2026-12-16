@@ -1,3 +1,9 @@
+9.164.0 · 🎓 Formularios de grupo/alumno más claros (institutos/CEPRIN)
+- Nuevo grupo: ahora el campo de «Docente a cargo» aparece siempre. Si el docente ya está en ProfeTok lo eliges de la lista; si todavía no tiene cuenta, puedes escribir su nombre a mano y se muestra como docente del grupo (en tus aulas, la ficha del alumno y reportes). Al vincular luego un docente real, manda su nombre.
+- En institutos, «Ciclo» y «Turno» del grupo quedan marcados como (opcional): no estorban a los CEPRIN/academias que no usan ciclo fijo.
+- Nuevo alumno: en institutos el «Código del estudiante» (ej. 501) sale arriba, destacado y con número sugerido automático (el siguiente al último). En colegios se mantiene igual (código y turno abajo, opcionales).
+- 100% compatible: los colegios regulares no ven cambios.
+
 9.163.0 · 🔗 «Sesión desde el libro»: puentes a ficha y a notas + PDF más barato
 - Al terminar una sesión, aparecen dos botones nuevos: «📄 Crear la ficha de esta sesión» (abre el Generador de fichas ya con el tema, grado y tipo cargados) y «✅ Pasar a mi aula (lista de cotejo)» (crea los criterios de la sesión como columnas en 📊 Notas del curso que elijas, listas para calificar). El puente sesión → evaluación conecta la planificación con las notas reales.
 - Ahorro de IA: si el PDF del MINEDU trae texto (la mayoría), ahora se lee como TEXTO en vez de mandar cada página como imagen. Es más rápido, más exacto y gasta menos de tu cupo de Gemini. Los PDF escaneados (sin texto) y las fotos siguen yendo como imagen, igual que antes.
