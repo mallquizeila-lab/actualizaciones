@@ -1,3 +1,7 @@
+9.153.0 · 🌳 Subcursos (institutos): un curso con subcursos (Plano 06, Etapa A)
+- En ⚙️ Aula/Grupo, cada curso puede tener subcursos (ej. Ofimática ▸ Windows, Excel, Word). Se agregan con el botón «➕ sub» (varios de una vez, uno por línea). En 📊 Notas el selector muestra la jerarquía (curso y, debajo, ▸ subcurso) y las notas/criterios van en el curso o subcurso de más abajo.
+- Compatible: sin subcursos, todo igual que hoy. Máximo 2 niveles (un subcurso no tiene sub-subcursos: se reacomodan solos bajo el curso). Borrar un curso borra también sus subcursos. Primera etapa de la idea de institutos; siguen la vista «calificar al alumno» y el turno.
+
 9.152.0 · 🔢 Código del alumno (institutos): en registro, asistencia y carnet
 - Cada alumno puede tener un código corto propio del instituto (ej. Juanita = 501). Se pone al crear/editar al alumno (al crear uno nuevo se sugiere el siguiente número). Aparece junto al nombre en el registro de notas y en la asistencia, y en el carnet sale pequeño en la esquina inferior («N° 501»).
 - Es un dato VISIBLE y distinto del código secreto del QR del carnet (ese sigue siendo intransferible y no se muestra). Déjalo vacío si no lo usas: colegios normales no cambian en nada.

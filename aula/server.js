@@ -58,6 +58,9 @@ try { db.exec("create table if not exists matricula (curso_id integer, alumno_id
 try { db.exec("create index if not exists mat_curso on matricula(curso_id)"); } catch (e) {}
 // 🔢 Código visible del alumno (institutos): un número corto propio del instituto (ej. 501), distinto del código secreto del QR. Se muestra en registro, asistencia y carnet.
 try { db.exec("alter table alumnos add column codigo_inst text"); } catch (e) {}
+// 🌳 Jerarquía de cursos (institutos): un curso puede ser hijo de otro → subcurso (ej. Ofimática ▸ Excel). null = curso raíz (como siempre). Los criterios (evaluaciones) cuelgan del curso hoja.
+try { db.exec("alter table cursos add column curso_padre integer"); } catch (e) {}
+try { db.exec("create index if not exists cur_padre on cursos(curso_padre)"); } catch (e) {}
 // 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
@@ -202,7 +205,7 @@ function fichaAlumno(aid, u) {
   const cursos = q('select * from cursos c where c.aula_id=? and (not exists(select 1 from matricula m where m.curso_id=c.id) or exists(select 1 from matricula m where m.curso_id=c.id and m.alumno_id=?)) order by c.id', al.aula_id, aid).map(c => {
     const ev = q('select e.*, n.valor, n.comentario from evaluaciones e left join notas n on n.evaluacion_id=e.id and n.alumno_id=? where e.curso_id=? order by e.fecha', aid, c.id);
     const vals = ev.map(e => aNum(e.valor, au.escala)).filter(v => v != null); const p = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    return { id: c.id, nombre: c.nombre, color: c.color, promedio: letraDe(p, au.escala), num: p, evaluaciones: ev.map(e => ({ titulo: e.titulo, fecha: e.fecha, bimestre: e.bimestre, valor: e.valor || null, comentario: e.comentario || '' })) };
+    return { id: c.id, nombre: c.nombre, color: c.color, curso_padre: c.curso_padre || null, promedio: letraDe(p, au.escala), num: p, evaluaciones: ev.map(e => ({ titulo: e.titulo, fecha: e.fecha, bimestre: e.bimestre, valor: e.valor || null, comentario: e.comentario || '' })) };
   });
   const asis = q('select fecha, estado from asistencia where alumno_id=? order by fecha desc limit 120', aid);
   const tareas = q("select t.id, t.titulo, t.descripcion, t.entrega, c.nombre curso, coalesce(e.estado,'pendiente') estado from tareas t left join cursos c on c.id=t.curso_id left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? order by t.entrega desc limit 60", aid, al.aula_id);
@@ -359,7 +362,11 @@ API['POST /api/aula'] = async ({ u, b }) => {
   const colores = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6', '#6366f1', '#84cc16'];
   base.forEach((c, i) => run('insert into cursos(aula_id, nombre, color) values(?,?,?)', id, c, colores[i % colores.length])); return { id };
 };
-API['POST /api/curso'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (b.borrar) { run('delete from cursos where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } if (b.id) run('update cursos set nombre=? where id=? and aula_id=?', limpio(b.nombre, 50), +b.id, a.id); else run('insert into cursos(aula_id, nombre, color) values(?,?,?)', a.id, limpio(b.nombre, 50), '#64748b'); return { ok: 1 }; };
+API['POST /api/curso'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403;
+  if (b.borrar) { run('delete from cursos where curso_padre=? and aula_id=?', +b.id, a.id); run('delete from cursos where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } // borra el curso y sus subcursos
+  if (b.id) { run('update cursos set nombre=? where id=? and aula_id=?', limpio(b.nombre, 50), +b.id, a.id); return { ok: 1 }; }
+  let padre = null; if (b.curso_padre) { const p = q1('select id, curso_padre from cursos where id=? and aula_id=?', +b.curso_padre, a.id); if (!p) throw 'Curso padre no válido'; padre = p.curso_padre || p.id; } // máximo 2 niveles: un subcurso no tiene sub-subcursos
+  return { id: run('insert into cursos(aula_id, nombre, color, curso_padre) values(?,?,?,?)', a.id, limpio(b.nombre, 50), '#64748b', padre).lastInsertRowid }; };
 // 📋 Catálogo de cursos del colegio (lista común). Lo ve cualquier usuario del colegio; solo el staff lo edita.
 API['GET /api/catalogo'] = async ({ u }) => { if (!u.colegio_id) throw 403; return { cursos: q('select id, nombre, activo from cursos_colegio where colegio_id=? order by activo desc, nombre', u.colegio_id), staff: esStaff(u) && u.rol !== 'docente' }; };
 API['POST /api/catalogo'] = async ({ u, b }) => { if (!['director', 'secretaria', 'dueno'].includes(u.rol) || !u.colegio_id) throw 403;
