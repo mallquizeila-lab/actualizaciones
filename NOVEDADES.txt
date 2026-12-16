@@ -1,3 +1,7 @@
+9.154.0 · ✏️ Calificar al tocar al alumno (Plano 06, Etapa C)
+- En la ficha del alumno (docente/dirección) hay una tarjeta «✏️ Calificar»: muestra SUS cursos y subcursos asignados con cada criterio de evaluación y una casilla de nota. Escribes la nota y se guarda sola (AD/A/B/C o 0–20), con el promedio por curso/subcurso al lado. Ideal para institutos: evalúas a cada alumno en tiempo real sin entrar al registro completo.
+- Respeta la matrícula (solo salen sus cursos) y la jerarquía programa ▸ subcurso. Para no llenar de avisos a la familia en cada ajuste, el guardado desde la ficha es silencioso (los avisos siguen saliendo desde el registro de 📊 Notas).
+
 9.153.0 · 🌳 Subcursos (institutos): un curso con subcursos (Plano 06, Etapa A)
 - En ⚙️ Aula/Grupo, cada curso puede tener subcursos (ej. Ofimática ▸ Windows, Excel, Word). Se agregan con el botón «➕ sub» (varios de una vez, uno por línea). En 📊 Notas el selector muestra la jerarquía (curso y, debajo, ▸ subcurso) y las notas/criterios van en el curso o subcurso de más abajo.
 - Compatible: sin subcursos, todo igual que hoy. Máximo 2 niveles (un subcurso no tiene sub-subcursos: se reacomodan solos bajo el curso). Borrar un curso borra también sus subcursos. Primera etapa de la idea de institutos; siguen la vista «calificar al alumno» y el turno.

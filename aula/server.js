@@ -205,7 +205,7 @@ function fichaAlumno(aid, u) {
   const cursos = q('select * from cursos c where c.aula_id=? and (not exists(select 1 from matricula m where m.curso_id=c.id) or exists(select 1 from matricula m where m.curso_id=c.id and m.alumno_id=?)) order by c.id', al.aula_id, aid).map(c => {
     const ev = q('select e.*, n.valor, n.comentario from evaluaciones e left join notas n on n.evaluacion_id=e.id and n.alumno_id=? where e.curso_id=? order by e.fecha', aid, c.id);
     const vals = ev.map(e => aNum(e.valor, au.escala)).filter(v => v != null); const p = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
-    return { id: c.id, nombre: c.nombre, color: c.color, curso_padre: c.curso_padre || null, promedio: letraDe(p, au.escala), num: p, evaluaciones: ev.map(e => ({ titulo: e.titulo, fecha: e.fecha, bimestre: e.bimestre, valor: e.valor || null, comentario: e.comentario || '' })) };
+    return { id: c.id, nombre: c.nombre, color: c.color, curso_padre: c.curso_padre || null, promedio: letraDe(p, au.escala), num: p, evaluaciones: ev.map(e => ({ id: e.id, titulo: e.titulo, fecha: e.fecha, bimestre: e.bimestre, valor: e.valor || null, comentario: e.comentario || '' })) };
   });
   const asis = q('select fecha, estado from asistencia where alumno_id=? order by fecha desc limit 120', aid);
   const tareas = q("select t.id, t.titulo, t.descripcion, t.entrega, c.nombre curso, coalesce(e.estado,'pendiente') estado from tareas t left join cursos c on c.id=t.curso_id left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? order by t.entrega desc limit 60", aid, al.aula_id);
