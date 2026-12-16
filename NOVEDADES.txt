@@ -1,3 +1,9 @@
+9.165.0 · 👨‍👩‍👧 Acceso de la familia en un toque al crear al alumno
+- Apenas guardas un alumno NUEVO, ProfeTok te ofrece el botón «Generar acceso de la familia»: con un toque crea la cuenta del padre/madre (usuario + contraseña, SIN correo) lista para entregar, con botón de WhatsApp y de copiar.
+- El usuario se arma con el código del estudiante que pone la secretaria (ej. código 501 → usuario «fam-501»), fácil de recordar y ligado a tu registro por código. Si vuelves a generarlo, solo cambia la contraseña (no duplica la cuenta).
+- También puedes tocar «Agregar otro alumno» para seguir cargando la lista sin salir. Esto se suma al botón que ya existía en 👨‍👩‍👧 Invitar; no se quitó nada.
+- Privacidad: la contraseña no se guarda (se muestra solo en el momento); en el primer ingreso la familia acepta la política (Ley 29733).
+
 9.164.0 · 🎓 Formularios de grupo/alumno más claros (institutos/CEPRIN)
 - Nuevo grupo: ahora el campo de «Docente a cargo» aparece siempre. Si el docente ya está en ProfeTok lo eliges de la lista; si todavía no tiene cuenta, puedes escribir su nombre a mano y se muestra como docente del grupo (en tus aulas, la ficha del alumno y reportes). Al vincular luego un docente real, manda su nombre.
 - En institutos, «Ciclo» y «Turno» del grupo quedan marcados como (opcional): no estorban a los CEPRIN/academias que no usan ciclo fijo.

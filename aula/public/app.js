@@ -867,7 +867,31 @@ ${inst ? `<label>Turno</label>${turnoSel}<p class="small muted" style="margin:4p
 <div class="fila" style="margin-top:14px"><button class="btn">Guardar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button>${a.id ? '<button class="btn rojo sm" type="button" data-borrar style="margin-left:auto">🗑 Borrar</button>' : ''}</div></form>`);
     d.querySelector('#ffile').onchange = async e => { try { nuevaFoto = await achicar(e.target.files[0]); d.querySelector('#fprev').innerHTML = `<img class="foto xl" src="${nuevaFoto}">`; } catch (er) { toast(er.message); } };
     d.querySelector('[data-borrar]')?.addEventListener('click', async () => { if (!confirm(`¿Borrar a ${a.nombres} y TODOS sus datos (notas, asistencia, bitácora)? No se puede deshacer.`)) return; await api('alumno-borrar', { id: a.id }); d.remove(); render(); toast('Alumno borrado'); });
-    d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { await api('alumno', { ...form(e.target), id: a.id, aula_id: D.aula.id, foto: nuevaFoto }); d.remove(); render(); toast('✅ Alumno guardado'); }); };
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => {
+      const vals = form(e.target); const r = await api('alumno', { ...vals, id: a.id, aula_id: D.aula.id, foto: nuevaFoto });
+      if (a.id) { d.remove(); render(); toast('✅ Alumno guardado'); return; }
+      // Alumno NUEVO: ofrecer en un toque el acceso de la familia (usuario + contraseña, sin correo).
+      toast('✅ Alumno guardado'); if (vals.codigo_inst) (D.alumnos || (D.alumnos = [])).push({ codigo_inst: vals.codigo_inst }); // para que el código sugerido siga avanzando
+      exitoNuevoAlumno(d, D, r.id, vals.nombres || 'el alumno');
+    }); };
+  }
+  // Panel de éxito tras crear un alumno nuevo: genera (en un toque) la cuenta de la familia sin correo.
+  function exitoNuevoAlumno(d, D, alumnoId, nombre) {
+    const card = d.querySelector('.card'); if (!card) { d.remove(); render(); return; }
+    const quien = YO.usuario.rol === 'docente' ? `docente de ${nombre}` : YO.usuario.rol === 'secretaria' ? `de la secretaría de ${nombre}` : `del ${esInst() ? 'instituto' : 'colegio'} de ${nombre}`;
+    card.innerHTML = `<h2>✅ ${esc(nombre)} guardado</h2>
+      <p class="muted">¿Creamos ya el acceso de la familia? Le genero su <b>usuario y contraseña</b> (sin correo) para entregarle por WhatsApp.</p>
+      <button class="btn amar" data-acc style="width:100%">👨‍👩‍👧 Generar acceso de la familia</button>
+      <div id="invres"></div>
+      <div class="fila" style="margin-top:14px"><button class="btn sec" data-otro>➕ Agregar otro alumno</button><button class="btn sec" data-fin style="margin-left:auto">Listo</button></div>`;
+    card.querySelector('[data-fin]').onclick = () => { d.remove(); render(); };
+    card.querySelector('[data-otro]').onclick = () => { d.remove(); render(); editarAlumno(D); };
+    card.querySelector('[data-acc]').onclick = e => conBoton(e.target, async () => {
+      const r = await api('acceso-familia', { alumno_id: alumnoId }), url = location.origin + '/';
+      const txt = `Hola 👋 Soy ${YO.usuario.nombre}, ${quien}. Ya puede entrar a ProfeTok para ver las notas, asistencia y tareas de ${nombre}.\n\n🔗 Entrar: ${url}\n👤 Usuario: ${r.usuario}\n🔑 Contraseña: ${r.clave}\n\n(En el primer ingreso toque «Acepto» una vez.)`;
+      card.querySelector('#invres').innerHTML = `<div class="card" style="background:var(--cs);margin-top:12px"><div class="small muted" style="margin-bottom:6px">${r.nuevo ? '✅ Cuenta creada.' : '🔄 Contraseña regenerada.'} Entrégale estos datos a la familia:</div><div style="font-family:monospace;line-height:1.9;word-break:break-all"><div>🔗 <b>${esc(url)}</b></div><div>👤 Usuario: <b>${esc(r.usuario)}</b></div><div>🔑 Contraseña: <b>${esc(r.clave)}</b></div></div></div><p class="small muted" style="margin:6px 0 0">⚠️ Anota la contraseña ahora: por seguridad no se guarda. Si se pierde, vuelve a generar otra.</p><div class="fila" style="margin-top:8px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🟢 Enviar por WhatsApp</a><button class="btn sec" data-copiar>📋 Copiar</button></div>`;
+      card.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(`Entrar: ${url}\nUsuario: ${r.usuario}\nContraseña: ${r.clave}`); toast('📋 Datos copiados'); };
+    });
   }
   function loteAlumnos(D) {
     const d = modal(`<h2>📋 Pegar lista de alumnos</h2><p class="muted small">Uno por línea, así: <b>Apellidos, Nombres</b> (puedes copiarla de Excel o del SIAGIE).</p><form><textarea name="lista" rows="10" placeholder="Quispe Mamani, María José&#10;Torres Ríos, Luis Alberto"></textarea><button class="btn" style="margin-top:12px">Agregar todos</button></form>`);
