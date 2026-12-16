@@ -1,3 +1,8 @@
+9.158.0 · 📅 Trimestres / semestres (no solo bimestres) — Audio 2
+- Al crear o editar un aula eliges «Periodos del año»: 4 bimestres (como siempre), 3 trimestres o 2 semestres. Cada aula con lo suyo.
+- 📊 Notas (crear evaluación y filtro de reporte), la ficha del alumno (✏️ Calificar) y la libreta impresa ahora muestran el rótulo correcto (Bim/Tri/Sem) y solo las columnas que corresponden (3 en trimestres, 2 en semestres).
+- 100% compatible: las aulas existentes siguen con 4 bimestres; las notas usan el mismo campo interno, no se pierde nada.
+
 9.157.0 · 🔑 El director ayuda a recuperar accesos (Mi equipo)
 - En «📋 Mi equipo» cada docente y cada secretaria ahora muestra su correo de acceso 👤 y un botón «🔑 Nueva contraseña». Genera al instante un enlace de un solo uso (vale 24 h) para que esa persona cree una contraseña nueva; se envía por WhatsApp o se copia. Así, si alguien del equipo pierde sus datos, el director lo resuelve en 2 toques.
 - Antes solo se podía generar ese enlace para docentes; ahora también para la secretaria.
