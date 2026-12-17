@@ -1,7 +1,10 @@
-# Plano 07 · Suscripción del Aula de Refuerzo (S/ 3 / mes por familia)
+# Plano 07 · Suscripción del Aula de Refuerzo (S/ 3 / mes por hijo)
 
 > **Estado: DIAGNÓSTICO para aprobación. No se ha tocado código, no se ha activado ningún cobro, no se ha contratado nada.**
-> Decisión comercial del socio: el Aula de Refuerzo cuesta **S/ 3.00 al mes por familia**, cubriendo a todos los hijos vinculados a esa cuenta.
+> Decisión comercial del socio (corregida): el Aula de Refuerzo cuesta **S/ 3.00 al mes POR CADA HIJO**.
+> La cuenta familiar administra **una sola suscripción** que agrupa a todos sus hijos; el importe mensual es **nº de hijos incluidos × S/ 3**:
+> 1 hijo = S/ 3 · 2 hijos = S/ 6 · 3 hijos = S/ 9 · 4 hijos = S/ 12 …
+> Siempre que la pasarela lo permita, **se cobra todo en un solo pago familiar** (baja comisiones). Dos modalidades: **renovación manual** y **renovación automática opcional, con consentimiento expreso**.
 
 ---
 
@@ -23,67 +26,77 @@ ProfeTok ya tiene casi toda la maquinaria de cobros. Lo nuevo es "atarla a la fa
 
 ---
 
-## 2. Cómo se asocia la suscripción a la familia
+## 2. Cómo se asocia la suscripción a la familia (una suscripción, importe por hijo)
 
-- La **cuenta del padre** (`usuarios` con `rol='padre'`) **es** la familia. Ya agrupa a todos los hijos por la tabla `familia`.
-- Una suscripción activa en esa cuenta ⇒ **todos los hijos vinculados** tienen el Aula de Refuerzo premium (requisitos 1 y 2). No se cobra por alumno.
-- El desbloqueo se evalúa a nivel de alumno con la regla: *"un hijo tiene premium si **alguna** cuenta familiar vinculada a él tiene suscripción vigente"*.
+- La **cuenta del padre** (`usuarios` con `rol='padre'`) **es** la familia. Ya agrupa a todos sus hijos por la tabla `familia`.
+- Hay **una sola suscripción por cuenta familiar** (requisito "una única suscripción que agrupa a todos los hijos").
+- El **importe** se calcula: `nº de hijos incluidos × S/ 3`. Al pagar se cobra **todo junto en un solo pago** (1 hijo S/ 3, 2 hijos S/ 6, 3 hijos S/ 9…). Un pago grande en vez de varios chicos = menos comisión fija (ver §3).
+- El **premium se concede a cada hijo incluido**: un hijo tiene Aula de Refuerzo si está dentro de una suscripción familiar vigente.
 
-### ⚠️ Punto de decisión A — Papá y mamá con cuentas separadas
-Un mismo hijo puede tener **dos** cuentas de apoderado (mamá y papá). Opciones:
-- **(A1, recomendada)** El premium es del **hijo**: si cualquiera de sus apoderados paga, el hijo queda premium y el otro apoderado también lo ve activo. Evita cobro doble, es lo más justo. (Implica mostrar "cubierto por otro apoderado" en el cPanel del que no pagó.)
-- **(A2)** El premium es de la **cuenta**: cada cuenta paga lo suyo. Más simple pero puede llevar a pago doble por el mismo niño.
+### ⚠️ Punto de decisión A — ¿Qué hijos entran en el pago?
+El socio dijo "hijos **incluidos** × S/ 3". Dos lecturas:
+- **(A1, recomendada — simple)** Entran **todos** los hijos vinculados a la cuenta. El importe = (nº de hijos) × S/ 3, automático. Sin pantallas de selección.
+- **(A2 — flexible)** La familia **elige cuáles** hijos incluir (p. ej. paga por 2 de 3). Más control para el padre, pero agrega una pantalla de selección y la lógica de "este hijo sí / este no". 
+
+### ⚠️ Punto de decisión A-bis — Papá y mamá con cuentas separadas
+Un mismo hijo puede tener **dos** cuentas de apoderado. Para no cobrar dos veces por el mismo niño:
+- **(recomendada)** El premium es del **hijo**: si una cuenta ya lo tiene cubierto, en la otra cuenta ese hijo aparece "cubierto por otro apoderado" y **no se vuelve a cobrar**. El importe de cada cuenta cuenta solo a los hijos **no cubiertos ya** por otra.
+- (alternativa) Cada cuenta paga por su lista; puede haber pago doble del mismo niño.
 
 ### ⚠️ Punto de decisión B — Familias sin correo
 Hay padres con cuenta "sin email" (usuario tipo `fam-501`, creada por el colegio). También deben poder suscribirse: el pago manual Yape/Plin + aprobación del dueño cubre este caso sin pedirles tarjeta.
 
 ---
 
-## 3. Métodos de pago en Perú y comisiones (lo que realmente queda de S/ 3)
+## 3. Métodos de pago en Perú y comisiones (ahora el ticket es nº hijos × S/ 3)
 
-El problema central de un ticket de **S/ 3** no es el porcentaje: es el **cargo fijo por transacción** y el **IGV (18 %) sobre la comisión**. Un cargo fijo de ~S/ 1 se come un tercio del precio.
+El problema de los tickets chicos sigue siendo el **cargo fijo por transacción + IGV (18 %) sobre la comisión**, pero **con la corrección mejora mucho**: cobrar en **un solo pago familiar** (todos los hijos juntos) hace el ticket más grande y diluye el cargo fijo. **Por eso la regla "un pago por familia" es clave para el margen.**
 
 > Tarifas de referencia (nov–dic 2025, **a confirmar con cada proveedor**: cambian seguido y dependen del plan y la negociación). Asumo IGV 18 % sobre la comisión salvo que el proveedor lo incluya.
 
-### Cobro MENSUAL de S/ 3 (un pago al mes)
+### Lo que queda del pago MENSUAL agrupado, según cuántos hijos
 
-| Método | Comisión citada | Con IGV | **Neto de S/ 3** | % que se pierde | Automático | Nota |
-|---|---|---|---|---|---|---|
-| **Yape/Plin MANUAL** (cuenta personal) | S/ 0 | S/ 0 | **S/ 3.00** | 0 % | ❌ dueño verifica | Ya existe. Trabajo manual del dueño por familia. |
-| **Yape Empresas** (QR 2.95 %, sin fijo) | ~S/ 0.09 | ~S/ 0.09 | **~S/ 2.91** | ~3 % | ⚠️ parcial | Requiere convenio con BCP; pensado para negocios de alto volumen; sin API pública directa. |
-| **Izipay** QR/Yape (3.44 % + S/ 0.69) | S/ 0.79 | **S/ 0.94** | **~S/ 2.06** | ~31 % | ✅ IPN | Ya integrado. Cargo fijo bajo. |
-| **Mercado Pago** (3.49 % + S/ 1.00) | S/ 1.10 | **S/ 1.30** | **~S/ 1.70** | ~43 % | ✅ webhook | Ya integrado. El cargo fijo de S/ 1 duele mucho en S/ 3. |
+| Importe mensual | Izipay (3.44 %+S/0.69+IGV) → neto | Mercado Pago (3.49 %+S/1+IGV) → neto | Yape/Plin manual |
+|---|---|---|---|
+| **1 hijo · S/ 3** | ~S/ 2.06 (69 %) | ~S/ 1.70 (57 %) | S/ 3.00 |
+| **2 hijos · S/ 6** | ~S/ 4.94 (82 %) | ~S/ 4.57 (76 %) | S/ 6.00 |
+| **3 hijos · S/ 9** | ~S/ 7.82 (87 %) | ~S/ 7.45 (83 %) | S/ 9.00 |
+| **4 hijos · S/ 12** | ~S/ 10.70 (89 %) | ~S/ 10.35 (86 %) | S/ 12.00 |
 
-**Cobrar S/ 3 **mensuales** con tarjeta/pasarela pierde entre un tercio y casi la mitad.** No es sostenible.
+Se ve el efecto: **a más hijos en el mismo pago, menos se pierde** (el cargo fijo se reparte). Pero la familia de **1 hijo** sigue siendo la más castigada en mensual con tarjeta (pierde ~31–43 %).
 
-### La solución al cargo fijo: cobrar en BLOQUES (mismo precio percibido de S/ 3/mes)
+### La solución para el ticket chico: cobrar en BLOQUES (mismo precio percibido)
 
-Si el precio se comunica como "S/ 3 al mes" pero se **cobra por adelantado** (semestral o anual), el cargo fijo se diluye:
+El importe se comunica "S/ 3 por hijo al mes" pero se **cobra por adelantado** (semestral/anual). El bloque es `nº hijos × S/ 3 × nº meses`, en un solo pago:
 
-| Plan | Precio | Izipay (3.44 %+S/0.69+IGV) → neto | Mercado Pago (3.49 %+S/1+IGV) → neto | Manual Yape/Plin |
+| Caso | Importe | Izipay → neto | Mercado Pago → neto | Yape/Plin manual |
 |---|---|---|---|---|
-| Mensual | S/ 3 | ~S/ 2.06 (69 %) | ~S/ 1.70 (57 %) | S/ 3.00 |
-| **Semestral** | S/ 18 | **~S/ 16.5** (92 %) | ~S/ 16.1 (89 %) | S/ 18.00 |
-| **Anual** | S/ 36 | **~S/ 33.7** (94 %) | ~S/ 33.3 (93 %) | S/ 36.00 |
+| 1 hijo · **anual** (S/ 36) | S/ 36 | **~S/ 33.7** (94 %) | ~S/ 33.3 (93 %) | S/ 36.00 |
+| 1 hijo · **semestral** (S/ 18) | S/ 18 | ~S/ 16.5 (92 %) | ~S/ 16.1 (89 %) | S/ 18.00 |
+| 2 hijos · **anual** (S/ 72) | S/ 72 | **~S/ 68.0** (94 %) | ~S/ 67.6 (94 %) | S/ 72.00 |
 
-Con cobro **anual** se conserva ~93–94 % aun con tarjeta. (El mismo patrón de "descuento por más meses" ya existe en `pagos.js` con `DESC_MESES`.)
+Con cobro **anual** se conserva ~93–94 % aun con tarjeta, para cualquier tamaño de familia. (El patrón "descuento por más meses" ya existe en `pagos.js` → `DESC_MESES`.)
 
-### ⚠️ Punto de decisión C — Cadencia e métodos
-Recomendación para proteger el S/ 3:
-1. **Automático recomendado: Izipay** (QR Yape/Plin/tarjeta, confirmación al instante, cargo fijo más bajo). Ya está en el código.
+> **Yape/Plin manual (cuenta personal) = 0 % de comisión**, pero exige que el dueño verifique cada operación. **Yape Empresas** (2.95 %, sin cargo fijo) es atractivo pero requiere convenio con BCP y no tiene API pública directa; queda como opción a evaluar si el volumen crece.
+
+### ⚠️ Punto de decisión C — Cadencia y métodos
+Recomendación para proteger el margen:
+1. **Automático recomendado: Izipay** (QR Yape/Plin/tarjeta, confirmación al instante, cargo fijo más bajo). Ya integrado.
 2. **Respaldo gratis: Yape/Plin manual** con aprobación del dueño (0 comisión), ideal para familias sin tarjeta/sin correo.
-3. **Ofrecer plan anual (S/ 30–36) además del mensual**, para que las familias que pagan con pasarela no erosionen el margen — y como gancho ("2 meses gratis al año").
-4. Mercado Pago queda como tercera opción (su cargo fijo lo hace el menos conveniente en mensual).
+3. **Ofrecer plan anual además del mensual** (p. ej. "paga 10 meses y usa 12"), sobre todo para familias de 1 hijo, que es donde el cargo fijo pega.
+4. **Siempre un solo pago por familia** (todos los hijos juntos): nunca un cobro separado por hijo, porque multiplica el cargo fijo.
+5. Mercado Pago queda como tercera opción.
 
 ---
 
 ## 4. Arquitectura propuesta (capa fina, sin plataforma nueva)
 
 ### Datos (reutilizando, mínimos cambios)
-- **Estado por familia:** fecha de vigencia del refuerzo por `padre_id`. Dos caminos:
-  - **(recomendado)** nueva tabla pequeña `refuerzo_sub(padre_id PRIMARY KEY, estado, vence, plan, auto_mp_id, creado, actualizado)` — análoga a `colegios.vence`, una fila por familia.
-  - Los **pagos** se guardan en la tabla `pagos` existente, agregándole dos columnas (`padre_id`, `destino` con valor `'refuerzo'`) para no duplicar el historial ni la lógica de `mp_id` único.
-- **Gate de acceso:** helper `refuerzoActivo(padreId)` → `vence > ahora`. Y `alumnoPremium(alumnoId)` → verdadero si algún apoderado tiene `refuerzoActivo` (decisión A).
+- **Estado por familia (una fila por cuenta):** nueva tabla pequeña `refuerzo_sub(padre_id PRIMARY KEY, estado, vence, hijos, importe, auto, auto_mp_id, creado, actualizado)` — análoga a `colegios.vence`. `hijos` = cuántos hijos cubre el ciclo pagado; `importe` = `hijos × S/ 3 × meses`; `auto` = 1 si tiene renovación automática con consentimiento.
+- **Qué hijos cubre:** tabla de enlace `refuerzo_cubre(padre_id, alumno_id, desde)` — deja claro, por nombre, qué alumnos están incluidos en el ciclo vigente (y permite la selección del punto A2 y el prorrateo de nuevos hijos). Se llena al activar un pago.
+- **Pagos:** en la tabla `pagos` existente + dos columnas (`padre_id`, `destino='refuerzo'`), reutilizando el historial y la `mp_id` única. El `monto` del pago ya es el importe agrupado.
+- **Gate de acceso:** `refuerzoActivo(padreId)` → `vence > ahora`. `alumnoPremium(alumnoId)` → el alumno está en `refuerzo_cubre` de una suscripción vigente (o, por decisión A-bis, de cualquiera de sus apoderados).
+- **Cálculo del importe:** `importeFamilia(padreId, meses)` = `(nº de hijos incluidos) × 3 × meses`. El número de hijos sale de `familia` (todos, decisión A1) o de los elegidos (A2).
 
 ### Dónde se aplica el candado (requisito 6: solo bloquea el Aula de Refuerzo)
 - Candado **solo** en los endpoints y la UI del Aula de Refuerzo: `refuerzo.js` (clases grabadas, biblioteca, práctica de la familia) y la práctica iniciada por el padre.
@@ -104,30 +117,44 @@ Recomendación para proteger el S/ 3:
 - **Móvil y escritorio:** la UI reutiliza los componentes responsive ya probados (tarjetas `refz-*`), con pruebas de navegador en ambos tamaños.
 
 ### Renovaciones, vencimientos, pendientes y cancelaciones (lo que pediste proponer)
-- **Renovación automática:** reutilizar el `preapproval` mensual de Mercado Pago (ya está en `pagos.js`) o el cobro recurrente de Izipay; opcional, el padre la activa.
-- **Vencimiento:** al pasar `vence`, `refuerzoActivo` da falso → candado. Con un **periodo de gracia** sugerido de 3 días y aviso previo ("tu Aula de Refuerzo vence en X días") reutilizando el sistema de avisos.
-- **Pendiente:** mientras el pago no esté verificado, estado `pendiente`, sin premium (salvo que elijamos acceso provisional como el de colegios — **punto de decisión D**).
-- **Cancelación:** el padre cancela la renovación automática; conserva el acceso hasta la fecha ya pagada (no se reembolsa el mes en curso).
+- **Renovación manual:** el padre paga `nº hijos actuales × S/ 3 × meses` cuando quiere; al verificarse, `vence` se extiende y `refuerzo_cubre` se actualiza a los hijos de ese momento.
+- **Renovación automática OPCIONAL con consentimiento expreso:** reutilizar el `preapproval` de Mercado Pago (ya está en `pagos.js`) o el recurrente de Izipay. El padre la activa marcando una casilla de consentimiento ("autorizo el cobro automático de S/ X cada mes"); queda registrada en `auditoria` con fecha. Se puede cancelar cuando quiera.
+- **Vencimiento:** al pasar `vence`, `refuerzoActivo` da falso → candado solo en el Aula de Refuerzo. Con **periodo de gracia** (punto E) y aviso previo ("tu Aula de Refuerzo vence en X días"), reutilizando el sistema de avisos.
+- **Pendiente:** mientras el pago no esté verificado, estado `pendiente`, sin premium (salvo acceso provisional — **punto de decisión D**).
+- **Cancelación:** el padre cancela la renovación automática; conserva el acceso hasta la fecha ya pagada (no se reembolsa el periodo en curso).
+
+### 🔑 Cambios en la cantidad de hijos durante una suscripción activa (lo que pediste analizar)
+Este es el punto nuevo que trae el precio por hijo. El `importe` queda "congelado" para el ciclo pagado (los hijos de `refuerzo_cubre`), y los cambios se resuelven así:
+
+- **Se vincula un hijo NUEVO mientras la suscripción está activa** — tres opciones (**punto de decisión F**):
+  - **(F1, recomendada — simple y barata)** El hijo nuevo **espera a la próxima renovación**: ahí el importe sube solo (pasa de N a N+1 × S/ 3) y queda cubierto. Mientras tanto, el cPanel muestra "este hijo se incluirá en tu próxima renovación (S/ 3 más)". Evita micro-cobros que la comisión se comería.
+  - **(F2 — prorrateo)** Se cobra de inmediato la parte proporcional de S/ 3 por los días que faltan del ciclo, y el hijo entra ya. Más justo, pero un cobro chico (p. ej. S/ 1.50) pierde mucho en comisión fija.
+  - **(F3 — cortesía)** El hijo nuevo entra gratis hasta la próxima renovación y desde ahí ya suma S/ 3. Sencillo y amable; cuesta algo de margen.
+- **Se desvincula / da de baja un hijo** (se retira, cambia de familia): conserva el acceso hasta `vence` (ya estaba pagado), y en la **próxima renovación** el importe baja solo (N−1 × S/ 3). Sin reembolsos del periodo en curso.
+- **La renovación siempre recalcula** el importe según los hijos incluidos **en el momento de renovar**. En la **automática**, si cambió el número de hijos, se actualiza el monto del cobro recurrente (Mercado Pago permite editar el `transaction_amount` del `preapproval`; Izipay, re-generar el acuerdo) y se le avisa al padre del nuevo importe **antes** de cobrar, para respetar el consentimiento.
+- **Siempre un solo pago agrupado:** aunque haya varios hijos y cambios, el cobro de cada ciclo es **uno solo** por la familia.
 
 ---
 
 ## 5. Lo que haría al aprobar (orden propuesto, con prueba en cada paso)
 
-1. **Backend de suscripción familiar** — tabla/estado por `padre_id`, `refuerzoActivo` / `alumnoPremium`, `activarRefuerzo`, y `GET /api/refuerzo-sub` (padre consulta estado/vencimiento/historial).
-2. **Candado del Aula de Refuerzo** — aplicar el gate solo a los endpoints/UI del refuerzo; pantalla "suscripción vencida / reactivar" sin tocar nada gratuito.
-3. **Pago** — reutilizar Izipay (automático) + Yape/Plin manual (respaldo); plan mensual y anual. El padre paga desde su cPanel.
-4. **Panel del dueño** — pestaña de familias: ver, aprobar/rechazar manual, extender, cancelar, con todo auditado.
-5. **Pruebas** — permisos (docente 403, padre solo la suya, dueño todo), verificación de pago (no se activa sin verificar), anti-duplicado (webhook idempotente), vencimiento/gracia, aislamiento entre familias, y navegador móvil + escritorio.
+1. **Backend de suscripción familiar** — `refuerzo_sub` + `refuerzo_cubre` por `padre_id`, `importeFamilia`, `refuerzoActivo` / `alumnoPremium`, `activarRefuerzo`, y `GET /api/refuerzo-sub` (padre consulta estado, vencimiento, hijos cubiertos, importe e historial).
+2. **Candado del Aula de Refuerzo** — gate solo en los endpoints/UI del refuerzo; pantalla "suscripción vencida / reactivar por S/ (nº hijos × 3)" sin tocar nada gratuito.
+3. **Pago agrupado** — un solo cobro familiar = `nº hijos × S/ 3 × meses`; Izipay (automático con consentimiento) + Yape/Plin manual (respaldo); mensual y anual. El padre paga desde su cPanel.
+4. **Panel del dueño** — pestaña de familias: ver suscripciones, cuántos hijos, importe, aprobar/rechazar manual, extender, cancelar; todo auditado.
+5. **Pruebas** — importe correcto por nº de hijos; agrupación en un pago; alta/baja de hijos durante el ciclo (decisión F); permisos (docente 403, padre solo la suya, dueño todo); no activa sin verificar; anti-duplicado (webhook idempotente); vencimiento/gracia; aislamiento entre familias; escritorio + móvil.
 6. Subir `VERSION`, nota en `NOVEDADES.txt`, cache-busting, y recién ahí sube al VPS en la actualización nocturna.
 
-**Costo de construir: S/ 0** (todo es código sobre lo que ya tienes). **Costo recurrente: solo la comisión del método que elijas** (tabla del punto 3). No se contrata nada nuevo salvo activar tu cuenta de Izipay o Mercado Pago, que ya están soportadas.
+**Costo de construir: S/ 0** (todo es código sobre lo que ya tienes). **Costo recurrente: solo la comisión del método que elijas** (tabla del §3). No se contrata nada nuevo salvo activar tu cuenta de Izipay o Mercado Pago, que ya están soportadas.
 
 ---
 
 ## 6. Resumen de decisiones que necesito de ti antes de programar
 
-- **A** · ¿Premium por hijo (si cualquier apoderado paga, cubre al niño — recomendado) o por cuenta?
-- **B** · ¿Habilitamos también el pago manual Yape/Plin para familias sin correo? (recomiendo sí)
-- **C** · Cadencia/métodos: ¿mensual S/ 3 + plan anual con descuento? ¿Izipay como automático principal?
+- **A** · ¿Entran **todos** los hijos vinculados en el importe (A1, simple) o la familia **elige cuáles** incluir (A2, flexible)?
+- **A-bis** · Papá y mamá con cuentas separadas: ¿cobrar una sola vez por el mismo hijo (recomendado) o permitir que cada cuenta pague su lista?
+- **B** · ¿Habilitamos el pago manual Yape/Plin para familias sin correo? (recomiendo sí)
+- **C** · Cadencia/métodos: ¿mensual (nº hijos × S/ 3) + plan anual con descuento? ¿Izipay como automático principal? ¿siempre un pago agrupado por familia?
 - **D** · ¿Acceso provisional de 2 días mientras se verifica el pago (como con los colegios) o solo tras verificación?
 - **E** · Periodo de gracia al vencer: ¿3 días? ¿aviso previo de 5 días?
+- **F** · Hijo nuevo durante un ciclo activo: ¿espera a la próxima renovación (F1, recomendada), se cobra prorrateado (F2) o entra de cortesía hasta renovar (F3)?
