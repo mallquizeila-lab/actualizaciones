@@ -558,7 +558,30 @@ const seguridad = () => { const F = q("select detalle, fecha from auditoria wher
   for (const f of F) { const [c, i] = f.detalle.split(' | '); ips[i] = (ips[i] || 0) + 1; cuentas[c] = (cuentas[c] || 0) + 1; }
   const top = o => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return { dia: F.filter(f => f.fecha > new Date(Date.now() - DIA).toISOString().replace('T', ' ').slice(0, 19)).length, semana: F.length, ips: top(ips), cuentas: top(cuentas), ultimos: F.slice(0, 8) }; };
-API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', ''), google: googleId(), googleFijo: !!E.AULA_GOOGLE_ID }; };
+// 📈 Métricas de uso (últimos 7 días) para el panel del dueño. Excluye la cuenta demo.
+function metricas() {
+  const demo = +getS('demo_colegio', 0) || 0;
+  const iso = new Date(Date.now() - 7 * DIA).toISOString();
+  const cut = iso.replace('T', ' ').slice(0, 19); // compara con creado (datetime('now'))
+  const dcut = iso.slice(0, 10);                   // compara con fecha (YYYY-MM-DD)
+  const exU = demo ? ' and colegio_id<>' + demo : '';
+  const exAula = demo ? ' and aula_id in (select id from aulas where colegio_id<>' + demo + ')' : '';
+  const exUsr = demo ? ' and usuario_id in (select id from usuarios where colegio_id<>' + demo + ')' : '';
+  const n = (sql, ...p) => { try { return q1(sql, ...p).n; } catch (e) { return 0; } };
+  return {
+    docentesActivos: n(`select count(*) n from usuarios where rol in ('docente','director') and activo=1 and ultimo is not null and ultimo>=?${exU}`, iso),
+    docentesTotal: n(`select count(*) n from usuarios where rol in ('docente','director') and activo=1${exU}`),
+    cuentasNuevas: n(`select count(*) n from colegios where creado>=?${demo ? ' and id<>' + demo : ''}`, cut),
+    aulasNuevas: n(`select count(*) n from aulas where creado>=?${demo ? ' and colegio_id<>' + demo : ''}`, cut),
+    alumnosNuevos: n(`select count(*) n from alumnos where creado>=?${demo ? ' and colegio_id<>' + demo : ''}`, cut),
+    asistencias: n(`select count(*) n from asistencia where fecha>=?${exAula}`, dcut),
+    evaluaciones: n(`select count(*) n from evaluaciones where fecha>=?${exAula}`, dcut),
+    comunicados: n(`select count(*) n from comunicados where creado>=?${demo ? ' and colegio_id<>' + demo : ''}`, cut),
+    consultasIA: n(`select count(*) n from asistente where rol='user' and creado>=?${exUsr}`, cut),
+    geminiConectados: n('select count(distinct usuario_id) n from int_iakey'),
+  };
+}
+API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), metricas: metricas(), demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', ''), google: googleId(), googleFijo: !!E.AULA_GOOGLE_ID }; };
 API['POST /api/dueno'] = async ({ u, b }) => {
   if (u.rol !== 'dueno') throw 403;
   if (b.accion === 'aprobar') { if (!q1('select 1 from pagos where id=?', +b.id)) throw 404; activarPago(+b.id, 'aprobado por el dueño'); return { ok: 1 }; }
