@@ -152,6 +152,9 @@
     try { const rr = await api('recursos?aula=' + D.aula.id + '&alumno=' + HIJO); REC = rr.recursos || []; } catch (e) { REC = []; }
     if (!M.isConnected) return;
     const grabaciones = (REC || []).filter(r => r.tipo === 'grabacion');
+    // Cursos con ejercicios de práctica + dominio real del hijo (reutiliza el motor adaptativo).
+    let AV = { cursos: [], practicar: false }; try { AV = await api('avance?alumno=' + HIJO); } catch (e) {}
+    if (!M.isConnected) return;
 
     const hijos = CTX.YO.hijos || [];
     const a = D.alumno, est = estadoDe(D.estado.nivel), rec = D.recomendacion, s = D.stats;
@@ -240,15 +243,12 @@
       </div>
 
       <div class="card refz-pract">
-        <div class="fila entre"><b>🎮 Zona de práctica</b>${pronto}</div>
-        <p class="small muted">Aprende jugando y demuestra lo que sabes:</p>
-        <ul class="refz-check">
-          <li>✅ Ejercicios interactivos</li>
-          <li>✅ Evaluaciones cortas</li>
-          <li>✅ Fichas descargables</li>
-          <li>✅ Retos educativos</li>
-        </ul>
-        <p class="small muted">Lo activaremos para que practiques junto a tu hijo(a) y reforcéis lo aprendido.</p>
+        <div class="fila entre"><b>🎮 Zona de práctica</b>${AV.cursos.length ? `<span class="chip">${AV.cursos.length} curso${AV.cursos.length > 1 ? 's' : ''}</span>` : ''}</div>
+        <p class="small muted">Aprende jugando con Libretín: <b>${esc(nombre1)} resuelve</b> y tú lo acompañas con las pistas. 💙</p>
+        ${AV.cursos.length
+          ? `<div class="refz-prac-list">${AV.cursos.map(c => { const prom = c.dominio.length ? Math.round(c.dominio.reduce((s, d) => s + d.valor, 0) / c.dominio.length) : 0; return `<button class="refz-prac-it" data-prac="${c.id}"><span class="refz-prac-dot" style="background:${esc(c.color || '#38bdf8')}"></span><span class="refz-prac-tx"><b>${esc(c.nombre)}</b><span class="small muted">${c.dominio.length} tema${c.dominio.length > 1 ? 's' : ''} · dominio ${prom}/100</span></span><span class="refz-prac-go">Practicar ▶</span></button>`; }).join('')}</div>
+             <p class="small muted" style="margin-top:8px">🎯 Selección múltiple, verdadero/falso, completar y relacionar. El niño piensa; Libretín orienta y explica.</p>`
+          : `<div class="refz-empty"><div style="font-size:30px">🎮</div><p class="small muted">Cuando el docente publique ejercicios, aquí podrás practicar con ${esc(nombre1)} por curso, unidad y tema (con pistas y explicaciones de Libretín).</p></div>`}
       </div>
     </div>
 
@@ -262,12 +262,23 @@
     </div>
 
     <div class="refz-pie">🎓 <b>ProfeTok:</b> Aprender hoy, construir un mejor mañana ❤ &nbsp;·&nbsp; <span class="refz-pie-tu">¡Tú puedes!</span></div>
-    <p class="small muted" style="margin:10px 2px 4px">💡 La zona de práctica junto a tu hijo(a) llega en la próxima actualización. Todo lo que ves aquí ya usa los datos reales de ${esc(nombre1)}.</p>`;
+    <p class="small muted" style="margin:10px 2px 4px">💙 Clases, biblioteca y práctica: un espacio para que ${esc(nombre1)} estudie, practique y mejore, y tú lo acompañes con datos reales.</p>`;
 
     const exp = M.querySelector('#refzExplorar'); if (exp) exp.onclick = () => M.querySelector('#refzSecciones')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const sel = M.querySelector('#refzHijo'); if (sel) sel.onchange = () => { HIJO = +sel.value; pintar(M); };
     M.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); if (r) reproducir(r); });
     M.querySelectorAll('[data-curso]').forEach(el => el.onclick = () => { const c = (D.cursos || []).find(x => x.id == el.dataset.curso); if (c) verCurso(c); });
+    M.querySelectorAll('[data-prac]').forEach(el => el.onclick = () => practicarCurso(+el.dataset.prac));
+  }
+
+  // 🎮 Abre la zona de práctica de un curso para el hijo seleccionado (motor compartido window.PRACTICA).
+  // El progreso, XP e insignias se registran SIEMPRE en el hijo validado; el padre acompaña.
+  function practicarCurso(cid) {
+    const nom = ((CTX.YO.hijos || []).find(h => h.id === HIJO)?.nombres || '').split(' ')[0] || '';
+    const { ov, cerrar } = overlay('<div id="prMount" class="pr-mount"><div class="pr-load">Cargando…</div></div>', () => { if (MAIN && MAIN.isConnected) pintar(MAIN); });
+    const mount = ov.querySelector('#prMount');
+    if (window.PRACTICA) window.PRACTICA.jugar({ api: CTX.api, mount, alumno: HIJO, curso: cid, nombre: nom, onCerrar: cerrar });
+    else { mount.innerHTML = '<div class="pr-empty">No se pudo cargar la práctica.</div><button class="btn" id="prX">Cerrar</button>'; mount.querySelector('#prX').onclick = cerrar; }
   }
 
   function montar(main, ctx) {

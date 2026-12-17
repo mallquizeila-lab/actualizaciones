@@ -340,3 +340,65 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
 .refz-hero-lib svg{width:100%;height:auto}
 @media(max-width:980px){.refz-hero-lib{width:132px}}
 @media(max-width:560px){.refz-hero-lib{width:100px}}
+/* 🎮 Zona de práctica — lista de cursos en el Aula de Refuerzo */
+.refz-prac-list{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.refz-prac-it{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;cursor:pointer;transition:background .12s,border-color .12s}
+.refz-prac-it:hover{background:#eff6ff;border-color:#bfdbfe}
+.refz-prac-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.refz-prac-tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.refz-prac-tx>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.refz-prac-go{flex-shrink:0;font-weight:800;color:#0284c7;font-size:.86rem}
+/* 🧩 Motor de práctica (compartido) */
+.pr-mount{min-height:220px}
+.pr-load,.pr-empty{text-align:center;padding:24px 8px}
+.pr-load p{margin:8px 0 0}
+.pr-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pr-score{display:flex;gap:8px;font-weight:800}
+.pr-racha{color:#ea580c}
+.pr-doms{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+.pr-dom{display:flex;align-items:center;gap:8px}
+.pr-dom>span{width:96px;flex:none;font-size:.78rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr-dom>i{flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.pr-dom>i>u{display:block;height:100%}
+.pr-dom>b{width:28px;text-align:right;font-size:.78rem}
+.pr-lib{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.pr-lib-av{flex-shrink:0;width:50px}
+.pr-lib-av svg,.pr-lib-av img{width:100%;height:auto;display:block}
+.pr-bubble{flex:1;background:#eff6ff;border:1px solid #dbeafe;border-radius:12px;border-top-left-radius:2px;padding:8px 12px;font-weight:600;color:#1e3a8a;align-self:center}
+.pr-card{border:1px solid var(--bd);border-radius:14px;padding:14px}
+.pr-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pr-enun{margin:4px 0 12px;font-size:1.12rem;line-height:1.3}
+.pr-ops{display:flex;flex-direction:column;gap:8px}
+.pr-op{text-align:left;width:100%;padding:12px 14px;border-radius:11px;border:2px solid #e2e8f0;background:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:border-color .12s,background .12s}
+.pr-op:hover:not(:disabled){border-color:#93c5fd;background:#f8fafc}
+.pr-op:disabled{cursor:default}
+.pr-op.ok{border-color:#16a34a;background:#dcfce7}
+.pr-op.no{border-color:#dc2626;background:#fee2e2}
+.pr-comp{display:flex;gap:8px}
+.pr-comp input{flex:1;padding:12px 14px;border-radius:11px;border:2px solid #e2e8f0;font-size:1rem}
+.pr-comp input.ok{border-color:#16a34a;background:#dcfce7}
+.pr-comp input.no{border-color:#dc2626;background:#fee2e2}
+.pr-rel{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pr-rel-row{display:flex;align-items:center;gap:8px}
+.pr-rel-i{flex:1;min-width:0;padding:10px 12px;border-radius:10px;background:#f1f5f9;font-weight:700}
+.pr-rel-ar{color:#94a3b8;flex-shrink:0}
+.pr-rel-d{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:2px solid #e2e8f0;font-size:.95rem;background:#fff}
+.pr-rel-d.ok{border-color:#16a34a;background:#dcfce7}
+.pr-rel-d.no{border-color:#dc2626;background:#fee2e2}
+.pr-pista{margin-top:10px;background:#fffbeb;border:1px dashed #fcd34d;color:#92400e;font-weight:700;padding:8px 12px;border-radius:10px;cursor:pointer;width:100%}
+.pr-pista:disabled{opacity:.7;cursor:default}
+.pr-fb{margin-top:12px;border-radius:12px;padding:11px 13px}
+.pr-fb.ok{background:#dcfce7}
+.pr-fb.no{background:#fee2e2}
+.pr-exp{margin:6px 0 0;font-weight:600}
+.pr-sol{margin-top:4px}
+.pr-dchip{margin-top:6px;font-size:.84rem;color:#475569}
+.pr-fb+#prNext,.pr-fb~#prNext{margin-top:10px;width:100%}
+#prNext{margin-top:10px;width:100%}
+.pr-fin{text-align:center;padding:14px 8px}
+.pr-fin svg,.pr-fin img{display:inline-block}
+.pr-fin h3{margin:8px 0}
+.pr-fin-stats{display:flex;justify-content:center;gap:20px;margin:12px 0}
+.pr-fin-stats>div{display:flex;flex-direction:column}
+.pr-fin-stats b{font-size:1.5rem;color:#0284c7}
+.pr-fin-stats span{font-size:.78rem;color:#64748b}

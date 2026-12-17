@@ -692,52 +692,59 @@ ${R.items.length ? Object.entries(porTema).map(([tema, its]) => `<div class="car
     pintar();
   }
   function formItem(cursoId, temas, recargar, it) {
+    const tipo0 = it?.tipo || 'multiple';
     const ops = (it?.opciones && it.opciones.length ? it.opciones : ['', '']).concat(['', '', '', '']).slice(0, 6);
+    const compVal = tipo0 === 'completar' ? (it?.respuesta || '') : '';
+    let pares0 = []; if (tipo0 === 'relacionar') { try { pares0 = JSON.parse(it?.respuesta || '[]'); } catch (e) {} }
+    pares0 = pares0.concat([{ i: '', d: '' }, { i: '', d: '' }, { i: '', d: '' }, { i: '', d: '' }, { i: '', d: '' }, { i: '', d: '' }]).slice(0, 6);
     const d = modal(`<h2>${it ? '✏️ Editar' : '➕ Nuevo'} ejercicio</h2><form>
+<label>Tipo de ejercicio</label><select name="tipo" id="iTipo">
+  <option value="multiple" ${tipo0 === 'multiple' ? 'selected' : ''}>🔘 Selección múltiple</option>
+  <option value="vf" ${tipo0 === 'vf' ? 'selected' : ''}>✔️ Verdadero / Falso</option>
+  <option value="completar" ${tipo0 === 'completar' ? 'selected' : ''}>✍️ Completar (escribir)</option>
+  <option value="relacionar" ${tipo0 === 'relacionar' ? 'selected' : ''}>🔗 Relacionar (unir pares)</option>
+</select>
 <div class="grid g2"><div><label>Tema</label><input name="tema" list="temasDL" value="${esc(it?.tema || '')}" placeholder="Variables, Fracciones…" required maxlength="60"><datalist id="temasDL">${(temas || []).map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
 <div><label>Dificultad</label><select name="dificultad">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${((it?.dificultad) || 3) === n ? 'selected' : ''}>${n} ${['muy fácil', 'fácil', 'media', 'difícil', 'muy difícil'][n - 1]}</option>`).join('')}</select></div></div>
-<label>Pregunta</label><textarea name="enunciado" rows="2" required maxlength="500" placeholder="¿Cuánto es 2 + 3 × 4?">${esc(it?.enunciado || '')}</textarea>
-<label>Opciones (marca la correcta)</label>
-<div id="opsBox">${ops.map((o, k) => `<label class="fila" style="gap:8px;margin:4px 0"><input type="radio" name="correcta" value="${k}" ${((it?.correcta) || 0) === k ? 'checked' : ''} style="width:auto"><input name="op${k}" value="${esc(o)}" placeholder="Opción ${k + 1}${k > 1 ? ' (opcional)' : ''}" maxlength="200" style="flex:1"></label>`).join('')}</div>
+<label>Unidad (opcional)</label><input name="unidad" value="${esc(it?.unidad || '')}" placeholder="Unidad 1: Números" maxlength="80">
+<label>Pregunta / consigna</label><textarea name="enunciado" rows="2" required maxlength="500" placeholder="Para «completar», usa ____ donde va la respuesta.">${esc(it?.enunciado || '')}</textarea>
+
+<div id="iMul" class="iTipoBox"><label>Opciones (marca la correcta)</label>
+<div id="opsBox">${ops.map((o, k) => `<label class="fila" style="gap:8px;margin:4px 0"><input type="radio" name="correcta" value="${k}" ${((it?.correcta) || 0) === k ? 'checked' : ''} style="width:auto"><input name="op${k}" value="${esc(o)}" placeholder="Opción ${k + 1}${k > 1 ? ' (opcional)' : ''}" maxlength="200" style="flex:1"></label>`).join('')}</div></div>
+
+<div id="iVF" class="iTipoBox"><label>Respuesta correcta</label>
+<label class="fila" style="gap:8px"><input type="radio" name="vf" value="0" ${tipo0 === 'vf' && it?.correcta === 0 ? 'checked' : (tipo0 !== 'vf' ? 'checked' : '')} style="width:auto"> Verdadero</label>
+<label class="fila" style="gap:8px"><input type="radio" name="vf" value="1" ${tipo0 === 'vf' && it?.correcta === 1 ? 'checked' : ''} style="width:auto"> Falso</label></div>
+
+<div id="iComp" class="iTipoBox"><label>Respuesta(s) correcta(s)</label>
+<input name="respuesta" value="${esc(compVal)}" placeholder="parís | paris" maxlength="240">
+<p class="small muted" style="margin:3px 0">Separa variantes con «|». No distingue mayúsculas ni tildes.</p></div>
+
+<div id="iRel" class="iTipoBox"><label>Pares a unir (izquierda → derecha)</label>
+${pares0.map((p, k) => `<div class="fila" style="gap:6px;margin:3px 0"><input name="pi${k}" value="${esc(p.i)}" placeholder="2 + 2" maxlength="80" style="flex:1"><span>→</span><input name="pd${k}" value="${esc(p.d)}" placeholder="4" maxlength="80" style="flex:1"></div>`).join('')}
+<p class="small muted" style="margin:3px 0">Mínimo 2 pares. Al alumno se le muestran barajados.</p></div>
+
+<label>💡 Pista de Libretín (opcional)</label><input name="pista" value="${esc(it?.pista || '')}" placeholder="Orienta sin dar la respuesta" maxlength="300">
+<label>✅ Explicación (opcional, se ve al responder)</label><textarea name="explicacion" rows="2" maxlength="500" placeholder="Por qué la respuesta es correcta">${esc(it?.explicacion || '')}</textarea>
 <div class="fila" style="margin-top:12px"><button class="btn">💾 Guardar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>
-<p class="small muted">Mínimo 2 opciones. El motor usa estos ejercicios para retar a cada alumno según su nivel.</p>`);
-    d.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target;
-      const opciones = []; let correcta = 0; const marc = +f.correcta.value || 0;
-      for (let k = 0; k < 6; k++) { const v = (f['op' + k]?.value || '').trim(); if (v) { opciones.push(v); if (k === marc) correcta = opciones.length - 1; } }
-      if (opciones.length < 2) { toast('Pon al menos 2 opciones'); return; }
-      await conBoton(f.querySelector('button'), async () => { await api('item', { id: it?.id, curso_id: cursoId, tema: f.tema.value, dificultad: +f.dificultad.value, enunciado: f.enunciado.value, opciones, correcta }); d.remove(); toast('✅ Guardado'); recargar && recargar(); }); };
+<p class="small muted">El motor elige estos ejercicios según el nivel de cada alumno y Libretín lo acompaña con pistas y explicaciones.</p>`);
+    const tog = () => { const t = d.querySelector('#iTipo').value; for (const [id, k] of [['iMul', 'multiple'], ['iVF', 'vf'], ['iComp', 'completar'], ['iRel', 'relacionar']]) d.querySelector('#' + id).style.display = (t === k) ? '' : 'none'; };
+    d.querySelector('#iTipo').onchange = tog; tog();
+    d.querySelector('form').onsubmit = async e => { e.preventDefault(); const f = e.target; const tipo = f.tipo.value;
+      const payload = { id: it?.id, curso_id: cursoId, tipo, tema: f.tema.value, unidad: f.unidad.value, dificultad: +f.dificultad.value, enunciado: f.enunciado.value, pista: f.pista.value, explicacion: f.explicacion.value };
+      if (tipo === 'multiple') { const opciones = []; let correcta = 0; const marc = +f.correcta.value || 0; for (let k = 0; k < 6; k++) { const v = (f['op' + k]?.value || '').trim(); if (v) { opciones.push(v); if (k === marc) correcta = opciones.length - 1; } } if (opciones.length < 2) { toast('Pon al menos 2 opciones'); return; } payload.opciones = opciones; payload.correcta = correcta; }
+      else if (tipo === 'vf') { payload.correcta = +f.vf.value || 0; }
+      else if (tipo === 'completar') { if (!f.respuesta.value.trim()) { toast('Escribe la respuesta correcta'); return; } payload.respuesta = f.respuesta.value; }
+      else if (tipo === 'relacionar') { const pares = []; for (let k = 0; k < 6; k++) { const i = (f['pi' + k]?.value || '').trim(), dd = (f['pd' + k]?.value || '').trim(); if (i && dd) pares.push({ i, d: dd }); } if (pares.length < 2) { toast('Pon al menos 2 pares'); return; } payload.pares = pares; }
+      await conBoton(f.querySelector('button'), async () => { await api('item', payload); d.remove(); toast('✅ Guardado'); recargar && recargar(); }); };
   }
-  // 🧠 Pantalla de práctica adaptativa: un ejercicio a la vez, el motor elige el siguiente y explica por qué
+  // 🧠 Práctica adaptativa: usa el módulo compartido window.PRACTICA (mismo motor para docente, alumno y familia).
   async function practicar(alumnoId, cursoId, nombre, onClose) {
-    const d = modal('<div class="vacio">Cargando…</div>'); let racha = 0, hechos = 0;
-    const cargar = async () => {
-      let R; try { R = await api(`practica?alumno=${alumnoId}&curso=${cursoId}`); } catch (e) { d.innerHTML = `<div class="vacio">${esc(e.message)}</div><button class="btn sec" data-cerrar>Cerrar</button>`; return; }
-      render(R.siguiente, R.dominio);
-    };
-    const barras = dom => `<div class="small" style="margin-bottom:10px">${dom.map(t => `<div class="fila" style="gap:8px;align-items:center;margin:2px 0"><span style="width:92px;flex:none" class="muted">${esc(t.tema)}</span><i style="flex:1;height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden"><u style="display:block;height:100%;width:${t.valor}%;background:${t.valor >= 70 ? '#16a34a' : t.valor >= 40 ? '#f59e0b' : '#ef4444'}"></u></i><b style="width:34px;text-align:right">${t.valor}</b></div>`).join('')}</div>`;
-    const render = (sig, dom) => {
-      if (!sig) { d.innerHTML = `<h2>🧠 Práctica${nombre ? ' · ' + esc(nombre) : ''}</h2>${barras(dom)}<div class="card vacio">No hay ejercicios en este curso todavía.</div><button class="btn sec" data-cerrar>Cerrar</button>`; return; }
-      d.innerHTML = `<div class="fila entre"><h2 style="margin:0">🧠 Práctica${nombre ? ' · ' + esc(nombre) : ''}</h2><button class="btn sec sm" type="button" data-cerrar>Terminar</button></div>
-${barras(dom)}
-<div class="card" style="box-shadow:none;border:1px solid var(--bd)"><div class="fila entre"><span class="chip">${esc(sig.tema)} · dif ${sig.item.dificultad}/5</span><span class="small muted">${hechos} resueltos${racha > 1 ? ' · racha ' + racha + ' 🔥' : ''}</span></div>
-<h3 style="margin:10px 0">${esc(sig.item.enunciado)}</h3>
-<div id="ops" class="fila" style="flex-direction:column;gap:8px">${sig.item.opciones.map((o, k) => `<button class="btn sec" data-op="${k}" style="text-align:left;width:100%">${esc(o)}</button>`).join('')}</div>
-<details class="small muted" style="margin-top:10px"><summary>¿Por qué este ejercicio?</summary>${esc(sig.porque)}</details></div>`;
-      const box = d.querySelector('#ops');
-      box.onclick = async e => { const b = e.target.closest('[data-op]'); if (!b) return;
-        box.querySelectorAll('button').forEach(x => x.disabled = true); b.style.borderColor = '#0284c7';
-        let r; try { r = await api('practica-responder', { alumno_id: alumnoId, item_id: sig.item.id, opcion: +b.dataset.op }); } catch (er) { toast(er.message); return; }
-        hechos++; racha = r.correcto ? racha + 1 : 0;
-        box.querySelectorAll('button').forEach((x, k) => { if (k === r.correcta) x.classList.add('verde'); else if (k === +b.dataset.op && !r.correcto) x.style.background = '#fee2e2'; });
-        const delta = r.dominioDespues - r.dominioAntes, flecha = delta >= 0 ? '▲' : '▼';
-        const pie = document.createElement('div'); pie.style.marginTop = '12px'; pie.innerHTML = `<div class="card" style="box-shadow:none;background:${r.correcto ? '#dcfce7' : '#fee2e2'}"><b>${r.correcto ? '✅ ¡Correcto!' : '❌ Casi. Mira la respuesta marcada.'}</b><div class="small">Dominio de "${esc(r.tema)}": ${r.dominioAntes} ${flecha} <b>${r.dominioDespues}</b></div></div><button class="btn" id="sig" style="width:100%;margin-top:10px">Siguiente ▶</button>`;
-        d.querySelector('.card').appendChild(pie);
-        d.querySelector('#sig').onclick = () => { if (r.siguiente) { // refrescar barras con el dominio nuevo
-            const dom2 = (sig.__dom || dom).map(t => t.tema === r.tema ? { ...t, valor: r.dominioDespues, intentos: (t.intentos || 0) + 1 } : t); r.siguiente.__dom = dom2; render(r.siguiente, dom2); } else cargar(); };
-      };
-    };
-    d.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) { d.remove(); onClose && onClose(); } });
-    cargar();
+    const d = modal('<div id="prMount" class="pr-mount"><div class="vacio">Cargando…</div></div>');
+    const cerrar = () => { d.remove(); onClose && onClose(); };
+    d.addEventListener('click', e => { if (e.target.closest('[data-cerrar]')) cerrar(); });
+    if (window.PRACTICA) window.PRACTICA.jugar({ api, mount: d.querySelector('#prMount'), alumno: alumnoId, curso: cursoId, nombre, onCerrar: cerrar });
+    else d.querySelector('#prMount').innerHTML = '<div class="vacio">No se pudo cargar la práctica.</div><button class="btn sec" data-cerrar>Cerrar</button>';
   }
   // 🎙️ Dictar a Libretín: hablas, Libretín ordena (asistencia, notas, bitácora y tareas), revisas y guardas
   function tDictar(T, D) {

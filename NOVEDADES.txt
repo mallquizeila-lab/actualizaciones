@@ -1,3 +1,12 @@
+9.178.0 · 🎮 Aula de Refuerzo Fase 3: zona de práctica interactiva con Libretín (datos reales)
+- El niño ESTUDIA y RESUELVE dentro de ProfeTok, y el padre lo ACOMPAÑA desde su cPanel. El padre elige al hijo; los ejercicios, intentos, XP, puntos e insignias se registran SOLO en ese hijo (validado en el servidor por la relación padre-hijo). Si el alumno tiene su cuenta, también practica solo.
+- 4 formatos: selección múltiple, verdadero/falso, completar (escribir) y relacionar (unir pares). Corrección automática al instante.
+- Libretín de COMPAÑERO: da una pista cuando se la piden (orienta, no da la respuesta) y explica por qué la respuesta es correcta. El niño es quien piensa.
+- Motor adaptativo real: elige el ejercicio del tema más flojo con la dificultad justa; guarda intentos, tiempo y dominio por tema. Recompensas con el MISMO sistema de logros (estrellas/puntos/niveles) + insignias nuevas (Practicante, En racha, Maestría).
+- Panel de progreso real por curso/tema en el cPanel del padre. El docente crea los ejercicios (con unidad, tema, pista y explicación) desde su panel de Práctica; el padre NO puede crear ejercicios ni otorgar logros a mano.
+- Reutiliza el módulo adaptativo, los logros y las tablas existentes (solo columnas nuevas): no duplica tablas, usuarios, endpoints ni sistemas. Un único motor de juego compartido (docente, alumno y familia). Sin IA, sin servicios externos, costo S/ 0.
+- Probado: backend 15/15, navegador de la familia, permisos y multi-hijo, y verificado en móvil y escritorio.
+
 9.177.0 · 🎬 Aula de Refuerzo Fase 2: clases grabadas + biblioteca navegable (datos reales)
 - Las CLASES GRABADAS del aula ahora salen reales en el cPanel del padre: tarjetas con miniatura (YouTube), duración, docente, tema y estado (empezada/vista/completada). Las publica el DOCENTE por enlace seguro; el padre solo las ve (nada de grabación automática de Meet/Zoom).
 - BIBLIOTECA navegable: cada curso real del hijo abre su material agrupado por unidad y tema (videos, fichas y actividades). Estados vacíos claros, sin botones ni datos falsos.

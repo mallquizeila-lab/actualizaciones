@@ -17,9 +17,22 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     id integer primary key, alumno_id integer, item_id integer, correcto integer, ts text default (datetime('now'))
   );
   create index if not exists intentos_al on intentos_item(alumno_id);`);
+  // 🧩 Fase 3 (Zona de práctica): más formatos + Libretín que orienta (pista) y explica (explicacion).
+  // Reutiliza las MISMAS tablas (solo columnas nuevas): tipo = multiple|vf|completar|relacionar.
+  for (const sql of [
+    "alter table items add column tipo text default 'multiple'",
+    "alter table items add column unidad text",
+    "alter table items add column pista text",        // orientación de Libretín (no la respuesta)
+    "alter table items add column explicacion text",  // por qué es correcta (se ve al responder)
+    "alter table items add column respuesta text",    // 'completar' (texto|texto) y 'relacionar' (JSON de pares)
+    "alter table intentos_item add column ms integer default 0", // tiempo que tardó en responder
+  ]) { try { db.exec(sql); } catch (e) {} }
 
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria NO edita contenido pedagógico
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const baraja = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const norm = s => String(s == null ? '' : s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); // para corregir «completar»
+  const TIPOS = ['multiple', 'vf', 'completar', 'relacionar'];
   const rating = dif => clamp(dif, 1, 5) * 20;                 // dificultad 1..5 → 20..100
   const esperado = (dom, dif) => 1 / (1 + Math.pow(10, (rating(dif) - dom) / 40)); // probabilidad de acierto (Elo)
   const K = 16;                                               // cuánto se mueve el dominio por respuesta
@@ -48,33 +61,66 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     const porque = `Tema más flojo: "${flojo.tema}" (dominio ${flojo.valor}/100). Elegí un ejercicio de dificultad ${it.dificultad}/5 para que te rete sin frustrarte.`;
     return { item: publico(it), porque, tema: flojo.tema, dominioTema: flojo.valor };
   };
-  const publico = it => ({ id: it.id, tema: it.tema, dificultad: it.dificultad, enunciado: it.enunciado, opciones: JSON.parse(it.opciones || '[]') }); // SIN la respuesta correcta
+  // Versión que ve el alumno: SIN la respuesta correcta ni la explicación (esa llega al responder). La pista sí (Libretín orienta).
+  const publico = it => {
+    const tipo = TIPOS.includes(it.tipo) ? it.tipo : 'multiple';
+    const base = { id: it.id, tema: it.tema, unidad: it.unidad || '', dificultad: it.dificultad, tipo, enunciado: it.enunciado, pista: it.pista || '' };
+    if (tipo === 'completar') return base; // el alumno escribe la respuesta
+    if (tipo === 'relacionar') {
+      let pares = []; try { pares = JSON.parse(it.respuesta || '[]'); } catch (e) {}
+      base.izq = pares.map(p => p.i);                 // columna izquierda en orden
+      base.der = baraja(pares.map(p => p.d));          // columna derecha BARAJADA (no revela el emparejamiento)
+      return base;
+    }
+    base.opciones = JSON.parse(it.opciones || '[]');   // multiple | vf
+    return base;
+  };
 
   const API = {};
 
   // ---------- banco de ítems (staff) ----------
   API['GET /api/items'] = async ({ u, url }) => {
     const cid = +url.searchParams.get('curso'); if (!gestiona(u) || !accesoCurso(u, cid)) throw 403;
-    return { items: q('select id, tema, dificultad, enunciado, opciones, correcta from items where curso_id=? order by tema, dificultad, id', cid).map(i => ({ ...i, opciones: JSON.parse(i.opciones || '[]') })), temas: [...new Set(q('select tema from items where curso_id=?', cid).map(r => r.tema))] };
+    return { items: q('select id, tema, unidad, tipo, dificultad, enunciado, opciones, correcta, pista, explicacion, respuesta from items where curso_id=? order by tema, dificultad, id', cid).map(i => ({ ...i, tipo: i.tipo || 'multiple', opciones: JSON.parse(i.opciones || '[]') })), temas: [...new Set(q('select tema from items where curso_id=?', cid).map(r => r.tema))] };
+  };
+  // Normaliza un ejercicio según su tipo → { ops, correcta, respuesta }. Lanza si falta algo.
+  const armar = b => {
+    const tipo = TIPOS.includes(b.tipo) ? b.tipo : 'multiple';
+    if (tipo === 'vf') return { tipo, ops: ['Verdadero', 'Falso'], correcta: (parseInt(b.correcta, 10) === 1 ? 1 : 0), respuesta: '' };
+    if (tipo === 'completar') {
+      const resp = (Array.isArray(b.respuestas) ? b.respuestas.map(x => limpio(x, 120)).filter(Boolean).join('|') : limpio(b.respuesta, 240));
+      if (!resp) throw 'Escribe la respuesta correcta (puedes separar variantes con «|»)';
+      return { tipo, ops: [], correcta: 0, respuesta: resp };
+    }
+    if (tipo === 'relacionar') {
+      let pares = Array.isArray(b.pares) ? b.pares.map(p => ({ i: limpio(p.i, 80), d: limpio(p.d, 80) })).filter(p => p.i && p.d) : [];
+      if (pares.length < 2) throw 'Pon al menos 2 pares para relacionar';
+      if (pares.length > 6) pares = pares.slice(0, 6);
+      return { tipo, ops: [], correcta: 0, respuesta: JSON.stringify(pares) };
+    }
+    let ops = Array.isArray(b.opciones) ? b.opciones.map(o => limpio(o, 200)).filter(Boolean) : [];
+    if (ops.length < 2) throw 'Pon al menos 2 opciones de respuesta';
+    if (ops.length > 6) ops = ops.slice(0, 6);
+    return { tipo, ops, correcta: clamp(parseInt(b.correcta, 10) || 0, 0, ops.length - 1), respuesta: '' };
   };
   API['POST /api/item'] = async ({ u, b }) => {
     const cid = +b.curso_id; if (!gestiona(u) || !accesoCurso(u, cid)) throw 403;
     if (b.borrar) { run('delete from items where id=? and curso_id=?', +b.borrar, cid); return { ok: 1 }; }
     const tema = limpio(b.tema, 60) || 'General'; const dif = clamp(parseInt(b.dificultad, 10) || 3, 1, 5);
+    const unidad = limpio(b.unidad, 80), pista = limpio(b.pista, 300), explicacion = limpio(b.explicacion, 500);
     const enunciado = limpio(b.enunciado, 500); if (enunciado.length < 3) throw 'Escribe la pregunta';
-    let ops = Array.isArray(b.opciones) ? b.opciones.map(o => limpio(o, 200)).filter(Boolean) : [];
-    if (ops.length < 2) throw 'Pon al menos 2 opciones de respuesta';
-    if (ops.length > 6) ops = ops.slice(0, 6);
-    const correcta = clamp(parseInt(b.correcta, 10) || 0, 0, ops.length - 1);
+    const { tipo, ops, correcta, respuesta } = armar(b);
     if (b.id) { const r = q1('select id from items where id=? and curso_id=?', +b.id, cid); if (!r) throw 404;
-      run('update items set tema=?, dificultad=?, enunciado=?, opciones=?, correcta=? where id=?', tema, dif, enunciado, JSON.stringify(ops), correcta, r.id); return { id: r.id }; }
-    return { id: run('insert into items(curso_id, tema, dificultad, enunciado, opciones, correcta) values(?,?,?,?,?,?)', cid, tema, dif, enunciado, JSON.stringify(ops), correcta).lastInsertRowid };
+      run('update items set tema=?, unidad=?, tipo=?, dificultad=?, enunciado=?, opciones=?, correcta=?, pista=?, explicacion=?, respuesta=? where id=?', tema, unidad, tipo, dif, enunciado, JSON.stringify(ops), correcta, pista, explicacion, respuesta, r.id); return { id: r.id }; }
+    return { id: run('insert into items(curso_id, tema, unidad, tipo, dificultad, enunciado, opciones, correcta, pista, explicacion, respuesta) values(?,?,?,?,?,?,?,?,?,?,?)', cid, tema, unidad, tipo, dif, enunciado, JSON.stringify(ops), correcta, pista, explicacion, respuesta).lastInsertRowid };
   };
 
   // ---------- práctica (alumno; o staff en un equipo compartido del aula) ----------
   const quienPractica = (u, b) => {
     let aid = +(b?.alumno_id || b?.alumno || 0);
     if (u.rol === 'alumno') { const mio = alumnoDe(u); if (!mio) throw 403; return mio; } // el alumno siempre practica lo suyo
+    // el padre ACOMPAÑA a su hijo: el progreso se registra SIEMPRE en el hijo indicado y validado (relación padre-hijo)
+    if (u.rol === 'padre') { if (!aid || !veAlumno(u, aid)) throw 403; return aid; }
     if (!esStaff(u) || !aid || !veAlumno(u, aid)) throw 403; return aid; // el staff puede practicar en nombre de un alumno (equipo del aula)
   };
   API['GET /api/practica'] = async ({ u, url }) => {
@@ -84,18 +130,36 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     const sig = elegir(aid, cid);
     return { alumno_id: aid, curso_id: cid, dominio: dominioDe(aid, cid), siguiente: sig };
   };
+  // Corrige una respuesta según el tipo del ejercicio. El niño es quien resuelve; aquí solo validamos.
+  const corrige = (it, b) => {
+    const tipo = TIPOS.includes(it.tipo) ? it.tipo : 'multiple';
+    if (tipo === 'completar') { const ok = String(it.respuesta || '').split('|').map(norm).filter(Boolean); return ok.includes(norm(b.texto)) ? 1 : 0; }
+    if (tipo === 'relacionar') {
+      let pares = []; try { pares = JSON.parse(it.respuesta || '[]'); } catch (e) {}
+      const mapa = {}; pares.forEach(p => { mapa[p.i] = p.d; });
+      const envi = Array.isArray(b.pares) ? b.pares : [];
+      return (envi.length === pares.length && envi.every(p => mapa[p.i] === p.d)) ? 1 : 0;
+    }
+    return (parseInt(b.opcion, 10) === it.correcta) ? 1 : 0; // multiple | vf
+  };
   API['POST /api/practica-responder'] = async ({ u, b }) => {
     const aid = quienPractica(u, b); const it = q1('select * from items where id=?', +b.item_id); if (!it) throw 404;
     if (!accesoAlumnoCurso(u, aid, it.curso_id)) throw 403;
-    const acierto = (parseInt(b.opcion, 10) === it.correcta) ? 1 : 0;
+    const acierto = corrige(it, b);
     const d = q1('select valor, intentos from dominio where alumno_id=? and curso_id=? and tema=?', aid, it.curso_id, it.tema);
     const antes = d ? d.valor : 50;
     const despues = clamp(antes + K * (acierto - esperado(antes, it.dificultad)), 0, 100);
     run(`insert into dominio(alumno_id, curso_id, tema, valor, intentos, actualizado) values(?,?,?,?,1,datetime('now'))
       on conflict(alumno_id, curso_id, tema) do update set valor=excluded.valor, intentos=dominio.intentos+1, actualizado=excluded.actualizado`,
       aid, it.curso_id, it.tema, despues);
-    run('insert into intentos_item(alumno_id, item_id, correcto) values(?,?,?)', aid, it.id, acierto);
-    return { correcto: !!acierto, correcta: it.correcta, dominioAntes: Math.round(antes), dominioDespues: Math.round(despues), tema: it.tema, siguiente: elegir(aid, it.curso_id) };
+    const ms = Math.max(0, Math.min(3600000, Math.round(+b.ms || 0)));
+    run('insert into intentos_item(alumno_id, item_id, correcto, ms) values(?,?,?,?)', aid, it.id, acierto, ms);
+    // Al responder devolvemos la solución y la explicación de Libretín (por qué es así) para que el niño aprenda.
+    let solucion = null; const tipo = TIPOS.includes(it.tipo) ? it.tipo : 'multiple';
+    if (tipo === 'completar') solucion = String(it.respuesta || '').split('|')[0] || '';
+    else if (tipo === 'relacionar') { try { solucion = JSON.parse(it.respuesta || '[]'); } catch (e) { solucion = []; } }
+    else solucion = it.correcta;
+    return { correcto: !!acierto, tipo, correcta: it.correcta, solucion, explicacion: it.explicacion || '', dominioAntes: Math.round(antes), dominioDespues: Math.round(despues), tema: it.tema, siguiente: elegir(aid, it.curso_id) };
   };
   const accesoAlumnoCurso = (u, aid, cid) => { if (!veAlumno(u, aid)) return false; const a = cursoAula(cid); const al = q1('select aula_id from alumnos where id=?', aid); return a && al && a === al.aula_id; };
 
@@ -103,8 +167,9 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
   API['GET /api/avance'] = async ({ u, url }) => {
     const aid = +url.searchParams.get('alumno'); if (!veAlumno(u, aid)) throw 403;
     const al = q1('select aula_id from alumnos where id=?', aid); if (!al) throw 404;
-    const cursos = q('select id, nombre from cursos where aula_id=?', al.aula_id).map(c => ({ ...c, dominio: dominioDe(aid, c.id) })).filter(c => c.dominio.length);
-    return { practicar: esStaff(u) || u.rol === 'alumno', cursos };
+    const cursos = q('select id, nombre, color from cursos where aula_id=?', al.aula_id).map(c => ({ ...c, dominio: dominioDe(aid, c.id) })).filter(c => c.dominio.length);
+    // el padre ACOMPAÑA a su hijo: también puede abrir la práctica (el progreso va al hijo, validado en el servidor)
+    return { practicar: esStaff(u) || ['alumno', 'padre'].includes(u.rol), cursos };
   };
 
   return { API };

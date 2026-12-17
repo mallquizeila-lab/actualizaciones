@@ -194,6 +194,14 @@ function logros(alumnoId) {
   const notas = q('select valor from notas where alumno_id=?', alumnoId).map(r => aNum(r.valor, escala)).filter(v => v != null);
   for (const v of notas) xp += v >= 3.5 ? 10 : v >= 2.5 ? 6 : v >= 1.75 ? 3 : 1;
   const recon = q1("select count(*) n from incidencias where alumno_id=? and tipo='logro'", alumnoId).n; xp += recon * 15;
+  // 🧩 Zona de práctica (reutiliza el MISMO sistema): cada acierto suma XP; el padre que acompaña NO otorga logros a mano.
+  let practicas = 0, aciertos = 0, mejorRachaAc = 0, temasDom = 0;
+  try {
+    const ints = q('select correcto from intentos_item where alumno_id=? order by id', alumnoId);
+    practicas = ints.length; let r = 0; for (const x of ints) { if (x.correcto) { aciertos++; r++; mejorRachaAc = Math.max(mejorRachaAc, r); } else r = 0; }
+    xp += aciertos * 3;
+    temasDom = q1('select count(*) n from dominio where alumno_id=? and valor>=85', alumnoId)?.n || 0;
+  } catch (e) {}
   let ni = 0; for (let i = 0; i < NIVELES.length; i++) if (xp >= NIVELES[i].min) ni = i;
   const actual = NIVELES[ni], sig = NIVELES[ni + 1] || null, progreso = sig ? Math.max(0, Math.min(100, Math.round((xp - actual.min) / (sig.min - actual.min) * 100))) : 100;
   // insignias (siempre encuadradas en positivo; las no logradas quedan «por lograr»)
@@ -211,6 +219,9 @@ function logros(alumnoId) {
     { id: 'estrellaAD', emoji: '🌟', nombre: 'Estrella AD', desc: 'Una nota sobresaliente', logrado: tieneAD },
     { id: 'ensubida', emoji: '📈', nombre: 'En subida', desc: 'Tus notas vienen mejorando', logrado: subiendo },
     { id: 'reconocido', emoji: '🏆', nombre: 'Reconocido(a)', desc: 'Un logro en tu bitácora', logrado: recon >= 1 },
+    { id: 'practicante', emoji: '🧠', nombre: 'Practicante', desc: 'Resolviste 20 ejercicios', logrado: practicas >= 20 },
+    { id: 'enracha', emoji: '🔥', nombre: 'En racha', desc: '5 aciertos seguidos', logrado: mejorRachaAc >= 5 },
+    { id: 'maestria', emoji: '🧩', nombre: 'Maestría', desc: 'Dominas un tema (85+)', logrado: temasDom >= 1 },
   ];
   return { xp, nivel: ni + 1, nivelNombre: actual.nombre, nivelEmoji: actual.emoji, progreso, siguiente: sig ? { nombre: sig.nombre, emoji: sig.emoji, faltan: sig.min - xp } : null, insignias, ganadas: insignias.filter(i => i.logrado).length };
 }
