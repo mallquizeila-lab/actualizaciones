@@ -1,6 +1,6 @@
 # Plano 07 · Suscripción del Aula de Refuerzo (S/ 3 / mes por hijo)
 
-> **Estado: DIAGNÓSTICO para aprobación. No se ha tocado código, no se ha activado ningún cobro, no se ha contratado nada.**
+> **Estado: DIAGNÓSTICO — decisiones APROBADAS (ver §6). La especificación técnica definitiva está en `07b-suscripcion-refuerzo-ESPEC.md`. No se ha tocado código, no se ha activado ningún cobro, no se ha contratado nada.**
 > Decisión comercial del socio (corregida): el Aula de Refuerzo cuesta **S/ 3.00 al mes POR CADA HIJO**.
 > La cuenta familiar administra **una sola suscripción** que agrupa a todos sus hijos; el importe mensual es **nº de hijos incluidos × S/ 3**:
 > 1 hijo = S/ 3 · 2 hijos = S/ 6 · 3 hijos = S/ 9 · 4 hijos = S/ 12 …
@@ -149,12 +149,14 @@ Este es el punto nuevo que trae el precio por hijo. El `importe` queda "congelad
 
 ---
 
-## 6. Resumen de decisiones que necesito de ti antes de programar
+## 6. Decisiones — ✅ APROBADAS por el socio (17-dic-2026)
 
-- **A** · ¿Entran **todos** los hijos vinculados en el importe (A1, simple) o la familia **elige cuáles** incluir (A2, flexible)?
-- **A-bis** · Papá y mamá con cuentas separadas: ¿cobrar una sola vez por el mismo hijo (recomendado) o permitir que cada cuenta pague su lista?
-- **B** · ¿Habilitamos el pago manual Yape/Plin para familias sin correo? (recomiendo sí)
-- **C** · Cadencia/métodos: ¿mensual (nº hijos × S/ 3) + plan anual con descuento? ¿Izipay como automático principal? ¿siempre un pago agrupado por familia?
-- **D** · ¿Acceso provisional de 2 días mientras se verifica el pago (como con los colegios) o solo tras verificación?
-- **E** · Periodo de gracia al vencer: ¿3 días? ¿aviso previo de 5 días?
-- **F** · Hijo nuevo durante un ciclo activo: ¿espera a la próxima renovación (F1, recomendada), se cobra prorrateado (F2) o entra de cortesía hasta renovar (F3)?
+- **A** · ✅ **Todos** los hijos vinculados se incluyen automáticamente. El padre **no puede excluir** hijos para pagar menos. (importe = nº de hijos vinculados × S/ 3)
+- **A-bis** · ✅ **Una sola suscripción familiar**; **no se cobra dos veces** por el mismo hijo. Si dos apoderados están vinculados al mismo niño, el niño se cuenta una vez.
+- **B** · ✅ **Sí** al pago manual (Yape, Plin y otros medios disponibles) con **verificación del dueño**; también para familias **sin correo**.
+- **C** · ✅ **Mensual**, con modalidad **manual** y **automática opcional (consentimiento expreso)**. **Un solo pago agrupado** por familia.
+- **D** · ✅ Activación **únicamente tras la confirmación del pago por el servidor**. (Sin acceso provisional en la suscripción inicial.)
+- **E** · ✅ **Gracia de 3 días calendario** tras el vencimiento; luego se suspende **solo** el Aula de Refuerzo premium.
+- **F** · ✅ Hijo nuevo a mitad de ciclo: **incorporación inmediata con cálculo proporcional** por los días restantes (prorrateo).
+
+➡️ La especificación técnica definitiva con estas decisiones está en **`planos/07b-suscripcion-refuerzo-ESPEC.md`**.
