@@ -1,10 +1,13 @@
-// 🎓 Aula de Refuerzo — página de la familia (cuenta del padre; el padre acompaña a su hijo).
-// Fase 1: acceso + interfaz + datos académicos REALES. El layout sigue la referencia del socio.
-// Lo que todavía no existe (clases grabadas, biblioteca navegable, zona de práctica) se muestra
-// con un diseño atractivo pero marcado «Muy pronto» (sin botones ni datos falsos).
-// Respeta colores, logo e identidad actuales de ProfeTok.
+// 🎓 Aula de Refuerzo — página de la familia (cPanel de los padres; el padre acompaña a su hijo).
+// Vive dentro de la plataforma oficial de ProfeTok: NO crea plataforma, usuarios ni base de datos aparte.
+// Reutiliza los módulos existentes (recursos_tic, adaptativo, logros, riesgo) y respeta los roles:
+//   · el DOCENTE publica las clases/recursos (panel de recursos),
+//   · el PADRE solo consulta lo de SU hijo (el servidor lo valida en cada solicitud),
+//   · el DUEÑO conserva el control general.
+// Fase 2: clases grabadas reales + biblioteca navegable + reproductor propio con progreso.
+// Respeta colores, logo e identidad actuales de ProfeTok. Datos SIEMPRE del hijo seleccionado.
 (() => {
-  let CTX = null, HIJO = null, esc = s => String(s == null ? '' : s);
+  let CTX = null, HIJO = null, MAIN = null, REC = [], esc = s => String(s == null ? '' : s);
 
   const estadoDe = n => n === 'alto' ? { t: 'Necesita apoyo', c: '#b91c1c', bg: '#fee2e2', emoji: '🟠' }
     : n === 'medio' ? { t: 'Atención', c: '#b45309', bg: '#fef3c7', emoji: '🟡' }
@@ -19,11 +22,137 @@
   // 🎨 Libretín con volumen y sombras (UI 2D + personaje 3D). Reutiliza el renderizador oficial; si no cargó, usa el SVG base.
   const libretin = size => { try { if (window.LIBRETIN && window.LIBRETIN.svg) return window.LIBRETIN.svg({ size }); } catch (e) {} return `<img src="/libretin.svg" width="${size}" height="${size}" alt="Libretín">`; };
 
+  // ——— Helpers de contenido ———
+  // Duración en segundos → "m:ss" o "h:mm:ss".
+  const fmtDur = seg => { seg = Math.max(0, Math.round(+seg || 0)); if (!seg) return ''; const h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60), s = seg % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  // ID de YouTube desde la URL de embed (para la miniatura).
+  const ytId = embed => { const m = /\/embed\/([\w-]{6,20})/.exec(String(embed || '')); return m ? m[1] : ''; };
+  // Miniatura real (YouTube); otros proveedores usan el degradado del CSS.
+  const thumbOf = r => { const id = r.proveedor === 'youtube' ? ytId(r.embed) : ''; return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ''; };
+  // Marca de agua con un identificador NO sensible (nunca nombres/datos del menor ni de la familia).
+  const marca = () => { const uid = (CTX.YO.usuario && CTX.YO.usuario.id) || 0, al = HIJO || 0; const n = ((uid * 131 + al) >>> 0) % 1000000; return 'PT-' + n.toString(36).toUpperCase().padStart(4, '0'); };
+  // Chip de estado de una clase grabada (sin mezclar: iniciado → visto → completado).
+  const badgeEstado = p => { const e = p && p.estado; if (e === 'completo') return '<span class="refz-est refz-est-ok">✅ Completada</span>'; if (e === 'visto') return '<span class="refz-est refz-est-va">👁️ Vista</span>'; if (e === 'iniciado') return '<span class="refz-est refz-est-ini">▶️ Empezada</span>'; return ''; };
+
+  // ——— Overlay propio (reproductor / biblioteca), sin dependencias externas ———
+  function overlay(inner, onClose) {
+    const ov = document.createElement('div'); ov.className = 'refz-ov';
+    ov.innerHTML = `<div class="refz-ov-card" role="dialog" aria-modal="true">${inner}</div>`;
+    const cerrar = () => { if (!ov.isConnected) return; try { document.body.removeChild(ov); } catch (e) {} document.removeEventListener('keydown', onKey); if (onClose) onClose(); };
+    const onKey = e => { if (e.key === 'Escape') cerrar(); };
+    ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(ov);
+    return { ov, cerrar };
+  }
+
+  // Carga perezosa de la IFrame API de YouTube (solo al abrir el primer video de YouTube).
+  let ytP = null;
+  function ytReady() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytP) return ytP;
+    ytP = new Promise((res, rej) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { if (prev) { try { prev(); } catch (e) {} } res(window.YT); };
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => rej(new Error('yt')); document.head.appendChild(s);
+      setTimeout(() => { if (window.YT && window.YT.Player) res(window.YT); else rej(new Error('timeout')); }, 8000);
+    });
+    return ytP;
+  }
+
+  const guardarProg = (rec, pos, dur) => { try { return CTX.api('recurso-progreso', { id: rec.id, alumno: HIJO, pos: Math.round(pos || 0), dur: Math.round(dur || 0) }); } catch (e) { return Promise.resolve(); } };
+
+  // 🎬 Reproductor propio dentro de ProfeTok (iframe aislado + marca de agua + progreso/continuar).
+  function reproducir(rec) {
+    if (!rec.embed) { window.open(rec.url, '_blank', 'noopener'); return; } // un «enlace» no incrustable se abre aparte
+    const prog = rec.progreso || {};
+    const resume = (prog.pos > 5 && prog.estado !== 'completo') ? Math.floor(prog.pos) : 0;
+    const yt = rec.proveedor === 'youtube';
+    let src = rec.embed;
+    if (yt) src += (src.includes('?') ? '&' : '?') + 'enablejsapi=1&rel=0&modestbranding=1&playsinline=1' + (resume ? '&start=' + resume : '');
+    const code = marca();
+    const metaLinea = [rec.docente && ('👩‍🏫 ' + esc(rec.docente)), rec.tema && ('📘 ' + esc(rec.tema)), rec.duracion && ('⏱️ ' + fmtDur(rec.duracion))].filter(Boolean).join(' · ');
+    const inner = `
+      <div class="refz-pl-head">
+        <div class="refz-pl-ti"><b>${esc(rec.titulo)}</b>${metaLinea ? `<div class="small muted">${metaLinea}</div>` : ''}</div>
+        <button class="refz-pl-x" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="refz-pl-video">
+        <iframe id="refzIframe" src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <span class="refz-pl-wm" aria-hidden="true">${esc(code)}</span>
+      </div>
+      <div class="refz-pl-foot">
+        <span class="small muted">▶️ Usa los controles del video para pausar, volumen, pantalla completa y velocidad.${resume ? ' · Continúa donde lo dejaste.' : ''}</span>
+        <p class="small refz-pl-nota">🔒 Material externo publicado por el docente. El acceso por enlace no listado <b>no es privacidad absoluta</b>: no impide que alguien con el enlace lo descargue o comparta.</p>
+      </div>`;
+
+    let player = null, timer = null, ult = { pos: resume || (prog.pos || 0), dur: rec.duracion || prog.dur || 0 };
+    const salvar = () => { try { if (player && player.getCurrentTime) { ult.pos = player.getCurrentTime() || ult.pos; ult.dur = player.getDuration() || ult.dur; } } catch (e) {} return guardarProg(rec, ult.pos, ult.dur); };
+    const alCerrar = async () => { if (timer) clearInterval(timer); try { if (player && player.destroy) player.destroy(); } catch (e) {} await salvar(); if (MAIN && MAIN.isConnected) pintar(MAIN); }; // refresca el panel de progreso
+
+    const { ov, cerrar } = overlay(inner, alCerrar);
+    ov.querySelector('.refz-pl-x').onclick = () => cerrar();
+    CTX.api('recurso-visto', { id: rec.id }).catch(() => {}); // deja constancia de que lo abrió (para el docente)
+
+    if (yt) ytReady().then(YT => {
+      if (!ov.isConnected) return;
+      try {
+        player = new YT.Player('refzIframe', {
+          events: {
+            onReady: e => { if (resume) { try { e.target.seekTo(resume, true); } catch (_) {} } },
+            onStateChange: e => { if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) salvar(); },
+          },
+        });
+        timer = setInterval(salvar, 15000); // guarda el avance cada 15 s mientras reproduce
+      } catch (e) {}
+    }).catch(() => {}); // sin IFrame API el video igual se ve; el avance se guarda al cerrar con lo conocido
+  }
+
+  // 📚 Biblioteca de UN curso: material agrupado por unidad → tema (reutiliza recursos del aula, filtrados por curso).
+  function verCurso(c) {
+    const items = (REC || []).filter(r => (r.curso_id || 0) === (c.id || -1));
+    const porUnidad = {};
+    for (const r of items) { const k = (r.unidad || '').trim() || 'General'; (porUnidad[k] = porUnidad[k] || []).push(r); }
+    const itemRow = r => {
+      const ic = r.tipo === 'grabacion' ? '🎬' : (r.embed ? '🎮' : '🔗');
+      const est = r.tipo === 'grabacion' ? badgeEstado(r.progreso) : '';
+      const dur = r.duracion ? `<span class="chip">${fmtDur(r.duracion)}</span>` : '';
+      return `<button class="refz-lib-it" data-rec="${r.id}"><span class="refz-lib-ic">${ic}</span><span class="refz-lib-tx"><b>${esc(r.titulo)}</b>${r.tema ? `<span class="small muted">${esc(r.tema)}</span>` : ''}</span>${dur}${est}</button>`;
+    };
+    const cuerpo = items.length
+      ? Object.keys(porUnidad).map(un => `<div class="refz-lib-grp"><div class="refz-lib-un">📂 ${esc(un)}</div>${porUnidad[un].map(itemRow).join('')}</div>`).join('')
+      : `<div class="refz-empty"><div style="font-size:30px">📭</div><p class="small muted">Este curso todavía no tiene material publicado. Cuando el docente agregue videos, fichas o actividades, aparecerán aquí por unidad y tema.</p></div>`;
+    const inner = `
+      <div class="refz-pl-head">
+        <div class="refz-pl-ti"><b><span class="refz-cat-dot" style="--cc:${esc(c.color || '#38bdf8')}"></span> ${esc(c.nombre)}</b><div class="small muted">Biblioteca del curso · ${items.length} material${items.length === 1 ? '' : 'es'}</div></div>
+        <button class="refz-pl-x" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="refz-lib-body">${cuerpo}</div>`;
+    const { ov, cerrar } = overlay(inner);
+    ov.querySelector('.refz-pl-x').onclick = () => cerrar();
+    ov.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); cerrar(); if (r) reproducir(r); });
+  }
+
+  // Tarjeta de clase grabada (miniatura, duración, docente, tema, estado, «continuar»).
+  function grabCard(r) {
+    const t = thumbOf(r), est = badgeEstado(r.progreso);
+    const resume = r.progreso && r.progreso.pos > 5 && r.progreso.estado !== 'completo';
+    return `<button class="refz-gcard" data-rec="${r.id}">
+      <div class="refz-gthumb"${t ? ` style="background-image:url('${esc(t)}')"` : ''}>${t ? '' : '<span class="refz-gph">🎬</span>'}<span class="refz-gplay">▶</span>${r.duracion ? `<span class="refz-gdur">${fmtDur(r.duracion)}</span>` : ''}${resume ? '<span class="refz-gcont">Continuar</span>' : ''}</div>
+      <div class="refz-gmeta"><b>${esc(r.titulo)}</b><div class="small muted refz-gline">${[r.docente && esc(r.docente), r.tema && esc(r.tema)].filter(Boolean).join(' · ') || 'Clase grabada'}</div>${est}</div>
+    </button>`;
+  }
+
   async function pintar(M) {
     const { api, TOK } = CTX;
     let D;
     try { D = await api('refuerzo?alumno=' + HIJO); } catch (e) { M.innerHTML = `<div class="card vacio">⚠️ ${esc(e.message)}</div>`; return; }
     if (!M.isConnected) return;
+    // Contenido del aula CON el avance de ESTE hijo (el servidor valida pertenencia y permiso).
+    try { const rr = await api('recursos?aula=' + D.aula.id + '&alumno=' + HIJO); REC = rr.recursos || []; } catch (e) { REC = []; }
+    if (!M.isConnected) return;
+    const grabaciones = (REC || []).filter(r => r.tipo === 'grabacion');
+
     const hijos = CTX.YO.hijos || [];
     const a = D.alumno, est = estadoDe(D.estado.nivel), rec = D.recomendacion, s = D.stats;
     const nombre1 = (a.nombres || '').split(' ')[0];
@@ -79,20 +208,21 @@
       </div>
 
       <div class="card refz-grab">
-        <div class="fila entre"><b>▶️ Clases grabadas</b>${pronto}</div>
-        <div class="refz-grab-cards">
-          ${[0, 1, 2].map(() => `<div class="refz-gcard"><div class="refz-gthumb"><span>▶</span></div><div class="refz-gmeta"><div class="refz-sk refz-sk-t"></div><div class="refz-sk refz-sk-s"></div></div></div>`).join('')}
-        </div>
-        <p class="small muted">Cada clase mostrará <b>miniatura, duración, docente y tema</b>. El docente las publicará por enlace seguro (no es grabación automática de Meet/Zoom).</p>
+        <div class="fila entre"><b>🎬 Clases grabadas</b>${grabaciones.length ? `<span class="chip">${grabaciones.length}</span>` : ''}</div>
+        ${grabaciones.length
+          ? `<div class="refz-grab-cards">${grabaciones.slice(0, 6).map(grabCard).join('')}</div>`
+          : `<div class="refz-empty"><div style="font-size:30px">🎬</div><p class="small muted">Aún no hay clases grabadas publicadas. Cuando tu docente publique una, aparecerá aquí con su <b>miniatura, duración, tema y docente</b>.</p></div>`}
+        <p class="small muted">Las publica el docente por enlace seguro (no es grabación automática de Meet/Zoom).</p>
       </div>
 
       <div class="card refz-prog">
         <div class="fila entre"><b>📊 Mi progreso en el Aula</b></div>
         <div class="refz-prog-top">${anillo(s.asistencia)}<div><div style="font-weight:800">Asistencia</div><div class="small muted">últimos 30 días</div></div></div>
         <div class="refz-prog-list">
-          <div><span>▶️ Videos vistos</span><b>${s.videosVistos}</b></div>
-          <div><span>🎮 Prácticas realizadas</span><b>${s.practicasRealizadas}</b></div>
-          <div><span>🎬 Clases completadas</span>${pronto}</div>
+          <div><span>▶️ Videos iniciados</span><b>${s.iniciados || 0}</b></div>
+          <div><span>👁️ Videos vistos</span><b>${s.vistos || 0}</b></div>
+          <div><span>✅ Clases completadas</span><b>${s.completados || 0}</b></div>
+          <div><span>🎮 Prácticas realizadas</span><b>${s.practicasRealizadas || 0}</b></div>
           <div><span>🔴 Clases en vivo asistidas</span>${pronto}</div>
         </div>
         <a class="refz-link" href="#/alumno/${a.id}">Ver mi avance ›</a>
@@ -102,11 +232,11 @@
     <!-- FILA 2: biblioteca · zona de práctica -->
     <div class="grid g2">
       <div class="card refz-bib">
-        <div class="fila entre"><b>📚 Mi biblioteca educativa</b>${D.cursos.length ? '' : pronto}</div>
+        <div class="fila entre"><b>📚 Mi biblioteca educativa</b>${(REC || []).length ? `<span class="chip">${REC.length}</span>` : ''}</div>
         ${D.cursos.length
-          ? `<div class="refz-cats">${D.cursos.map(c => `<div class="refz-cat" style="--cc:${esc(c.color || '#38bdf8')}"><span class="refz-cat-dot"></span><b>${esc(c.nombre)}</b>${c.promedio ? `<span class="chip">${esc(c.promedio)}</span>` : ''}</div>`).join('')}</div>
-             <p class="small muted" style="margin-top:8px">Estos son los cursos de ${esc(nombre1)}. Pronto podrás abrir videos, fichas y actividades por tema dentro de cada uno. ${pronto}</p>`
-          : '<p class="small muted">Aquí verás los cursos de tu hijo(a) con sus videos, fichas y actividades por tema.</p>'}
+          ? `<div class="refz-cats">${D.cursos.map(c => { const n = (REC || []).filter(r => (r.curso_id || 0) === (c.id || -1)).length; return `<button class="refz-cat" data-curso="${c.id}" style="--cc:${esc(c.color || '#38bdf8')}"><span class="refz-cat-dot"></span><b>${esc(c.nombre)}</b><span class="chip">${n ? n + ' material' + (n > 1 ? 'es' : '') : 'Sin material aún'}</span></button>`; }).join('')}</div>
+             <p class="small muted" style="margin-top:8px">Toca un curso de ${esc(nombre1)} para ver sus videos, fichas y actividades por unidad y tema.</p>`
+          : '<div class="refz-empty"><div style="font-size:30px">📚</div><p class="small muted">Aquí verás los cursos de tu hijo(a) con sus videos, fichas y actividades por tema.</p></div>'}
       </div>
 
       <div class="card refz-pract">
@@ -132,14 +262,16 @@
     </div>
 
     <div class="refz-pie">🎓 <b>ProfeTok:</b> Aprender hoy, construir un mejor mañana ❤ &nbsp;·&nbsp; <span class="refz-pie-tu">¡Tú puedes!</span></div>
-    <p class="small muted" style="margin:10px 2px 4px">💡 Clases grabadas, biblioteca navegable y zona de práctica llegan en las próximas actualizaciones. Todo lo que ves aquí ya usa los datos reales de ${esc(nombre1)}.</p>`;
+    <p class="small muted" style="margin:10px 2px 4px">💡 La zona de práctica junto a tu hijo(a) llega en la próxima actualización. Todo lo que ves aquí ya usa los datos reales de ${esc(nombre1)}.</p>`;
 
     const exp = M.querySelector('#refzExplorar'); if (exp) exp.onclick = () => M.querySelector('#refzSecciones')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const sel = M.querySelector('#refzHijo'); if (sel) sel.onchange = () => { HIJO = +sel.value; pintar(M); };
+    M.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); if (r) reproducir(r); });
+    M.querySelectorAll('[data-curso]').forEach(el => el.onclick = () => { const c = (D.cursos || []).find(x => x.id == el.dataset.curso); if (c) verCurso(c); });
   }
 
   function montar(main, ctx) {
-    CTX = ctx; if (ctx.esc) esc = ctx.esc;
+    CTX = ctx; if (ctx.esc) esc = ctx.esc; MAIN = main;
     const hijos = ctx.YO.hijos || [];
     if (!hijos.length) { main.innerHTML = `<div class="card vacio">${libretin(120)}<br>Aún no tienes hijos vinculados. Pide al docente tu enlace de invitación.</div>`; return; }
     if (!HIJO || !hijos.some(h => h.id === HIJO)) HIJO = hijos[0].id;

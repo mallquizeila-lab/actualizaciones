@@ -9,8 +9,15 @@ function crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros }) {
   const temasPracticados = aid => { try { return q1('select count(*) n from dominio where alumno_id=?', aid)?.n || 0; } catch (e) { return 0; } };
   // Recursos (biblioteca/clases) disponibles para el aula del alumno (los publica el docente). Fase 2 los muestra.
   const recursosAula = aulaId => { try { return q1('select count(*) n from recursos_interactivos where aula_id=?', aulaId)?.n || 0; } catch (e) { return 0; } };
-  // Videos/recursos que el alumno ya abrió (progreso real de visualización).
-  const videosVistos = aid => { try { return q1('select count(*) n from recurso_visto where alumno_id=?', aid)?.n || 0; } catch (e) { return 0; } };
+  // Avance real de clases grabadas del alumno, SIN mezclar indicadores (iniciado → visto → completado).
+  const avance = aid => {
+    try {
+      const rows = q('select pos, dur, completo from recurso_visto where alumno_id=?', aid);
+      let iniciados = 0, vistos = 0, completados = 0;
+      for (const v of rows) { const p = v.pos || 0, d = v.dur || 0; if (v.completo || (d > 0 && p / d >= 0.9)) completados++; else if (d > 0 && p / d >= 0.25) vistos++; else iniciados++; }
+      return { iniciados, vistos, completados };
+    } catch (e) { return { iniciados: 0, vistos: 0, completados: 0 }; }
+  };
   // Prácticas realizadas por el alumno (motor adaptativo: cada intento registrado).
   const practicasRealizadas = aid => { try { return q1('select count(*) n from intentos_item where alumno_id=?', aid)?.n || 0; } catch (e) { return 0; } };
 
@@ -42,22 +49,22 @@ function crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros }) {
     const r = f.riesgo || {}, lg = f.logros || {};
     return {
       alumno: { id: f.alumno.id, nombres: f.alumno.nombres, apellidos: f.alumno.apellidos, foto: f.alumno.foto },
-      aula: { grado: f.aula.grado, seccion: f.aula.seccion, nivel: f.aula.nivel, nombre: f.aula.nombre, meet: f.aula.meet || '', horario: f.aula.horario || '', anio: new Date().getFullYear() },
+      aula: { id: f.aula.id, grado: f.aula.grado, seccion: f.aula.seccion, nivel: f.aula.nivel, nombre: f.aula.nombre, meet: f.aula.meet || '', horario: f.aula.horario || '', anio: new Date().getFullYear() },
       colegio: { nombre: f.colegio.nombre },
       docente: f.docente || '',
       estado: { nivel: r.nivel || null, promedio: r.promedio != null ? r.promedio : null, asistencia: r.asistencia != null ? r.asistencia : null },
       logros: { xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐', progreso: lg.progreso || 0, ganadas: lg.ganadas || 0, total: (lg.insignias || []).length },
       recomendacion: recomendar(f),
-      cursos: (f.cursos || []).map(c => ({ nombre: c.nombre, color: c.color || null, promedio: c.promedio, num: c.num })),
+      cursos: (f.cursos || []).map(c => ({ id: c.id, nombre: c.nombre, color: c.color || null, promedio: c.promedio, num: c.num })),
       stats: {
         asistencia: r.asistencia != null ? r.asistencia : null,
         temasPracticados: temasPracticados(aid),
         logrosGanados: lg.ganadas || 0,
         biblioteca: recursosAula(f.aula.id),
-        videosVistos: videosVistos(aid),
         practicasRealizadas: practicasRealizadas(aid),
         cursosPorReforzar: (f.cursos || []).filter(c => c.num != null && c.num < 2.4).length,
         claseEnVivo: !!(f.aula.meet && f.aula.meet.trim()),
+        ...avance(aid), // iniciados, vistos, completados (reales, sin mezclar)
       },
     };
   };

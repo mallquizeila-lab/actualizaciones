@@ -17,6 +17,18 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
   );
   create table if not exists recurso_visto (recurso_id integer, alumno_id integer, fecha text, primary key(recurso_id, alumno_id));
   create index if not exists rec_aula on recursos_interactivos(aula_id);`);
+  // 🎬 Fase 2 (Aula de Refuerzo): el mismo recurso puede ser una «grabación» (clase en video) con unidad/tema/duración.
+  for (const sql of [
+    "alter table recursos_interactivos add column tipo text default 'recurso'", // 'recurso' | 'grabacion'
+    "alter table recursos_interactivos add column unidad text",
+    "alter table recursos_interactivos add column tema text",
+    "alter table recursos_interactivos add column duracion integer default 0", // segundos (opcional)
+    "alter table recurso_visto add column pos integer default 0",      // última posición (segundos)
+    "alter table recurso_visto add column dur integer default 0",      // duración conocida (segundos)
+    "alter table recurso_visto add column completo integer default 0", // 1 cuando llegó a ~90%
+    "alter table recurso_visto add column iniciado text",              // cuándo lo abrió por primera vez
+    "alter table recurso_visto add column actualizado text",
+  ]) { try { db.exec(sql); } catch (e) {} }
 
   const GESTIONA = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no gestiona contenido pedagógico
   const ES_STAFF = u => ['docente', 'director', 'secretaria', 'dueno'].includes(u.rol);
@@ -73,21 +85,37 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     return { proveedor: 'enlace', embed: null, url: crudo };
   }
 
-  const salida = (r, visto) => ({ id: r.id, aula_id: r.aula_id, curso_id: r.curso_id, titulo: r.titulo, proveedor: r.proveedor, url: r.url, embed: r.embed, descripcion: r.descripcion, creado: r.creado, ...(visto !== undefined ? { visto } : {}) });
+  const salida = (r, extra) => ({ id: r.id, aula_id: r.aula_id, curso_id: r.curso_id, titulo: r.titulo, proveedor: r.proveedor, url: r.url, embed: r.embed, descripcion: r.descripcion, creado: r.creado, tipo: r.tipo || 'recurso', unidad: r.unidad || '', tema: r.tema || '', duracion: r.duracion || 0, docente: r.docente || '', ...(extra || {}) });
+
+  // Estado de avance de UN video para un alumno (sin mezclar: iniciado → visto → completado).
+  const estadoDe = (pos, dur, completo) => {
+    if (completo || (dur > 0 && pos / dur >= 0.9)) return 'completo';
+    if (dur > 0 && pos / dur >= 0.25) return 'visto';
+    return 'iniciado';
+  };
 
   const API = {};
 
-  // Lista de recursos de un aula (staff y familias/alumnos que pertenecen a esa aula)
+  // Lista de recursos de un aula (staff y familias/alumnos que pertenecen a esa aula).
+  // ?curso= filtra por curso · ?tipo=grabacion|recurso · ?alumno= adjunta el avance de ESE hijo (validado).
   API['GET /api/recursos'] = async ({ u, url }) => {
     const aid = +url.searchParams.get('aula'); if (!veAula(u, aid)) throw 403;
-    const curso = url.searchParams.get('curso');
-    const rows = curso
-      ? q('select * from recursos_interactivos where aula_id=? and curso_id=? order by id desc', aid, +curso)
-      : q('select * from recursos_interactivos where aula_id=? order by id desc', aid);
+    const curso = url.searchParams.get('curso'), tipo = url.searchParams.get('tipo');
+    const cond = ['r.aula_id=?'], args = [aid];
+    if (curso) { cond.push('r.curso_id=?'); args.push(+curso); }
+    if (tipo === 'grabacion' || tipo === 'recurso') { cond.push('r.tipo=?'); args.push(tipo); }
+    const rows = q(`select r.*, us.nombre docente from recursos_interactivos r left join usuarios us on us.id=r.autor_id where ${cond.join(' and ')} order by r.id desc`, ...args);
     const nAlum = q1('select count(*) n from alumnos where aula_id=?', aid)?.n || 0;
+    // ¿para qué hijo adjuntamos el avance? Solo si el usuario puede verlo y pertenece a esta aula.
+    let alId = +url.searchParams.get('alumno') || 0;
+    if (alId) { const okAl = q1('select 1 from alumnos where id=? and aula_id=?', alId, aid); if (!okAl || !(alumnosVisibles(u) === null || (alumnosVisibles(u) || new Set()).has(alId))) alId = 0; }
+    const prog = id => { if (!alId) return undefined; const v = q1('select pos, dur, completo from recurso_visto where recurso_id=? and alumno_id=?', id, alId); if (!v) return { estado: null, pos: 0, dur: 0 }; return { estado: estadoDe(v.pos || 0, v.dur || 0, v.completo), pos: v.pos || 0, dur: v.dur || 0 }; };
     return {
       gestiona: GESTIONA(u),
-      recursos: rows.map(r => salida(r, GESTIONA(u) ? { n: q1('select count(*) n from recurso_visto where recurso_id=?', r.id).n, total: nAlum } : undefined))
+      recursos: rows.map(r => salida(r, {
+        ...(GESTIONA(u) ? { visto: { n: q1('select count(*) n from recurso_visto where recurso_id=?', r.id).n, total: nAlum } } : {}),
+        ...(alId ? { progreso: prog(r.id) } : {}),
+      })),
     };
   };
 
@@ -97,13 +125,17 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     if (b.curso_id && !q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Elige un curso del aula';
     const titulo = limpio(b.titulo, 100); if (titulo.length < 2) throw 'Ponle un título al recurso';
     const info = analizar(b.url); const descripcion = limpio(b.descripcion, 300);
+    const tipo = b.tipo === 'grabacion' ? 'grabacion' : 'recurso';
+    const unidad = limpio(b.unidad, 80), tema = limpio(b.tema, 120);
+    const duracion = Math.max(0, Math.min(36000, Math.round(+b.duracion || 0))); // segundos (0 = desconocida)
+    if (tipo === 'grabacion' && !info.embed) throw 'La clase grabada debe ser un video que se pueda reproducir dentro de ProfeTok (YouTube, etc.).';
     if (b.id) {
       const r = q1('select * from recursos_interactivos where id=?', +b.id); if (!r || !aulaDe(u, r.aula_id)) throw 404;
-      run('update recursos_interactivos set curso_id=?, titulo=?, proveedor=?, url=?, embed=?, descripcion=? where id=?', b.curso_id ? +b.curso_id : null, titulo, info.proveedor, info.url, info.embed, descripcion, r.id);
+      run('update recursos_interactivos set curso_id=?, titulo=?, proveedor=?, url=?, embed=?, descripcion=?, tipo=?, unidad=?, tema=?, duracion=? where id=?', b.curso_id ? +b.curso_id : null, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion, r.id);
       return { id: r.id };
     }
     if (q1('select count(*) n from recursos_interactivos where aula_id=?', a.id).n >= 300) throw 'Este aula llegó al máximo de recursos.';
-    const id = run('insert into recursos_interactivos(aula_id, curso_id, autor_id, titulo, proveedor, url, embed, descripcion) values(?,?,?,?,?,?,?,?)', a.id, b.curso_id ? +b.curso_id : null, u.id, titulo, info.proveedor, info.url, info.embed, descripcion).lastInsertRowid;
+    const id = run('insert into recursos_interactivos(aula_id, curso_id, autor_id, titulo, proveedor, url, embed, descripcion, tipo, unidad, tema, duracion) values(?,?,?,?,?,?,?,?,?,?,?,?)', a.id, b.curso_id ? +b.curso_id : null, u.id, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion).lastInsertRowid;
     return { id, proveedor: info.proveedor, embebible: !!info.embed };
   };
 
@@ -119,10 +151,24 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     // marca para los alumnos visibles del usuario que pertenecen al aula del recurso (normalmente 1)
     const als = ids.length ? q(`select id from alumnos where aula_id=? and id in (${ids.map(() => '?').join(',')})`, r.aula_id, ...ids).map(x => x.id) : [];
     const t = new Date().toISOString();
-    for (const aid of als) run('insert into recurso_visto(recurso_id, alumno_id, fecha) values(?,?,?) on conflict(recurso_id, alumno_id) do update set fecha=excluded.fecha', r.id, aid, t);
+    for (const aid of als) run("insert into recurso_visto(recurso_id, alumno_id, fecha, iniciado) values(?,?,?,?) on conflict(recurso_id, alumno_id) do update set fecha=excluded.fecha, iniciado=coalesce(recurso_visto.iniciado, excluded.iniciado)", r.id, aid, t, t);
     return { ok: 1 };
   };
 
-  return { API };
+  // 🎬 Guarda el avance de reproducción de UN hijo en una clase grabada (continuar donde quedó + iniciado/visto/completado).
+  API['POST /api/recurso-progreso'] = async ({ u, b }) => {
+    const r = q1('select * from recursos_interactivos where id=?', +b.id); if (!r || !veAula(u, r.aula_id)) throw 404;
+    const aid = +b.alumno; // SIEMPRE el hijo indicado, validado contra lo que el usuario puede ver y contra el aula del recurso
+    const vis = alumnosVisibles(u); const puede = vis === null || (vis && vis.has(aid));
+    if (!aid || !puede || !q1('select 1 from alumnos where id=? and aula_id=?', aid, r.aula_id)) throw 403;
+    const dur = Math.max(0, Math.min(36000, Math.round(+b.dur || 0)));
+    const pos = Math.max(0, Math.min(dur || 36000, Math.round(+b.pos || 0)));
+    const completo = (dur > 0 && pos / dur >= 0.9) ? 1 : 0;
+    const t = new Date().toISOString();
+    run("insert into recurso_visto(recurso_id, alumno_id, fecha, pos, dur, completo, iniciado, actualizado) values(?,?,?,?,?,?,?,?) on conflict(recurso_id, alumno_id) do update set fecha=excluded.fecha, pos=excluded.pos, dur=max(recurso_visto.dur, excluded.dur), completo=max(recurso_visto.completo, excluded.completo), iniciado=coalesce(recurso_visto.iniciado, excluded.iniciado), actualizado=excluded.actualizado", r.id, aid, t, pos, dur, completo, t, t);
+    return { ok: 1, estado: estadoDe(pos, dur, completo), pos, completo };
+  };
+
+  return { API, estadoDe };
 }
 module.exports = { crear };

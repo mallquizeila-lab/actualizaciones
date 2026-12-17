@@ -1,3 +1,11 @@
+9.177.0 · 🎬 Aula de Refuerzo Fase 2: clases grabadas + biblioteca navegable (datos reales)
+- Las CLASES GRABADAS del aula ahora salen reales en el cPanel del padre: tarjetas con miniatura (YouTube), duración, docente, tema y estado (empezada/vista/completada). Las publica el DOCENTE por enlace seguro; el padre solo las ve (nada de grabación automática de Meet/Zoom).
+- BIBLIOTECA navegable: cada curso real del hijo abre su material agrupado por unidad y tema (videos, fichas y actividades). Estados vacíos claros, sin botones ni datos falsos.
+- REPRODUCTOR propio dentro de ProfeTok: iframe aislado, controles del video (pausa, volumen, pantalla completa, velocidad), guarda el avance y «continúa donde lo dejaste». Marca de agua discreta con un código NO sensible (nunca nombres ni datos del menor).
+- Progreso SIN mezclar indicadores: videos iniciados · vistos · completados · prácticas realizadas (todo del hijo seleccionado, validado en el servidor en cada solicitud).
+- Reutiliza recursos_tic (NO duplica tablas, endpoints ni usuarios): el docente marca el recurso como «clase grabada» con unidad/tema/duración. Todo dentro de la plataforma oficial de ProfeTok; cada rol conserva sus permisos. Costo S/ 0.
+- Nota honesta en el reproductor: un enlace «no listado» NO es privacidad absoluta (puede descargarse/compartirse). Probado (backend, multi-hijo/permisos, reproducción+progreso, humo) y verificado en escritorio y móvil.
+
 9.176.0 · 🎓 Aula de Refuerzo en el cPanel del padre (Fase 1 — datos reales)
 - Nueva sección 🎓 «Aula de Refuerzo» en el menú de la familia: el padre acompaña a su hijo(a). Si tiene varios hijos, elige cuál (cada uno ve solo su contenido).
 - Todo con DATOS REALES, reutilizando lo que ya existe: perfil (foto, grado, sección, año académico, institución, logros/puntos), recomendación de Libretín basada en el curso con el promedio más bajo (riesgo/notas, no inventado), progreso (asistencia, videos vistos, prácticas realizadas) y la biblioteca con los cursos reales del alumno.

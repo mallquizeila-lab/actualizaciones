@@ -635,21 +635,27 @@ ${docenteHTML}
   }
   function formRecurso(D, pintar, r) {
     const cursosOpt = (D.cursos || []).map(c => `<option value="${c.id}" ${r && +r.curso_id === c.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
-    const d = modal(`<h2>${r ? '✏️ Editar recurso' : '🎮 Agregar recurso'}</h2><form>
-<label>Título</label><input name="titulo" value="${r ? esc(r.titulo) : ''}" placeholder="Ej: Juego de fracciones" required>
-<label>Enlace (YouTube, TikTok, Genially, Wordwall, LearningApps…)</label><input name="url" value="${r ? esc(r.url) : ''}" placeholder="https://..." required inputmode="url">
-<p class="small muted" style="margin:4px 0">Pega el enlace de «Compartir» de la actividad que ya creaste. Si el sitio no permite incrustar, se abrirá en una pestaña nueva.</p>
-${cursosOpt ? `<label>Curso (opcional)</label><select name="curso_id"><option value="">— Sin curso —</option>${cursosOpt}</select>` : ''}
+    const esGrab = r ? r.tipo === 'grabacion' : false;
+    const d = modal(`<h2>${r ? '✏️ Editar' : '🎮 Agregar'} ${esGrab ? 'clase grabada' : 'recurso'}</h2><form>
+<label>Tipo</label><select name="tipo" id="rTipo"><option value="recurso" ${esGrab ? '' : 'selected'}>🎮 Recurso interactivo (Genially, Wordwall, juego…)</option><option value="grabacion" ${esGrab ? 'selected' : ''}>🎬 Clase grabada (video)</option></select>
+<label>Título</label><input name="titulo" value="${r ? esc(r.titulo) : ''}" placeholder="Ej: Aprendemos a multiplicar" required>
+<label>Enlace del video o actividad (YouTube, Vimeo, Genially, Wordwall…)</label><input name="url" value="${r ? esc(r.url) : ''}" placeholder="https://..." required inputmode="url">
+<p class="small muted" style="margin:4px 0">Para clases grabadas usa un video (YouTube/Vimeo). Consejo: súbelo como <b>«No listado»</b> para que no salga en búsquedas. Pega el enlace de «Compartir».</p>
+${cursosOpt ? `<label>Curso</label><select name="curso_id"><option value="">— Sin curso —</option>${cursosOpt}</select>` : ''}
+<div class="fila" id="rGrabFields" style="gap:8px;${esGrab ? '' : 'display:none'}"><div style="flex:1"><label>Unidad (opcional)</label><input name="unidad" value="${r ? esc(r.unidad || '') : ''}" placeholder="Unidad 1: Números"></div><div style="flex:1"><label>Tema (opcional)</label><input name="tema" value="${r ? esc(r.tema || '') : ''}" placeholder="Multiplicación"></div></div>
+<div id="rDurWrap" style="${esGrab ? '' : 'display:none'}"><label>Duración en minutos (opcional)</label><input name="durmin" type="number" min="0" max="600" value="${r && r.duracion ? Math.round(r.duracion / 60) : ''}" placeholder="12"></div>
 <label>Descripción (opcional)</label><input name="descripcion" value="${r ? esc(r.descripcion || '') : ''}" placeholder="Para qué sirve, qué deben hacer…">
 <div class="fila" style="margin-top:14px"><button class="btn">${r ? 'Guardar' : 'Agregar'}</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>`);
+    const tog = () => { const g = d.querySelector('#rTipo').value === 'grabacion'; d.querySelector('#rGrabFields').style.display = g ? '' : 'none'; d.querySelector('#rDurWrap').style.display = g ? '' : 'none'; };
+    d.querySelector('#rTipo').onchange = tog;
     d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => {
-      const f = form(e.target); await api('recurso', { aula_id: D.aula.id, id: r ? r.id : undefined, titulo: f.titulo, url: f.url, curso_id: f.curso_id || null, descripcion: f.descripcion }); d.remove(); toast('✅ Recurso guardado'); pintar(); }); };
+      const f = form(e.target); await api('recurso', { aula_id: D.aula.id, id: r ? r.id : undefined, tipo: f.tipo, titulo: f.titulo, url: f.url, curso_id: f.curso_id || null, unidad: f.unidad, tema: f.tema, duracion: f.durmin ? Math.round(+f.durmin * 60) : 0, descripcion: f.descripcion }); d.remove(); toast('✅ Guardado'); pintar(); }); };
   }
   async function tRecursos(T, D) {
     async function pintar() {
       let R; try { R = await api('recursos?aula=' + D.aula.id); } catch (e) { T.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!T.isConnected) return;
       const tarjeta = r => { const [ic, nom] = PROV_R[r.proveedor] || ['🔗', 'Enlace']; const v = r.visto;
-        return `<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="fila" style="align-items:flex-start"><span style="font-size:26px">${ic}</span><div style="flex:1"><b>${esc(r.titulo)}</b><div><span class="chip">${esc(nom)}</span>${r.embed ? '' : ' <span class="chip">pestaña nueva</span>'}</div></div></div>
+        return `<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="fila" style="align-items:flex-start"><span style="font-size:26px">${r.tipo === 'grabacion' ? '🎬' : ic}</span><div style="flex:1"><b>${esc(r.titulo)}</b><div>${r.tipo === 'grabacion' ? '<span class="chip" style="background:#dbeafe;color:#1e40af">🎬 Clase grabada</span> ' : ''}<span class="chip">${esc(nom)}</span>${r.embed ? '' : ' <span class="chip">pestaña nueva</span>'}${r.tema ? ` <span class="chip">${esc(r.tema)}</span>` : ''}</div></div></div>
 ${r.descripcion ? `<p class="small muted" style="margin:0">${esc(r.descripcion)}</p>` : ''}
 ${v ? `<small class="muted">👀 Abierto por ${v.n} de ${v.total}</small>` : ''}
 <div class="fila" style="flex-wrap:nowrap;margin-top:2px"><button class="btn sm" data-abrir="${r.id}" style="flex:1">▶ Abrir</button>${R.gestiona ? `<button class="btn sec sm" data-edit="${r.id}">✏️</button><button class="btn sec sm" data-del="${r.id}">🗑</button>` : ''}</div></div>`; };
