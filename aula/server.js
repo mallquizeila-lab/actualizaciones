@@ -194,12 +194,16 @@ function logros(alumnoId) {
   const notas = q('select valor from notas where alumno_id=?', alumnoId).map(r => aNum(r.valor, escala)).filter(v => v != null);
   for (const v of notas) xp += v >= 3.5 ? 10 : v >= 2.5 ? 6 : v >= 1.75 ? 3 : 1;
   const recon = q1("select count(*) n from incidencias where alumno_id=? and tipo='logro'", alumnoId).n; xp += recon * 15;
-  // 🧩 Zona de práctica (reutiliza el MISMO sistema): cada acierto suma XP; el padre que acompaña NO otorga logros a mano.
-  let practicas = 0, aciertos = 0, mejorRachaAc = 0, temasDom = 0;
+  // 🧩 Zona de práctica (reutiliza el MISMO sistema). ANTI-DUPLICACIÓN: el XP y «Practicante» cuentan ejercicios
+  // DISTINTOS (no cada reenvío), así repetir el mismo ejercicio no infla puntos ni insignias. El dominio (Elo) ya
+  // es a prueba de repetición. El padre que acompaña NO otorga logros a mano: todo se deriva de los datos.
+  let itemsDistintos = 0, correctosDistintos = 0, mejorRachaAc = 0, temasDom = 0;
   try {
-    const ints = q('select correcto from intentos_item where alumno_id=? order by id', alumnoId);
-    practicas = ints.length; let r = 0; for (const x of ints) { if (x.correcto) { aciertos++; r++; mejorRachaAc = Math.max(mejorRachaAc, r); } else r = 0; }
-    xp += aciertos * 3;
+    const ints = q('select item_id, correcto from intentos_item where alumno_id=? order by id', alumnoId);
+    let r = 0; for (const x of ints) { if (x.correcto) { r++; mejorRachaAc = Math.max(mejorRachaAc, r); } else r = 0; }
+    itemsDistintos = q1('select count(distinct item_id) n from intentos_item where alumno_id=?', alumnoId)?.n || 0;
+    correctosDistintos = q1('select count(distinct item_id) n from intentos_item where alumno_id=? and correcto=1', alumnoId)?.n || 0;
+    xp += correctosDistintos * 3; // cada ejercicio resuelto suma UNA vez
     temasDom = q1('select count(*) n from dominio where alumno_id=? and valor>=85', alumnoId)?.n || 0;
   } catch (e) {}
   let ni = 0; for (let i = 0; i < NIVELES.length; i++) if (xp >= NIVELES[i].min) ni = i;
@@ -219,7 +223,7 @@ function logros(alumnoId) {
     { id: 'estrellaAD', emoji: '🌟', nombre: 'Estrella AD', desc: 'Una nota sobresaliente', logrado: tieneAD },
     { id: 'ensubida', emoji: '📈', nombre: 'En subida', desc: 'Tus notas vienen mejorando', logrado: subiendo },
     { id: 'reconocido', emoji: '🏆', nombre: 'Reconocido(a)', desc: 'Un logro en tu bitácora', logrado: recon >= 1 },
-    { id: 'practicante', emoji: '🧠', nombre: 'Practicante', desc: 'Resolviste 20 ejercicios', logrado: practicas >= 20 },
+    { id: 'practicante', emoji: '🧠', nombre: 'Practicante', desc: 'Resolviste 20 ejercicios distintos', logrado: itemsDistintos >= 20 },
     { id: 'enracha', emoji: '🔥', nombre: 'En racha', desc: '5 aciertos seguidos', logrado: mejorRachaAc >= 5 },
     { id: 'maestria', emoji: '🧩', nombre: 'Maestría', desc: 'Dominas un tema (85+)', logrado: temasDom >= 1 },
   ];

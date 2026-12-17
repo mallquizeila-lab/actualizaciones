@@ -1,3 +1,7 @@
+9.178.1 · 🛡️ Revisión integral del Aula de Refuerzo: anti-duplicación de recompensas
+- El XP y la insignia «Practicante» ahora cuentan EJERCICIOS DISTINTOS, no cada reenvío: repetir el mismo ejercicio ya no infla puntos ni insignias (el dominio por tema ya era a prueba de repetición por el modelo Elo).
+- Verificadas las 3 fases juntas: sin duplicar XP/puntos/insignias al reenviar, aislamiento total entre hijos, los 4 tipos con respuestas correctas e incorrectas, pistas/explicaciones coherentes (cada ejercicio con lo suyo), intentos/tiempo/dominio registrados, y control de roles (dueño ve todo; el padre no crea ejercicios ni da logros a mano; un docente ajeno no toca el contenido). Revisado en escritorio y móvil.
+
 9.178.0 · 🎮 Aula de Refuerzo Fase 3: zona de práctica interactiva con Libretín (datos reales)
 - El niño ESTUDIA y RESUELVE dentro de ProfeTok, y el padre lo ACOMPAÑA desde su cPanel. El padre elige al hijo; los ejercicios, intentos, XP, puntos e insignias se registran SOLO en ese hijo (validado en el servidor por la relación padre-hijo). Si el alumno tiene su cuenta, también practica solo.
 - 4 formatos: selección múltiple, verdadero/falso, completar (escribir) y relacionar (unir pares). Corrección automática al instante.
