@@ -714,6 +714,10 @@ LIBRES.add('POST /api/consulta');
 const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
 for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
 
+// 🎓 Aula de Refuerzo (familia) — compone datos reales, no duplica nada (ver refuerzo.js)
+const refuerzoM = require('./refuerzo').crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros });
+for (const [k, f] of Object.entries(refuerzoM.API)) API[k] = f;
+
 // 🗂️ Expediente integral + seguimiento socioemocional cifrado (ver expediente.js) — Ley 29733
 const expedienteM = require('./expediente').crear({ db, q, q1, run, limpio, veAlumno, audit, getS, E, riesgo });
 for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;

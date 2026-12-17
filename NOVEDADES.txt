@@ -1,3 +1,9 @@
+9.176.0 · 🎓 Aula de Refuerzo en el cPanel del padre (Fase 1 — datos reales)
+- Nueva sección 🎓 «Aula de Refuerzo» en el menú de la familia: el padre acompaña a su hijo(a). Si tiene varios hijos, elige cuál (cada uno ve solo su contenido).
+- Todo con DATOS REALES, reutilizando lo que ya existe: perfil (foto, grado, sección, año académico, institución, logros/puntos), recomendación de Libretín basada en el curso con el promedio más bajo (riesgo/notas, no inventado), progreso (asistencia, videos vistos, prácticas realizadas) y la biblioteca con los cursos reales del alumno.
+- Clase en vivo por enlace Meet/Zoom del aula. Clases grabadas, biblioteca navegable y zona de práctica se muestran como «Muy pronto» (sin botones ni datos falsos).
+- UI 2D limpia + Libretín 3D (reutiliza el personaje oficial, ligero y responsive). El servidor valida en cada solicitud que un padre solo vea a sus hijos. Probado (backend 13/13, multi-hijo 7/7, navegador 6/6, humo 16/16).
+
 9.175.0 · 💬 Botón «Danos tu opinión» para docentes (clave para el piloto)
 - Los docentes, directores y secretarias ven un botón flotante 💬 «Opinión» en toda la app. Al tocarlo: califican con estrellas (opcional) y escriben un comentario.
 - Cada opinión guarda quién, de qué colegio, qué rol y desde qué pantalla la mandó, para saber dónde se traba la gente.

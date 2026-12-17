@@ -20,8 +20,9 @@ Tu encargo pide "evitar que cualquiera comparta libremente los enlaces". Hay dos
 - ✅ **v1 gratis (recomendado):**
   1. Guardamos el video como **"no listado"** (YouTube/Vimeo): no sale en búsquedas.
   2. En ProfeTok **nunca mostramos el enlace crudo**: la grabación solo se reproduce dentro de un **reproductor propio con sesión validada** (el servidor comprueba que ese padre/alumno pertenece al aula antes de entregar el iframe).
-  3. **Marca de agua** encima del video con el nombre de la familia (disuade reenviar/grabar pantalla).
-  - Esto **no es infalible** (si alguien copia el ID del iframe podría verlo fuera), pero es gratis y suficiente para empezar.
+  3. **Marca de agua discreta** con un **identificador NO sensible** (p. ej. un código corto de la sesión), nunca el nombre del menor ni datos de la familia (disuade reenviar/grabar pantalla).
+  - Esto **no es infalible**: los videos "no listados" de YouTube no son privados y sus enlaces podrían recuperarse o compartirse; no prometemos protección total contra descargas o capturas. Es gratis y suficiente para empezar; el salto a URLs firmadas que caducan queda documentado para después.
+  - Condiciones del socio para la Fase 2 (grabaciones): validar permisos en el servidor en cada solicitud; ocultar el enlace original en la UI; marca de agua discreta no sensible; respetar las reglas de cada proveedor; documentar las limitaciones; y dejar claro que son videos publicados por el docente, NO grabación automática de Meet/Zoom.
 - ⏳ **Upgrade futuro (de pago, solo cuando una institución lo pida):** mover esas grabaciones a **Cloudflare Stream** o **Bunny Stream**, que dan **URLs firmadas que caducan** (imposible compartir el enlace). Dejo la capa de integración lista para ese salto.
 
 👉 **Lo que necesito que confirmes:** que la v1 usa el enfoque gratis (1-3) y que el salto a URLs firmadas queda **documentado para después**, no ahora.
