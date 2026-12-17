@@ -29,9 +29,11 @@ Tu encargo pide "evitar que cualquiera comparta libremente los enlaces". Hay dos
 ---
 
 ## 2) Enfoque general
-El Aula de Refuerzo es **una interfaz nueva** (vista del padre y del alumno) que **compone**
-datos y motores que ya existen. Nada se duplica: biblioteca, práctica, progreso, logros y
-recomendaciones salen de los módulos actuales.
+El Aula de Refuerzo es **una interfaz nueva, 100% dentro de la cuenta del PADRE**, que **compone**
+datos y motores que ya existen. El padre controla y acompaña el aprendizaje de su hijo (le enseña
+con la plataforma). Si tiene varios hijos vinculados, elige cuál y cada uno ve solo su propio
+contenido. Nada se duplica: biblioteca, práctica, progreso, logros y recomendaciones salen de los
+módulos actuales.
 
 | Bloque del diseño | De dónde sale (reutilizado) | Nuevo |
 |---|---|---|
@@ -39,8 +41,8 @@ recomendaciones salen de los módulos actuales.
 | Recomendación de Libretín | `riesgo()` (áreas débiles reales) | lógica de redacción de la sugerencia |
 | Clases grabadas + Mi biblioteca | `recursos_tic` (embeds seguros, "visto" por alumno) | tipo `grabacion`, reproductor protegido, "continuar viendo", favoritos |
 | Clase en vivo | `aulas.meet` + `reuniones` (recordatorios) | tabla `clases_vivo` (sesión con fecha/tema/estado) |
-| Zona de práctica | `adaptativo` (items, práctica, intentos) — en la cuenta del **alumno** | — |
-| Mi progreso | `adaptativo` `/api/avance` + `recurso_visto` + asistencia | panel de lectura para el padre |
+| Zona de práctica | `adaptativo` (items, práctica, intentos) — **el padre la usa con su hijo** | permitir que el padre practique sobre el hijo elegido (validado por `veAlumno`) |
+| Mi progreso | `adaptativo` `/api/avance` + `recurso_visto` + asistencia | panel para el padre |
 | Calendario de clases | `clases_vivo` + `reuniones` | vista calendario |
 | Materiales descargables | `recursos_tic` (fichas/enlaces) | filtro "material" |
 
@@ -52,6 +54,9 @@ recomendaciones salen de los módulos actuales.
 - **NUEVO** `aula/refuerzo.js` — módulo que arma la vista: `GET /api/refuerzo?alumno=<id>`
   (perfil + recomendaciones + biblioteca + grabaciones + clases en vivo + avance + materiales),
   validando con `veAlumno` que el usuario solo vea a su hijo. Reutiliza los helpers existentes.
+- `aula/adaptativo.js` — permitir que el **padre** haga la práctica **sobre el hijo que elige**
+  (hoy solo la hacen alumno/staff): se amplía `practicar` y `quienPractica` para aceptar al padre,
+  siempre validado con `veAlumno` (jamás practica sobre un alumno que no es su hijo).
 - `aula/recursos_tic.js` — agregar columnas `tipo` (`recurso`|`grabacion`), `unidad`, `tema`,
   `duracion`, `publicado` (migración `alter table ... add column`, segura y reversible); y para
   `grabacion` **no devolver el `url` crudo** (solo se ve por el reproductor protegido).
@@ -66,7 +71,7 @@ recomendaciones salen de los módulos actuales.
 - **NUEVO** `aula/public/refuerzo.js` — la página del Aula de Refuerzo (se monta como `TIC`/`CENTRO`:
   `window.REFUERZO.montar(main, {api, YO, TOK, esc, toast})`). Mantiene app.js liviano.
 - `aula/public/app.js` — agregar `['#/refuerzo', '🎓 Aula de Refuerzo']` a `menuFamilia`; ruta
-  `p[0]==='refuerzo'` para padre y alumno; cargar `refuerzo.js`.
+  `p[0]==='refuerzo'` (cuenta del padre; con selector de hijo si hay varios); cargar `refuerzo.js`.
 - `aula/public/index.html` — `<script src="/refuerzo.js?v=…">` + cache-bust de `app.js`/`estilos.css`.
 - `aula/public/estilos.css` — estilos de la sección (hero, tarjetas, anillo de progreso, reproductor,
   estados vacíos), **usando los colores e identidad actuales** (variables `--col`, celeste, Libretín).
@@ -100,7 +105,7 @@ recomendaciones salen de los módulos actuales.
 - **Fase 1** — Menú del padre/alumno + página Aula de Refuerzo conectada a datos reales (perfil, hero, recomendación, estados vacíos bien diseñados). *(empezamos por aquí)*
 - **Fase 2** — Biblioteca + Clases grabadas (reuse `recursos_tic` + tipo `grabacion`), reproductor protegido, "visto"/"continuar viendo"/favoritos.
 - **Fase 3** — Clases en vivo (`clases_vivo` + enlace Meet + recordatorios) y calendario.
-- **Fase 4** — Zona de práctica (cuenta del alumno) + Mi progreso (reuse `adaptativo`; lectura para el padre).
+- **Fase 4** — Zona de práctica (el padre la usa con su hijo) + Mi progreso (reuse `adaptativo`), todo en la cuenta del padre.
 - **Fase 5** — Recomendaciones de Libretín (reuse `riesgo()`) afinadas + materiales descargables.
 
 ## 8) Privacidad y seguridad (Ley 29733)
