@@ -1,3 +1,9 @@
+9.175.0 · 💬 Botón «Danos tu opinión» para docentes (clave para el piloto)
+- Los docentes, directores y secretarias ven un botón flotante 💬 «Opinión» en toda la app. Al tocarlo: califican con estrellas (opcional) y escriben un comentario.
+- Cada opinión guarda quién, de qué colegio, qué rol y desde qué pantalla la mandó, para saber dónde se traba la gente.
+- El dueño las ve en 📊 Panel → «Opiniones de docentes», con un contador de «nuevas» y botón para marcarlas leídas. No cuenta la cuenta demo en nada.
+- Así el piloto da datos directos sin depender solo de un Google Form.
+
 9.174.0 · 📈 Tablero de uso en el Panel del dueño (para medir cómo va ProfeTok)
 - En 📊 Panel aparece «Uso (últimos 7 días)»: docentes activos (de cuántos en total), cuentas/aulas/alumnos nuevos, asistencias marcadas, evaluaciones creadas, mensajes a familias y consultas al asistente.
 - Además muestra cuántos docentes conectaron su propio Gemini. No cuenta la cuenta demo, así los números son reales.

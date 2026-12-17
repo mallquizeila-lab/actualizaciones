@@ -79,6 +79,7 @@ try { db.exec("alter table aulas add column periodos integer default 4"); } catc
 // 🏖️ Modo Vacacional: aulas de verano (alumnos nuevos y aparte). Funciona solo ene–mar, o cuando el director lo abre.
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
+try { db.exec("create table if not exists opiniones (id integer primary key, usuario_id integer, colegio_id integer, nombre text, rol text, puntaje integer default 0, texto text, pantalla text, visto integer default 0, creado text default (datetime('now')))"); } catch (e) {} // 💬 «Danos tu opinión» (piloto)
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
 const setS = (k, v) => run('insert into ajustes(k,v) values(?,?) on conflict(k) do update set v=excluded.v', k, JSON.stringify(v));
 const audit = (uid, accion, detalle = '') => { try { run('insert into auditoria(usuario_id, accion, detalle) values(?,?,?)', uid, accion, String(detalle).slice(0, 300)); } catch (e) {} };
@@ -581,7 +582,15 @@ function metricas() {
     geminiConectados: n('select count(distinct usuario_id) n from int_iakey'),
   };
 }
-API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), metricas: metricas(), demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', ''), google: googleId(), googleFijo: !!E.AULA_GOOGLE_ID }; };
+// 💬 Opinión de los docentes (sobre todo del piloto). Cualquiera que entró puede dejarla; el dueño las ve en su panel.
+API['POST /api/opinion'] = async ({ u, b, ip }) => {
+  if (limite(ip, 'opinion', 8, 3600e3)) throw 'Gracias por tus comentarios 🙌. Déjanos un ratito antes de enviar otro.';
+  const texto = limpio(b.texto, 1200); if (texto.length < 3) throw 'Escribe tu comentario, por favor.';
+  const puntaje = Math.min(5, Math.max(0, Math.round(+b.puntaje || 0)));
+  run('insert into opiniones(usuario_id,colegio_id,nombre,rol,puntaje,texto,pantalla,creado) values(?,?,?,?,?,?,?,?)', u.id, u.colegio_id, u.nombre, u.rol, puntaje, texto, limpio(b.pantalla, 60), ahora());
+  return { ok: 1 };
+};
+API['GET /api/dueno'] = async ({ u }) => { if (u.rol !== 'dueno') throw 403; return { seguridad: seguridad(), metricas: metricas(), opiniones: q('select o.*, c.nombre colegio from opiniones o left join colegios c on c.id=o.colegio_id order by o.id desc limit 100'), opinionesNuevas: (q1('select count(*) n from opiniones where visto=0') || { n: 0 }).n, demo: getS('demo_colegio', 0), colegios: q("select c.*, (select count(*) from usuarios where colegio_id=c.id and rol in ('docente','director')) docentes, (select count(*) from alumnos where colegio_id=c.id) alumnos, (select email from usuarios where colegio_id=c.id and rol in ('director','docente') order by id limit 1) email from colegios c where c.id <> ? order by c.id desc", getS('demo_colegio', 0)), billeteras: billeteras(), pagos: q("select p.*, c.nombre colegio from pagos p join colegios c on c.id=p.colegio_id order by p.id desc limit 200"), planes: PLANES, soporte: getS('soporteWa', ''), google: googleId(), googleFijo: !!E.AULA_GOOGLE_ID }; };
 API['POST /api/dueno'] = async ({ u, b }) => {
   if (u.rol !== 'dueno') throw 403;
   if (b.accion === 'aprobar') { if (!q1('select 1 from pagos where id=?', +b.id)) throw 404; activarPago(+b.id, 'aprobado por el dueño'); return { ok: 1 }; }
@@ -591,6 +600,7 @@ API['POST /api/dueno'] = async ({ u, b }) => {
   if (b.accion === 'rechazar') { const p = q1('select * from pagos where id=?', +b.id); if (!p) throw 404; run("update pagos set estado='rechazado', revisado=? where id=?", ahora(), p.id); if (p.provisional && p.estado === 'pendiente' && !q1("select 1 from pagos where colegio_id=? and estado='aprobado' and id>?", p.colegio_id, p.id)) run('update colegios set vence=? where id=?', p.vence_antes, p.colegio_id); return { ok: 1 }; } // se quita el acceso provisional
   if (b.accion === 'extender') { const c = q1('select * from colegios where id=?', +b.id); const base = Math.max(Date.now(), c.vence ? new Date(c.vence).getTime() : 0); run('update colegios set vence=?, plan=? where id=?', new Date(base + (+b.dias || 30) * DIA).toISOString(), PLANES[b.plan] ? b.plan : c.plan, c.id); return { ok: 1 }; }
   if (b.accion === 'soporte') { setS('soporteWa', limpio(b.whatsapp, 20).replace(/[^\d+]/g, '')); return { ok: 1 }; }
+  if (b.accion === 'opiniones-vistas') { run('update opiniones set visto=1 where visto=0'); return { ok: 1 }; }
   if (b.accion === 'google') { const g = limpio(b.googleId, 200).trim(); if (g && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(g)) throw 'Pega el ID de cliente completo (termina en .apps.googleusercontent.com)'; setS('googleId', g); return { ok: 1, google: !!g }; }
   if (b.accion === 'planes') {
     const P = { docente: { ...PLANES.docente }, colegio: { ...PLANES.colegio } };
