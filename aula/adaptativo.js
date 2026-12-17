@@ -172,6 +172,46 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     return { practicar: esStaff(u) || ['alumno', 'padre'].includes(u.rol), cursos };
   };
 
+  // 📊 «Cómo va mi aula» (docente/staff, SOLO sus aulas): temas más flojos del grupo + actividad reciente.
+  // Reutiliza dominio/intentos_item/recurso_visto. Sin inventar: si no hay datos, el cliente muestra «Sin datos suficientes».
+  API['GET /api/aula-refuerzo'] = async ({ u, url }) => {
+    const aid = +url.searchParams.get('aula');
+    if (!esStaff(u) || !aulaDe(u, aid)) throw 403; // el docente solo consulta sus propias aulas
+    const alumnos = q('select id from alumnos where aula_id=?', aid).map(r => r.id);
+    const cursos = q('select id, nombre, color from cursos where aula_id=?', aid);
+    const inAl = alumnos.length ? `(${alumnos.map(() => '?').join(',')})` : '(null)';
+    const d7 = new Date(Date.now() - 7 * 864e5);
+    const sql7 = d7.toISOString().slice(0, 19).replace('T', ' '); // intentos_item.ts = datetime('now') (con espacio)
+    const iso7 = d7.toISOString();                                 // recurso_visto.actualizado/fecha = ISO
+
+    // Temas más flojos: promedio del dominio por (curso, tema) entre los alumnos del aula; solo temas con ejercicios.
+    const temas = [];
+    for (const c of cursos) {
+      for (const t of q('select distinct tema from items where curso_id=? order by tema', c.id).map(r => r.tema)) {
+        const rows = alumnos.length ? q(`select valor from dominio where curso_id=? and tema=? and alumno_id in ${inAl}`, c.id, t, ...alumnos) : [];
+        const n = rows.length;
+        temas.push({ curso: c.nombre, color: c.color || null, tema: t, alumnos: n, dominio: n ? Math.round(rows.reduce((s, r) => s + r.valor, 0) / n) : null, items: q1('select count(*) n from items where curso_id=? and tema=?', c.id, t).n });
+      }
+    }
+    const conDatos = temas.filter(t => t.dominio != null).sort((a, b) => a.dominio - b.dominio);
+
+    // Actividad (7 días): cuántos alumnos practicaron, ejercicios resueltos y videos vistos — solo del aula.
+    const itemIds = cursos.length ? q(`select id from items where curso_id in (${cursos.map(() => '?').join(',')})`, ...cursos.map(c => c.id)).map(r => r.id) : [];
+    let practicaron = 0, ejercicios = 0, videos = 0;
+    if (itemIds.length && alumnos.length) {
+      const inIt = `(${itemIds.map(() => '?').join(',')})`;
+      practicaron = q1(`select count(distinct alumno_id) n from intentos_item where ts>=? and item_id in ${inIt} and alumno_id in ${inAl}`, sql7, ...itemIds, ...alumnos).n;
+      ejercicios = q1(`select count(*) n from intentos_item where ts>=? and item_id in ${inIt} and alumno_id in ${inAl}`, sql7, ...itemIds, ...alumnos).n;
+    }
+    try { videos = q1('select count(*) n from recurso_visto v join recursos_interactivos r on r.id=v.recurso_id where r.aula_id=? and coalesce(v.actualizado, v.fecha) >= ?', aid, iso7).n; } catch (e) {}
+
+    return {
+      aula: aid, alumnos: alumnos.length, hayItems: itemIds.length > 0,
+      actividad: { practicaron, ejercicios, videos, total: alumnos.length },
+      flojos: conDatos.slice(0, 8), conDatos: conDatos.length, temasConItems: temas.length,
+    };
+  };
+
   return { API };
 }
 module.exports = { crear };

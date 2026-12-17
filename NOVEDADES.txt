@@ -1,3 +1,10 @@
+9.179.0 · 📊 Panel docente «Cómo va mi aula» (Aula de Refuerzo · Fase 4-1)
+- En la pestaña 🧠 Práctica, el docente ve de un vistazo cómo va su aula en los últimos 7 días: cuántos alumnos practicaron, cuántos ejercicios resolvieron y cuántos videos vieron, más los temas que más le cuestan al grupo (dominio estimado por la práctica, con su color de curso y cuántos alumnos lo trabajaron).
+- Es honesto: si todavía no hay práctica suficiente, muestra «Sin datos suficientes» en vez de inventar dificultades. El dominio se rotula claramente como estimado por la práctica, NO como nota oficial.
+- Cada docente solo ve sus propias aulas (validado en el servidor); un docente ajeno recibe 403, el padre no entra a este panel y el dueño conserva el control general.
+- El banco de ejercicios ahora muestra bien los 4 tipos (opción múltiple, V/F, completar, relacionar) con su ícono y vista previa correcta.
+- Probado en backend (permisos, aislamiento entre aulas, datos reales, «sin datos»), en navegador (escritorio y móvil) y con la regresión de las 3 fases anteriores.
+
 9.178.1 · 🛡️ Revisión integral del Aula de Refuerzo: anti-duplicación de recompensas
 - El XP y la insignia «Practicante» ahora cuentan EJERCICIOS DISTINTOS, no cada reenvío: repetir el mismo ejercicio ya no infla puntos ni insignias (el dominio por tema ya era a prueba de repetición por el modelo Elo).
 - Verificadas las 3 fases juntas: sin duplicar XP/puntos/insignias al reenviar, aislamiento total entre hijos, los 4 tipos con respuestas correctas e incorrectas, pistas/explicaciones coherentes (cada ejercicio con lo suyo), intentos/tiempo/dominio registrados, y control de roles (dueño ve todo; el padre no crea ejercicios ni da logros a mano; un docente ajeno no toca el contenido). Revisado en escritorio y móvil.
