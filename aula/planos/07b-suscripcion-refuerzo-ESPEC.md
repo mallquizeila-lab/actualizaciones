@@ -53,6 +53,7 @@ create table if not exists refuerzo_sub (
   auto       integer default 0,       -- 1 = renovación automática con consentimiento
   auto_ref   text,                    -- id del preapproval/acuerdo recurrente (MP/Izipay)
   consent    text,                    -- ISO de cuándo dio el consentimiento expreso del cobro automático
+  consent_monto real default 0,       -- importe autorizado; el cobro automático NUNCA lo excede (§11)
   creado     text default (datetime('now')),
   actualizado text
 );
@@ -69,6 +70,7 @@ create index if not exists rcub_al on refuerzo_cubre(alumno_id);
 -- Pagos: se REUTILIZA la tabla 'pagos' agregando 2 columnas.
 alter table pagos add column padre_id integer;      -- quién pagó (familia)
 alter table pagos add column destino text;           -- 'refuerzo' (null/'colegio' = lo de hoy)
+alter table pagos add column acum_cobrado real default 0; -- snapshot del 'acumulado' incluido en ESTE pago (para descontarlo con exactitud al confirmar)
 -- 'monto' ya existe (importe agrupado); 'mp_id'/'operacion' ya dan anti-duplicado; 'meses' ya existe.
 ```
 
@@ -178,13 +180,13 @@ inactiva ──pago confirmado──► activa ──(vence)──► gracia(3 d
 - `GET /api/refuerzo-sub` → `{estado, vence, diasRestantes, hijos:[{id,nombre,cubierto,desde}], importeMensual (N×3), acumulado (prorrateo pendiente), importeProximo (N×3 + acumulado), auto, consent, historial:[pagos]}`. Solo su propia familia. El cPanel muestra el desglose del próximo pago (decisión G.1).
 - `POST /api/refuerzo-pago` → inicia pago **manual** (Yape/Plin/otros): valida operación única, crea `pagos(destino='refuerzo', padre_id, monto=importe, estado='pendiente')`, avisa al dueño. **No** activa (Decisión D).
 - `POST /api/refuerzo-checkout` → inicia pago **automático/pasarela** (Izipay recomendado, MP opcional): crea la preferencia/orden con `external_reference=<pagos.id>`. La confirmación llega por webhook/IPN (ya existe).
-- `POST /api/refuerzo-auto` → activa **renovación automática** con **consentimiento expreso** (guarda `consent=ISO`): preapproval con `external_reference='fam-<padre_id>'`.
+- `POST /api/refuerzo-auto` → activa **renovación automática** con **consentimiento expreso** (guarda `consent=ISO` y `consent_monto` = el importe autorizado): preapproval con `external_reference='fam-<padre_id>'`. **El cobro automático nunca excede el importe consentido** (ver §11).
 - `POST /api/refuerzo-auto-cancelar` → cancela la renovación automática; conserva acceso hasta `vence`.
 
 ### Motor de activación (servidor)
-- `vincularHijoRefuerzo(padreId, alumnoId)` — cuando se agrega un hijo con suscripción vigente (decisión F + G.1): inserta en `refuerzo_cubre(desde=ahora)` → acceso inmediato; calcula `proration` (§4.1) y hace `refuerzo_sub.acumulado += proration`; registra en `auditoria`. **No** crea ninguna transacción.
-- `montoAPagar(padreId, meses)` = `(hijosCobrables × 3 × meses) + acumulado`. Es lo que cobran `refuerzo-pago`/`refuerzo-checkout`/`refuerzo-auto`.
-- `activarRefuerzo(pagoId)` — gemelo de `activarPago`: verifica el pago, fija `refuerzo_sub.vence = max(ahora, venceActual) + meses×30`, congela `hijos`/`importe`, **pone `acumulado = 0`** (ya se cobró en este pago), llena/actualiza `refuerzo_cubre` con los hijos actuales (`desde`), registra en `auditoria`. Idempotente (si el pago ya está aprobado, no repite).
+- `vincularHijoRefuerzo(padreId, alumnoId)` — cuando se agrega un hijo con suscripción vigente (decisión F + G.1). **Idempotente:** `INSERT INTO refuerzo_cubre(padre_id,alumno_id,desde) VALUES(...) ON CONFLICT(padre_id,alumno_id) DO NOTHING`; **solo si `changes()==1`** (fila realmente nueva) calcula `proration` (§4.1) y hace `refuerzo_sub.acumulado += proration`, y registra el prorrateo en `auditoria` con el `alumno_id`. Si el hijo ya estaba cubierto, **no acumula nada** (evita duplicados por reintentos/eventos repetidos). **No** crea ninguna transacción.
+- `montoAPagar(padreId, meses)` = `(hijosCobrables × 3 × meses) + acumulado`. Es lo que cobran `refuerzo-pago`/`refuerzo-checkout`/`refuerzo-auto`. Al crear el `pagos`, se guarda `acum_cobrado = acumulado` (snapshot) en la fila.
+- `activarRefuerzo(pagoId)` — gemelo de `activarPago`: **solo tras confirmación válida del pago** (webhook/IPN firmado o aprobación del dueño). Verifica el pago, fija `refuerzo_sub.vence = max(ahora, venceActual) + meses×30`, congela `hijos`/`importe`, y **descuenta exactamente lo cobrado**: `acumulado = max(0, acumulado − pago.acum_cobrado)` (NO lo pone en 0 a ciegas — así se preservan los prorrateos que hayan entrado ENTRE la creación del pago y su confirmación; decisiones 4 y 5). Llena/actualiza `refuerzo_cubre` con los hijos actuales (`desde`). Registra en `auditoria`. **Idempotente:** si el pago ya está `aprobado`, no repite nada (ni vence ni acumulado). Si el pago **falla/rechaza**, NO toca `acumulado` (se conserva).
 - En `revisarPagoMP`/IPN de Izipay: rama `if (p.destino==='refuerzo') activarRefuerzo(p.id); else activarPago(p.id);`
 - Tarea diaria (reutiliza el `setInterval` existente de saldo): marca `gracia`/`vencida` según fechas y envía avisos (reutiliza `avisos`).
 
@@ -229,3 +231,40 @@ Un solo endpoint de lectura + uno de acciones, al estilo del `GET/POST /api/duen
 - (Opcional, no bloquea) **Promos de lanzamiento** (p. ej. primer mes gratis): el diseño las permite reutilizando `cupones`; se activan solo si lo pides.
 
 > **Todas las decisiones comerciales y funcionales están cerradas.** Esta es la **versión final** de la especificación para tu revisión. **No programaré nada hasta tu autorización explícita.**
+
+---
+
+## 11. Renovación automática con importe variable — diseño definitivo (el punto delicado)
+
+El riesgo real: **una suscripción recurrente creada con un importe fijo NO necesariamente puede cambiar su monto sola.** Lo verifiqué (ver informe `07c`):
+- **Mercado Pago:** `PUT /preapproval/{id}` **sí** permite cambiar `auto_recurring.transaction_amount` (mismo ID), pero con límites: no en suscripción `paused` (hay que reactivarla), no en planes de monto abierto, no en canceladas; y que el cambio **se aplique al próximo cobro está sin confirmar** → hay que **probarlo en sandbox**.
+- **Izipay:** su documentación pública **no** describe un cobro recurrente automático con monto variable iniciado por el comercio → **a confirmar con Izipay** antes de usarlo para automático.
+
+**Por eso NO diseñamos el cobro automático confiando en que la pasarela ajuste el monto.** Regla de oro: **el cobro automático nunca excede el importe que el padre consintió (`consent_monto`).** El importe de un mes puede variar (más/menos hijos, acumulado), y se maneja así:
+
+### 11.1 El monto a cobrar cada ciclo
+`montoCiclo = (hijosCobrables × 3) + acumulado`, calculado por ProfeTok **en el momento del cobro** (no lo decide la pasarela).
+
+### 11.2 Tres casos
+- **El monto NO cambió** (= `consent_monto`): el cobro automático procede normal.
+- **El monto BAJÓ** (un hijo menos): cobrar menos que lo consentido **siempre está permitido** (no perjudica al padre). ProfeTok intenta cobrar el monto menor:
+  - MP: `PUT` del nuevo `transaction_amount` (verificado en sandbox) y se cobra.
+  - Si la pasarela no permite variar: se cobra el monto consentido y **la diferencia se abona como crédito** (`acumulado` negativo) al ciclo siguiente. Nunca se cobra de más sin avisar.
+- **El monto SUBIÓ** (hijo nuevo / acumulado): **supera lo consentido ⇒ requiere reconsentimiento.** ProfeTok **no cobra el monto mayor en silencio**. En su lugar:
+  1. Avisa al padre: *"Tu Aula de Refuerzo pasó de S/ X a S/ Y (nuevo hijo / días acumulados). Confirma el nuevo importe para seguir con el cobro automático."*
+  2. Al confirmar, se actualiza el acuerdo (MP: `PUT` del nuevo monto + `consent_monto=Y`; Izipay: recrear el acuerdo con el nuevo monto) — **un reconsentimiento, no un cobro sorpresa.**
+  3. Si no confirma antes del cobro: se cobra automáticamente **solo el importe ya consentido** (los hijos antiguos) y el **excedente del hijo nuevo queda en `acumulado`** para el próximo ciclo o pago manual. El hijo nuevo **no pierde acceso** (G.1), y **nunca se cobra de más**.
+
+### 11.3 Estrategia de implementación recomendada (robusta ante cualquier pasarela)
+Para no quedar atados a lo que cada pasarela permita:
+- **Modelo preferido: "cobro programado iniciado por ProfeTok"** — guardar una autorización/token del padre y que **ProfeTok dispare cada cobro por el monto exacto** del ciclo. Esto da control total del importe. *Se usa solo si la pasarela confirma cobro servidor-a-servidor con monto variable* (MP: por confirmar en sandbox; Izipay: por confirmar con su equipo).
+- **Modelo de respaldo universal (funciona hoy, sin depender de nada): "auto-aviso + 1 clic"** — ProfeTok no delega el cobro recurrente en la pasarela; cada mes, unos días antes del vencimiento, **genera el cobro del monto exacto y le manda al padre el aviso con el enlace/QR ya armado** (Izipay/MP checkout por el monto correcto). El padre confirma con un toque. Es "casi automático", respeta el consentimiento por monto, **nunca cobra de más** y no depende de que la pasarela sepa variar el importe. Es el camino que recomiendo **para arrancar**.
+- **Mercado Pago `preapproval` nativo:** se puede ofrecer como automático "real" **solo después de** probar en sandbox que el `PUT` del monto aplica al próximo cobro; mientras tanto, queda detrás del modelo de respaldo.
+
+### 11.4 Qué recomiendo para el lanzamiento
+1. **Renovación manual** (Yape/Plin/Izipay/MP) — lista, universal, 0 riesgo.
+2. **Renovación "casi automática" (auto-aviso + 1 clic)** por el monto exacto — cubre el caso variable sin depender de la pasarela.
+3. **Preapproval nativo de MP** como automático pleno — **tras** validarlo en sandbox.
+4. **Izipay automático** — solo si su equipo confirma cobro recurrente con monto variable.
+
+Así, el importe variable **nunca** produce un cobro incorrecto: o se cobra el monto exacto confirmado, o se cobra solo lo ya consentido y el resto espera. Es el punto que me pediste blindar.
