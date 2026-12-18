@@ -1,3 +1,10 @@
+9.180.0 · 🏠 cPanel de padres renovado: panel moderno y personalizado por hijo (Aula de Refuerzo)
+- Nuevo diseño del panel de los padres con barra lateral, selector de hijos arriba y tarjetas modernas (azul/celeste/amarillo oficiales, Libretín como asistente). Al elegir a un hijo cambia TODO: perfil, recomendaciones, clases, biblioteca, práctica, tareas, notas y progreso.
+- Recomendaciones de Libretín ahora son por ALUMNO y accionables: el tema real a reforzar, un material sugerido que coincide con ese tema y un botón para practicarlo. Nunca inventa: si no hay datos, lo dice.
+- Nuevo bloque «Cómo va (el alumno)»: qué domina, qué está aprendiendo, qué debe reforzar y en qué se equivoca más, con datos reales de su propia práctica (no del grado). Dos hermanos del mismo grado ven recomendaciones distintas.
+- Resumen real: asistencia, promedio general (según la escala del colegio), logros, tareas pendientes, clases grabadas sugeridas, calificaciones por curso y biblioteca ordenada (con ⭐ en el material recomendado para ese alumno).
+- Responsive: en celular las tarjetas se apilan, el menú se abre con ☰ y no hay desplazamiento horizontal. Cada familia ve SOLO a sus hijos (validado en el servidor). Sin IA y sin costos nuevos; no toca pagos ni suscripciones.
+
 9.179.0 · 📊 Panel docente «Cómo va mi aula» (Aula de Refuerzo · Fase 4-1)
 - En la pestaña 🧠 Práctica, el docente ve de un vistazo cómo va su aula en los últimos 7 días: cuántos alumnos practicaron, cuántos ejercicios resolvieron y cuántos videos vieron, más los temas que más le cuestan al grupo (dominio estimado por la práctica, con su color de curso y cuántos alumnos lo trabajaron).
 - Es honesto: si todavía no hay práctica suficiente, muestra «Sin datos suficientes» en vez de inventar dificultades. El dominio se rotula claramente como estimado por la práctica, NO como nota oficial.

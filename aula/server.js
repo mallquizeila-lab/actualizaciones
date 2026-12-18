@@ -733,6 +733,10 @@ for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
 const refuerzoM = require('./refuerzo').crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros });
 for (const [k, f] of Object.entries(refuerzoM.API)) API[k] = f;
 
+// 🧑‍🎓 Perfil educativo INDIVIDUAL del alumno — personalización por alumno (plano 08). Compone, no duplica.
+const perfilM = require('./perfil').crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros });
+for (const [k, f] of Object.entries(perfilM.API)) API[k] = f;
+
 // 🗂️ Expediente integral + seguimiento socioemocional cifrado (ver expediente.js) — Ley 29733
 const expedienteM = require('./expediente').crear({ db, q, q1, run, limpio, veAlumno, audit, getS, E, riesgo });
 for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;
