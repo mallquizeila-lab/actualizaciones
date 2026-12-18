@@ -1,13 +1,13 @@
-# Plano 07b · ESPECIFICACIÓN TÉCNICA DEFINITIVA — Suscripción del Aula de Refuerzo
+# Plano 07b · ESPECIFICACIÓN TÉCNICA DEFINITIVA (versión FINAL) — Suscripción del Aula de Refuerzo
 
-> **Estado: ESPECIFICACIÓN para revisión. NO se ha tocado código, NO se ha activado ningún cobro, NO se ha contratado nada, NO se ha desplegado nada.** Esperando autorización explícita del socio para programar.
+> **Estado: ESPECIFICACIÓN FINAL para revisión. Todas las decisiones comerciales y funcionales están CERRADAS. NO se ha tocado código, NO se ha activado ningún cobro, NO se ha contratado nada, NO se ha desplegado nada.** Esperando autorización explícita del socio para programar.
 >
-> Basada en el diagnóstico `07-suscripcion-refuerzo.md` y las **7 decisiones aprobadas** (17-dic-2026).
-> Precio: **S/ 3 por hijo al mes**. Una sola suscripción familiar. Importe = (nº de hijos vinculados) × S/ 3 × (meses), **cobrado en un pago agrupado**.
+> Basada en el diagnóstico `07-suscripcion-refuerzo.md` y las decisiones aprobadas (A–G, 17–18 dic-2026).
+> Precio: **S/ 3 por hijo al mes** (solo mensual). Una sola suscripción familiar. Importe = (nº de hijos vinculados) × S/ 3, **cobrado en un pago agrupado**.
 
 ---
 
-## 0. Las 7 reglas aprobadas (contrato de esta spec)
+## 0. Las reglas aprobadas (contrato de esta spec)
 
 1. **A** — Todos los hijos vinculados entran; el padre no puede excluir hijos.
 2. **A-bis** — Una sola suscripción por familia; un hijo se cobra una sola vez aunque tenga dos apoderados.
@@ -16,6 +16,8 @@
 5. **D** — Activación solo tras confirmación del pago por el servidor.
 6. **E** — Gracia de 3 días calendario; luego se suspende solo el Aula de Refuerzo premium.
 7. **F** — Hijo nuevo a mitad de ciclo: incorporación inmediata con prorrateo por días restantes.
+8. **G.1** — El prorrateo del hijo nuevo se **acumula al siguiente pago familiar** (se le muestra al padre lo acumulado y el próximo total); sin cobro separado por montos pequeños.
+9. **G.2** — **Solo suscripción mensual** de S/ 3 por hijo; sin plan anual por ahora.
 
 ---
 
@@ -47,6 +49,7 @@ create table if not exists refuerzo_sub (
   vence      text,                    -- ISO; fin del ciclo pagado
   hijos      integer default 0,       -- nº de hijos cubiertos en el ciclo vigente (congelado al pagar)
   importe    real default 0,          -- lo que se pagó este ciclo (hijos × 3 × meses)
+  acumulado  real default 0,          -- prorrateo de hijos nuevos pendiente de sumar al PRÓXIMO pago (decisión G.1)
   auto       integer default 0,       -- 1 = renovación automática con consentimiento
   auto_ref   text,                    -- id del preapproval/acuerdo recurrente (MP/Izipay)
   consent    text,                    -- ISO de cuándo dio el consentimiento expreso del cobro automático
@@ -103,7 +106,7 @@ Tasas de referencia (a confirmar con cada proveedor; cambian):
 | **Mercado Pago** | 3.49 % | S/ 1.00 | (0.1047+1)×1.18=1.30 → **S/ 1.70** | (0.2094+1)×1.18=1.43 → **S/ 4.57** | (0.3141+1)×1.18=1.55 → **S/ 7.45** |
 | **Yape/Plin manual** | 0 | 0 | **S/ 3.00** | **S/ 6.00** | **S/ 9.00** |
 
-Mensual **anualizado** (`N×3×12` en un pago) conserva ~93–94 % aun con tarjeta (el cargo fijo se reparte en 12 meses). Por eso el plan anual se ofrece como opción, además del mensual aprobado.
+**Cadencia: solo MENSUAL** (✅ decisión G.2 — sin plan anual por ahora). El importe de cada mes es `N × 3` en **un solo pago agrupado** por familia. (Dato guardado para el futuro: un cobro anualizado `N×3×12` conservaría ~93–94 % aun con tarjeta porque reparte el cargo fijo en 12 meses; **no se implementa ahora**, pero el diseño lo permitiría más adelante sin rehacer nada, porque `pagos.meses` ya existe.)
 
 ---
 
@@ -126,17 +129,19 @@ proration     = round(0.10 × diasRestantes, 2)   -- lo que falta de ESTE ciclo 
 | 10 | S/ 1.00 |
 | 5  | S/ 0.50 |
 
-### 4.3 El problema de comisión en prorrateos chicos (y cómo se cobra)
-Un prorrateo es un monto pequeño. Con tarjeta, el cargo fijo se lo come o lo vuelve **negativo**:
-- S/ 2.00 por Izipay → comisión (0.0688+0.69)×1.18 = **S/ 0.89** → neto S/ 1.11.
-- S/ 0.50 por Izipay → comisión (0.0172+0.69)×1.18 = **S/ 0.83** → **se perdería dinero**.
+### 4.3 Cómo se cobra el prorrateo — ✅ decisión G.1 (acumular al siguiente pago)
 
-Por eso el **mecanismo de cobro del prorrateo** (honrando F = incorporación inmediata, y D = activar tras confirmar) es:
-- **Familia con renovación AUTOMÁTICA activa:** el hijo entra **de inmediato** y el prorrateo se **suma al próximo cobro programado** (misma transacción agrupada, **cero comisión extra**). No se genera un cargo suelto.
-- **Familia MANUAL:** el hijo entra **de inmediato** (la familia ya es pagadora verificada y vigente) y se le muestra "agrega S/ X.XX por [hijo] por los días restantes" para pagar por **Yape/Plin** (0 comisión, aprobación del dueño). Si no lo paga, el monto se **acumula a su próxima renovación**, sin cortar el acceso del resto.
-- **Matiz D ↔ F:** la regla D (activar solo tras confirmar) gobierna la **suscripción inicial**. Para una familia **ya vigente**, F manda: el hijo nuevo se incorpora de inmediato y el prorrateo se concilia (en la auto, en el próximo cargo; en la manual, por Yape/Plin o en la renovación). Nunca se cobra por tarjeta un prorrateo chico que daría pérdida.
+Regla cerrada por el socio: **acceso inmediato siempre, el prorrateo se acumula y se añade al siguiente pago familiar. Nunca un cobro separado por montos pequeños.** Vale igual para familia manual y automática (un solo criterio, sencillo):
 
-> ⚠️ Sub-decisión fina (G): ¿el prorrateo manual no pagado se **acumula a la próxima renovación** (recomendado) o se cobra aparte? Déjame tu preferencia; por defecto, acumular.
+- Al vincular un hijo nuevo, el hijo **entra de inmediato** al Aula de Refuerzo (se agrega a `refuerzo_cubre`, `desde=ahora`). No espera ninguna confirmación aparte.
+- El `proration` calculado (§4.1) **se guarda como saldo pendiente de la familia** (campo `acumulado` en `refuerzo_sub`). **No se genera ninguna transacción suelta** → se evita el cargo fijo que volvería negativo un monto chico (p. ej. S/ 0.50 por Izipay costaría ~S/ 0.83 de comisión).
+- En el **siguiente pago familiar** (renovación mensual, manual o automática), el importe a cobrar es:
+```
+próximoTotal = (nº hijos vigentes × 3)  +  acumulado
+```
+  Al confirmarse ese pago, `acumulado` vuelve a 0.
+- **Transparencia al padre (requisito explícito):** apenas se agrega el hijo, su cPanel muestra con claridad: *"[Hijo] ya tiene acceso. Se acumularon **S/ X.XX** por los días restantes de este ciclo. Tu **próximo pago** será **S/ Y.YY** (N hijos × S/ 3 + S/ X.XX acumulado)."* El mismo desglose va en `GET /api/refuerzo-sub` (`acumulado`, `importeProximo`).
+- **Compatibilidad con D:** la regla D (activar solo tras confirmar) rige la **suscripción inicial**. Para una familia **ya vigente**, la decisión F + G.1 manda: el hijo entra de inmediato y su parte se concilia en el próximo pago. (Una baja de hijo no genera crédito a favor; el importe simplemente baja en la próxima renovación.)
 
 ---
 
@@ -170,14 +175,16 @@ inactiva ──pago confirmado──► activa ──(vence)──► gracia(3 d
 ## 7. Endpoints nuevos (todos reutilizan helpers existentes)
 
 ### Familia (rol `padre`)
-- `GET /api/refuerzo-sub` → `{estado, vence, diasRestantes, hijos:[{id,nombre,cubierto}], importeMensual, importeProximo, auto, historial:[pagos]}`. Solo su propia familia.
+- `GET /api/refuerzo-sub` → `{estado, vence, diasRestantes, hijos:[{id,nombre,cubierto,desde}], importeMensual (N×3), acumulado (prorrateo pendiente), importeProximo (N×3 + acumulado), auto, consent, historial:[pagos]}`. Solo su propia familia. El cPanel muestra el desglose del próximo pago (decisión G.1).
 - `POST /api/refuerzo-pago` → inicia pago **manual** (Yape/Plin/otros): valida operación única, crea `pagos(destino='refuerzo', padre_id, monto=importe, estado='pendiente')`, avisa al dueño. **No** activa (Decisión D).
 - `POST /api/refuerzo-checkout` → inicia pago **automático/pasarela** (Izipay recomendado, MP opcional): crea la preferencia/orden con `external_reference=<pagos.id>`. La confirmación llega por webhook/IPN (ya existe).
 - `POST /api/refuerzo-auto` → activa **renovación automática** con **consentimiento expreso** (guarda `consent=ISO`): preapproval con `external_reference='fam-<padre_id>'`.
 - `POST /api/refuerzo-auto-cancelar` → cancela la renovación automática; conserva acceso hasta `vence`.
 
 ### Motor de activación (servidor)
-- `activarRefuerzo(pagoId)` — gemelo de `activarPago`: verifica el pago, fija `refuerzo_sub.vence = max(ahora, venceActual) + meses×30`, congela `hijos`/`importe`, llena `refuerzo_cubre` con los hijos actuales (`desde`), registra en `auditoria`. Idempotente (si el pago ya está aprobado, no repite).
+- `vincularHijoRefuerzo(padreId, alumnoId)` — cuando se agrega un hijo con suscripción vigente (decisión F + G.1): inserta en `refuerzo_cubre(desde=ahora)` → acceso inmediato; calcula `proration` (§4.1) y hace `refuerzo_sub.acumulado += proration`; registra en `auditoria`. **No** crea ninguna transacción.
+- `montoAPagar(padreId, meses)` = `(hijosCobrables × 3 × meses) + acumulado`. Es lo que cobran `refuerzo-pago`/`refuerzo-checkout`/`refuerzo-auto`.
+- `activarRefuerzo(pagoId)` — gemelo de `activarPago`: verifica el pago, fija `refuerzo_sub.vence = max(ahora, venceActual) + meses×30`, congela `hijos`/`importe`, **pone `acumulado = 0`** (ya se cobró en este pago), llena/actualiza `refuerzo_cubre` con los hijos actuales (`desde`), registra en `auditoria`. Idempotente (si el pago ya está aprobado, no repite).
 - En `revisarPagoMP`/IPN de Izipay: rama `if (p.destino==='refuerzo') activarRefuerzo(p.id); else activarPago(p.id);`
 - Tarea diaria (reutiliza el `setInterval` existente de saldo): marca `gracia`/`vencida` según fechas y envía avisos (reutiliza `avisos`).
 
@@ -215,10 +222,10 @@ Un solo endpoint de lectura + uno de acciones, al estilo del `GET/POST /api/duen
 
 ---
 
-## 10. Lo único que queda por definir (menores)
+## 10. Decisiones comerciales y funcionales — TODAS CERRADAS
 
-- **G** · Prorrateo manual no pagado: ¿acumular a la próxima renovación (recomendado) o cobro aparte?
-- **Plan anual opcional:** ¿lo ofrecemos junto al mensual (recomendado, protege el margen de la familia de 1 hijo) o solo mensual por ahora?
-- **Promos:** ¿algún cupón de lanzamiento (p. ej. primer mes gratis / 2x1 por hijo)? Se puede, reutilizando `cupones`.
+- **G.1** · ✅ Prorrateo de hijo nuevo: **acceso inmediato**; el importe proporcional **se acumula y se añade al siguiente pago familiar**, mostrando al padre cuánto se acumula y el próximo total. **Sin cobro separado** por montos pequeños.
+- **G.2** · ✅ **Solo suscripción mensual** de S/ 3 por hijo. **Sin plan anual** por ahora.
+- (Opcional, no bloquea) **Promos de lanzamiento** (p. ej. primer mes gratis): el diseño las permite reutilizando `cupones`; se activan solo si lo pides.
 
-> Todo lo demás está cerrado por tus 7 decisiones. **Esperando tu autorización explícita para comenzar a programar.**
+> **Todas las decisiones comerciales y funcionales están cerradas.** Esta es la **versión final** de la especificación para tu revisión. **No programaré nada hasta tu autorización explícita.**

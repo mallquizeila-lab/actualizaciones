@@ -158,5 +158,7 @@ Este es el punto nuevo que trae el precio por hijo. El `importe` queda "congelad
 - **D** · ✅ Activación **únicamente tras la confirmación del pago por el servidor**. (Sin acceso provisional en la suscripción inicial.)
 - **E** · ✅ **Gracia de 3 días calendario** tras el vencimiento; luego se suspende **solo** el Aula de Refuerzo premium.
 - **F** · ✅ Hijo nuevo a mitad de ciclo: **incorporación inmediata con cálculo proporcional** por los días restantes (prorrateo).
+- **G.1** · ✅ (18-dic) El prorrateo **se acumula al siguiente pago familiar** (se le muestra al padre lo acumulado y el próximo total); **sin cobro separado** por montos pequeños.
+- **G.2** · ✅ (18-dic) **Solo suscripción mensual** de S/ 3 por hijo; **sin plan anual** por ahora.
 
-➡️ La especificación técnica definitiva con estas decisiones está en **`planos/07b-suscripcion-refuerzo-ESPEC.md`**.
+➡️ Decisiones comerciales y funcionales **CERRADAS**. La especificación técnica **definitiva (versión final)** está en **`planos/07b-suscripcion-refuerzo-ESPEC.md`**.
