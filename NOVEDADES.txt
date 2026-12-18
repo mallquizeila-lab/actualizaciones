@@ -1,3 +1,6 @@
+9.180.1 · 🔢 Promedio del panel de padres respeta la escala de cada colegio
+- El promedio general del cPanel de padres ahora se calcula igual que el servidor: en colegios con escala vigesimal se muestra en «/ 20» y en colegios con letras se muestra como AD/A/B/C (promedio real, no una nota suelta). Las calificaciones por curso ya mostraban la nota tal cual la registra el docente.
+
 9.180.0 · 🏠 cPanel de padres renovado: panel moderno y personalizado por hijo (Aula de Refuerzo)
 - Nuevo diseño del panel de los padres con barra lateral, selector de hijos arriba y tarjetas modernas (azul/celeste/amarillo oficiales, Libretín como asistente). Al elegir a un hijo cambia TODO: perfil, recomendaciones, clases, biblioteca, práctica, tareas, notas y progreso.
 - Recomendaciones de Libretín ahora son por ALUMNO y accionables: el tema real a reforzar, un material sugerido que coincide con ese tema y un botón para practicarlo. Nunca inventa: si no hay datos, lo dice.

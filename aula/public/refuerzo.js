@@ -222,10 +222,13 @@
     const notas = ((P && P.cursos) || []).filter(c => c.num != null);
     const notaNum = c => { const v = parseFloat(c.promedio); return isNaN(v) ? null : v; };
     const colorNota = c => { const v = notaNum(c); if (v != null) return v >= 14 ? 'nt-ok' : v >= 11 ? 'nt-md' : 'nt-bad'; const L = String(c.promedio || '').toUpperCase(); return /^AD|^A/.test(L) ? 'nt-ok' : /^B/.test(L) ? 'nt-md' : 'nt-bad'; };
-    const nums = notas.map(notaNum).filter(v => v != null);
+    // Promedio general real: promedia c.num (escala interna 0–4 del servidor) y lo muestra en el formato del colegio:
+    // vigesimal → "X / 20" (num×5); por letras → AD/A/B/C con los MISMOS umbrales que usa el servidor (letraDe).
+    const esNumerica = notas.length > 0 && notas.every(c => notaNum(c) != null);
+    const avgNum = notas.length ? notas.reduce((x, c) => x + c.num, 0) / notas.length : null;
     let promVal = '—', promSub = notas.length ? 'General' : 'Sin notas aún';
-    if (nums.length && nums.length === notas.length) promVal = (Math.round(nums.reduce((x, y) => x + y, 0) / nums.length * 10) / 10) + ' / 20';
-    else if (notas.length) { const f = {}; let best = notas[0].promedio, bc = 0; for (const c of notas) { const k = c.promedio; f[k] = (f[k] || 0) + 1; if (f[k] > bc) { bc = f[k]; best = k; } } promVal = best; }
+    if (avgNum != null) promVal = esNumerica ? (Math.round(avgNum * 5 * 10) / 10) + ' / 20'
+      : (avgNum >= 3.5 ? 'AD' : avgNum >= 2.5 ? 'A' : avgNum >= 1.75 ? 'B' : 'C');
     // Avance general real: mezcla de clases completadas y dominio practicado; si no hay, usa asistencia.
     const ratios = [];
     if (grabaciones.length) ratios.push(grabaciones.filter(r => r.progreso && r.progreso.estado === 'completo').length / grabaciones.length);
