@@ -1,3 +1,8 @@
+9.181.0 · 🎨 Aula de Refuerzo del padre: vuelve el menú de arriba + diseño 3D con vida
+- El panel de Aula de Refuerzo vuelve a mostrar el menú de arriba de ProfeTok (Inicio, Novedades, Asistencia, tus hijos, Ayuda) para moverte entre secciones. Ya no ocupa toda la pantalla ni tiene barra lateral: es exclusivo de Aula de Refuerzo.
+- Rediseño 3D: héroe azul con brillo y Libretín flotando, tarjetas con relieve y sombras suaves, íconos y botones con profundidad, estrellas y acentos amarillos. Colores vivos y cálidos, igual de livianos (animaciones suaves que respetan «reducir movimiento»).
+- Se mantiene toda la personalización por alumno: recomendación accionable de Libretín (tema real + clase sugerida + practicar), bloque «Cómo va (el alumno)», ⭐ en el material recomendado, y al cambiar de hijo se recarga todo. Cada familia ve SOLO a sus hijos (validado en el servidor).
+
 9.180.1 · 🔢 Promedio del panel de padres respeta la escala de cada colegio
 - El promedio general del cPanel de padres ahora se calcula igual que el servidor: en colegios con escala vigesimal se muestra en «/ 20» y en colegios con letras se muestra como AD/A/B/C (promedio real, no una nota suelta). Las calificaciones por curso ya mostraban la nota tal cual la registra el docente.
 

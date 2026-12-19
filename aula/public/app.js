@@ -315,7 +315,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (p[0] === 'cuenta') return cuenta();
     if (p[0] === 'ayuda') return ayuda();
     if ((rol === 'padre' || rol === 'alumno') && YO.usuario.terminos === 0) return gateTerminos();
-    if (rol === 'padre' || rol === 'alumno') { if (p[0] === 'novedades') return novedades(); if (p[0] === 'asistencia') return asistenciaFam(+p[1] || 0, p[2]); if (p[0] === 'refuerzo') { if (window.REFUERZO) { window.REFUERZO.montar(app, { api, YO, TOK, esc, toast }); } else { app.innerHTML = marco(menuFamilia(), '#/refuerzo'); $('#main').innerHTML = '<div class="card vacio">Cargando el Aula de Refuerzo…</div>'; } return; } if (p[0] === 'alumno' && p[1]) return ficha(+p[1]); if (p[0] === 'libreta' && p[1]) return libreta(+p[1]); return casa(); }
+    if (rol === 'padre' || rol === 'alumno') { if (p[0] === 'novedades') return novedades(); if (p[0] === 'asistencia') return asistenciaFam(+p[1] || 0, p[2]); if (p[0] === 'refuerzo') { app.innerHTML = marco(menuFamilia(), '#/refuerzo'); if (window.REFUERZO) window.REFUERZO.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando el Aula de Refuerzo…</div>'; return; } if (p[0] === 'alumno' && p[1]) return ficha(+p[1]); if (p[0] === 'libreta' && p[1]) return libreta(+p[1]); return casa(); }
     if (p[0] === 'aula' && p[1]) return aula(+p[1], p[2] || 'alumnos');
     if (p[0] === 'alumno' && p[1]) return ficha(+p[1]);
     if (p[0] === 'expediente' && p[1]) return expedienteV(+p[1]);

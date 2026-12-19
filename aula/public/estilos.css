@@ -597,3 +597,59 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
  .pcp-reco-lib{min-width:0;align-self:center}
  .pcp-reco-bubble{position:static;margin-bottom:6px;display:inline-block}
 }
+
+/* ===================== Aula de Refuerzo · tema 3D con vida (solo dentro de .refz2) ===================== */
+.refz2{--sh3d:0 1px 2px #0f172a12,0 10px 24px -10px #0f172a2e,0 30px 48px -30px #0f172a2a}
+.refz2 .card{border-radius:22px;border:1px solid #eef2f7;box-shadow:var(--sh3d);background:linear-gradient(180deg,#ffffff,#fbfdff);transition:transform .18s cubic-bezier(.2,.7,.3,1),box-shadow .18s}
+.refz2 .refz-g0>.card:hover,.refz2 .refz-g1>.card:hover,.refz2 .grid.g2>.card:hover{transform:translateY(-3px);box-shadow:0 2px 4px #0f172a14,0 18px 34px -12px #0f172a33,0 40px 60px -34px #0f172a2e}
+/* Héroe 3D: azul vivo + brillo superior + destellos + Libretín flotando */
+.refz2 .refz-hero{background:radial-gradient(120% 140% at 85% 10%,#38bdf8 0%,#0ea5e9 38%,#0369a1 100%);box-shadow:0 1px 2px #0369a1,0 16px 30px -12px #0ea5e988,inset 0 2px 0 #ffffff55,inset 0 -24px 40px -24px #0b4a6f;position:relative}
+.refz2 .refz-hero::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(60% 40% at 20% 0%,#ffffff40,transparent 70%);pointer-events:none}
+.refz2 .refz-hero::after{content:"✨";position:absolute;top:14px;right:42%;font-size:26px;filter:drop-shadow(0 3px 5px #0006);animation:refz-twinkle 3.2s ease-in-out infinite;pointer-events:none}
+.refz2 .refz-hero h1{text-shadow:0 2px 0 #0b4a6f66,0 6px 14px #0008;font-size:2.15rem}
+.refz2 .refz-hero h1 span{color:#fde047;text-shadow:0 2px 0 #b45309,0 0 18px #fde04788}
+.refz2 .refz-hero-lib{animation:refz-float 4.5s ease-in-out infinite;filter:drop-shadow(0 16px 20px #00000045)}
+.refz2 .refz-hero .btn.amar{box-shadow:0 1px 0 #ca8a04,0 10px 18px -6px #f59e0baa,inset 0 1px 0 #fff8;border:none;font-weight:800;transform:translateZ(0)}
+.refz2 .refz-hero .btn.amar:hover{transform:translateY(-2px);box-shadow:0 1px 0 #ca8a04,0 16px 24px -8px #f59e0bcc}
+@keyframes refz-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-12px) rotate(1.5deg)}}
+@keyframes refz-twinkle{0%,100%{opacity:.4;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+/* Foto del alumno con anillo 3D + insignia de grado */
+.refz2 .refz-foto{box-shadow:0 0 0 4px #fff,0 0 0 8px #bae6fd,0 10px 22px -6px #0284c766}
+.refz2 .refz-perfil-top .chip{box-shadow:0 2px 6px #0f172a14;border:none}
+/* Filas de estadística (Logros/Puntos/Asistencia) con íconos 3D */
+.refz2 .refz-row{background:linear-gradient(180deg,#ffffff,#f6fafe);border:1px solid #eaf2fb;border-radius:14px;box-shadow:0 1px 2px #0f172a0f,0 6px 14px -8px #0f172a22;transition:transform .14s}
+.refz2 .refz-row:hover{transform:translateX(3px)}
+.refz2 .refz-row-ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(160deg,#e0f2fe,#bae6fd);box-shadow:inset 0 1px 0 #fff,0 3px 7px -2px #0284c74d;font-size:1.05rem}
+/* Recomendación: tarjeta cálida 3D */
+.refz2 .refz-reco{background:linear-gradient(165deg,#fffdf4,#fff7e0 55%,#fef3c7);border:1px solid #fde68a;box-shadow:0 1px 2px #0f172a12,0 12px 26px -12px #f59e0b55,inset 0 2px 0 #fff}
+.refz2 .refz-reco-box{box-shadow:0 2px 5px #0f172a10,0 10px 18px -10px #0f172a33;border:1px solid #fde9b5;transition:transform .14s}
+.refz2 .refz-reco-box:hover{transform:translateY(-2px)}
+.refz2 .refz-reco-ic{filter:drop-shadow(0 3px 4px #0003)}
+.refz2 .refz-reco-play{margin-left:auto;width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#0ea5e9,#0369a1);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.8rem;box-shadow:0 4px 10px -2px #0369a1aa,inset 0 1px 0 #fff6;flex:0 0 auto}
+/* Clases grabadas: botón play 3D */
+.refz2 .refz-gplay{background:radial-gradient(circle at 35% 30%,#ffffff,#e0f2fe 40%,#0ea5e9 100%);color:#0b4a6f;box-shadow:0 6px 14px -4px #0008,inset 0 1px 0 #fff;text-shadow:none}
+.refz2 .refz-gthumb{box-shadow:inset 0 0 0 1px #0f172a12,0 6px 14px -8px #0f172a3a}
+.refz2 .refz-gcard:hover .refz-gthumb{transform:translateY(-2px)}
+/* Anillo de progreso con sombra 3D */
+.refz2 .refz-ring{filter:drop-shadow(0 8px 14px -6px #16a34a66)}
+/* Biblioteca y práctica: filas con relieve y punto 3D */
+.refz2 .refz-cat,.refz2 .refz-prac-it{background:linear-gradient(180deg,#ffffff,#f7fbff);border:1px solid #eaf2fb;box-shadow:0 1px 2px #0f172a0d,0 7px 16px -10px #0f172a2e;transition:transform .14s,box-shadow .14s}
+.refz2 .refz-cat:hover,.refz2 .refz-prac-it:hover{transform:translateY(-2px);box-shadow:0 2px 4px #0f172a12,0 14px 24px -12px #0284c74d}
+.refz2 .refz-cat-dot,.refz2 .refz-prac-dot{box-shadow:0 2px 5px -1px var(--cc,#0284c7),inset 0 1px 0 #ffffff80}
+/* Accesos rápidos: tarjetas 3D de colores */
+.refz2 .refz-acceso{background:linear-gradient(180deg,#ffffff,#f4f9ff);border:1px solid #e7f0fb;box-shadow:0 1px 2px #0f172a0f,0 10px 22px -12px #0284c74d}
+.refz2 .refz-acceso span{filter:drop-shadow(0 4px 6px #0003);transition:transform .16s}
+.refz2 .refz-acceso:hover{transform:translateY(-4px);box-shadow:0 2px 4px #0f172a14,0 20px 30px -14px #0284c766}
+.refz2 .refz-acceso:hover span{transform:scale(1.14) translateY(-1px)}
+/* Chips de dominio con relieve */
+.refz2 .pcp-dchip{box-shadow:0 1px 2px #0f172a0f,0 6px 12px -8px #0f172a2a}
+.refz2 .pcp-dcol{background:linear-gradient(180deg,#ffffff,#f7fafe);box-shadow:inset 0 1px 0 #fff,0 6px 14px -10px #0f172a26}
+/* Pie vivo con brillo */
+.refz2 .refz-pie{background:linear-gradient(120deg,#1e3a8a,#0ea5e9 70%,#38bdf8);box-shadow:0 1px 2px #0f172a22,0 14px 30px -12px #0ea5e977,inset 0 2px 0 #ffffff33;font-weight:700}
+.refz2 .refz-pie-tu{text-shadow:0 1px 0 #b45309}
+/* Botones (Practicar / Ver clase) con profundidad */
+.refz2 .btn{box-shadow:0 1px 0 #0369a1,0 8px 16px -8px #0284c7aa,inset 0 1px 0 #ffffff33}
+.refz2 .btn.sec{box-shadow:0 1px 2px #0f172a14,0 8px 16px -10px #0f172a33}
+.refz2 .btn:active{transform:translateY(1px)}
+@media(max-width:560px){.refz2 .refz-hero h1{font-size:1.7rem}.refz2 .refz-hero::after{right:34%}}
+@media(prefers-reduced-motion:reduce){.refz2 .refz-hero-lib,.refz2 .refz-hero::after{animation:none}}
