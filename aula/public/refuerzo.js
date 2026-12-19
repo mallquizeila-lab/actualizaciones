@@ -112,11 +112,21 @@
     }).catch(() => {}); // sin IFrame API el video igual se ve; el avance se guarda al cerrar con lo conocido
   }
 
-  // 📚 Biblioteca de UN curso: material agrupado por unidad → tema (reutiliza recursos del aula, filtrados por curso).
+  // 📚 Biblioteca de UN curso: navegación jerárquica CURSO → UNIDAD → TEMA → MATERIAL, con «regresar» (miga de pan).
+  // Reutiliza los recursos del aula del hijo seleccionado (ya filtrados y validados en el servidor). No inventa contenido.
   function verCurso(c) {
     const items = (REC || []).filter(r => (r.curso_id || 0) === (c.id || -1));
-    const porUnidad = {};
-    for (const r of items) { const k = (r.unidad || '').trim() || 'General'; (porUnidad[k] = porUnidad[k] || []).push(r); }
+    // Árbol real: unidad → tema → [materiales]. «General» para lo que el docente no clasificó (no se inventa nombre).
+    const arbol = {};
+    for (const r of items) {
+      const u = (r.unidad || '').trim() || 'General', t = (r.tema || '').trim() || 'General';
+      ((arbol[u] = arbol[u] || {})[t] = arbol[u][t] || []).push(r);
+    }
+    const recoPrimero = (claves, tieneReco) => claves.slice().sort((x, y) => (tieneReco(y) ? 1 : 0) - (tieneReco(x) ? 1 : 0));
+    const unidadReco = u => Object.values(arbol[u] || {}).some(arr => arr.some(esReco));
+    const temaReco = (u, t) => (arbol[u]?.[t] || []).some(esReco);
+    let nav = { unidad: null, tema: null }; // null = nivel raíz (lista de unidades)
+
     const itemRow = r => {
       const ic = r.tipo === 'grabacion' ? '🎬' : (r.embed ? '🎮' : '🔗');
       const est = r.tipo === 'grabacion' ? badgeEstado(r.progreso) : '';
@@ -124,20 +134,53 @@
       const recochip = esReco(r) ? '<span class="refz-recochip">⭐ Recomendado</span>' : '';
       return `<button class="refz-lib-it${esReco(r) ? ' es-reco' : ''}" data-rec="${r.id}"><span class="refz-lib-ic">${ic}</span><span class="refz-lib-tx"><b>${esc(r.titulo)}</b>${r.tema ? `<span class="small muted">${esc(r.tema)}</span>` : ''}</span>${recochip}${dur}${est}</button>`;
     };
-    // Primero las unidades que incluyan material recomendado para este alumno
-    const unidades = Object.keys(porUnidad).sort((x, y) => (porUnidad[y].some(esReco) ? 1 : 0) - (porUnidad[x].some(esReco) ? 1 : 0));
-    const cuerpo = items.length
-      ? unidades.map(un => `<div class="refz-lib-grp"><div class="refz-lib-un">📂 ${esc(un)}</div>${porUnidad[un].map(itemRow).join('')}</div>`).join('')
-      : `<div class="refz-empty"><div style="font-size:30px">📭</div><p class="small muted">Este curso todavía no tiene material publicado. Cuando el docente agregue videos, fichas o actividades, aparecerán aquí por unidad y tema.</p></div>`;
-    const inner = `
-      <div class="refz-pl-head">
-        <div class="refz-pl-ti"><b><span class="refz-cat-dot" style="--cc:${esc(c.color || '#38bdf8')}"></span> ${esc(c.nombre)}</b><div class="small muted">Biblioteca del curso · ${items.length} material${items.length === 1 ? '' : 'es'}</div></div>
-        <button class="refz-pl-x" aria-label="Cerrar">✕</button>
-      </div>
-      <div class="refz-lib-body">${cuerpo}</div>`;
-    const { ov, cerrar } = overlay(inner);
-    ov.querySelector('.refz-pl-x').onclick = () => cerrar();
-    ov.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); cerrar(); if (r) reproducir(r); });
+    // Fila de navegación (abre el siguiente nivel): unidad o tema.
+    const navRow = (icono, titulo, sub, reco, attr) => `<button class="refz-lib-nav" ${attr}><span class="refz-lib-ic">${icono}</span><span class="refz-lib-tx"><b>${esc(titulo)}</b><span class="small muted">${esc(sub)}</span></span>${reco ? '<span class="refz-recochip">⭐ Para ti</span>' : ''}<span class="refz-row-ch">›</span></button>`;
+    const vacio = txt => `<div class="refz-empty"><div style="font-size:30px">📭</div><p class="small muted">${txt}</p></div>`;
+
+    function cuerpo() {
+      if (!items.length) return vacio('Este curso todavía no tiene material publicado. Cuando el docente agregue videos, fichas o actividades, aparecerán aquí por unidad y tema.');
+      if (nav.unidad == null) { // nivel UNIDADES
+        return recoPrimero(Object.keys(arbol), unidadReco).map(u => {
+          const temas = Object.keys(arbol[u]), n = temas.reduce((s, t) => s + arbol[u][t].length, 0);
+          return navRow('📂', u, `${temas.length} tema${temas.length > 1 ? 's' : ''} · ${n} material${n > 1 ? 'es' : ''}`, unidadReco(u), `data-u="${esc(u)}"`);
+        }).join('');
+      }
+      if (nav.tema == null) { // nivel TEMAS de la unidad
+        const temas = arbol[nav.unidad] || {};
+        if (!Object.keys(temas).length) return vacio('Esta unidad todavía no tiene temas con material.');
+        return recoPrimero(Object.keys(temas), t => temaReco(nav.unidad, t)).map(t =>
+          navRow('🏷️', t, `${temas[t].length} material${temas[t].length > 1 ? 'es' : ''}`, temaReco(nav.unidad, t), `data-t="${esc(t)}"`)).join('');
+      }
+      const arr = (arbol[nav.unidad] || {})[nav.tema] || []; // nivel MATERIALES
+      return arr.length ? arr.map(itemRow).join('') : vacio('Este tema todavía no tiene material publicado.');
+    }
+    function miga() {
+      const p = [`<button class="refz-bc-it" data-nav="raiz">${esc(c.nombre)}</button>`];
+      if (nav.unidad != null) p.push(`<span class="refz-bc-sep">›</span>${nav.tema != null ? `<button class="refz-bc-it" data-nav="unidad">📂 ${esc(nav.unidad)}</button>` : `<span class="refz-bc-cur">📂 ${esc(nav.unidad)}</span>`}`);
+      if (nav.tema != null) p.push(`<span class="refz-bc-sep">›</span><span class="refz-bc-cur">🏷️ ${esc(nav.tema)}</span>`);
+      return `<div class="refz-bc">${p.join('')}</div>`;
+    }
+
+    const { ov, cerrar } = overlay('');
+    function render() {
+      const card = ov.querySelector('.refz-ov-card');
+      const sub = nav.tema != null ? `${((arbol[nav.unidad] || {})[nav.tema] || []).length} material${((arbol[nav.unidad] || {})[nav.tema] || []).length === 1 ? '' : 'es'}`
+        : nav.unidad != null ? 'Elige un tema' : `Biblioteca del curso · ${items.length} material${items.length === 1 ? '' : 'es'}`;
+      card.innerHTML = `
+        <div class="refz-pl-head">
+          <div class="refz-pl-ti"><b><span class="refz-cat-dot" style="--cc:${esc(c.color || '#38bdf8')}"></span> ${esc(c.nombre)}</b><div class="small muted">${esc(sub)}</div></div>
+          <button class="refz-pl-x" aria-label="Cerrar">✕</button>
+        </div>
+        ${items.length ? miga() : ''}
+        <div class="refz-lib-body">${cuerpo()}</div>`;
+      card.querySelector('.refz-pl-x').onclick = () => cerrar();
+      card.querySelectorAll('[data-nav]').forEach(el => el.onclick = () => { const w = el.dataset.nav; if (w === 'raiz') nav = { unidad: null, tema: null }; else if (w === 'unidad') nav.tema = null; render(); });
+      card.querySelectorAll('[data-u]').forEach(el => el.onclick = () => { nav = { unidad: el.dataset.u, tema: null }; render(); });
+      card.querySelectorAll('[data-t]').forEach(el => el.onclick = () => { nav.tema = el.dataset.t; render(); });
+      card.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); if (r) reproducir(r); });
+    }
+    render();
   }
 
   // Tarjeta de clase grabada (miniatura, duración, docente, tema, estado, «continuar»).
