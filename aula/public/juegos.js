@@ -22,24 +22,28 @@
     if (!M.isConnected) return; PAN = P;
     const hijos = (CTX.YO.hijos || []);
     const j = P.juegos;
-    const card = (id, emoji, titulo, desc, color, disponible, mejor, mejorTxt) => `
-      <div class="jg-card ${disponible ? '' : 'off'}" style="--jc:${color}">
+    const card = (id, emoji, titulo, desc, color, disponible, mejor, mejorTxt, hoy) => `
+      <div class="jg-card ${disponible ? '' : 'off'} ${hoy ? 'hoy' : ''}" style="--jc:${color}">
+        ${hoy ? `<span class="jg-hoy" title="Ya ganaste su estrella hoy">⭐</span>` : ''}
         <div class="jg-ic">${emoji}</div>
         <div class="jg-body"><b>${titulo}</b><p class="small muted">${desc}</p>
           ${mejor ? `<span class="chip jg-best">🏆 ${mejorTxt}</span>` : ''}</div>
-        ${disponible ? `<button class="btn jg-play" data-juego="${id}">Jugar ▶</button>` : `<span class="chip">Pronto</span>`}
+        ${disponible ? `<button class="btn jg-play" data-juego="${id}">${hoy ? 'Jugar otra vez ▶' : 'Jugar ▶'}</button>` : `<span class="chip">Pronto</span>`}
       </div>`;
+    const reto = P.estrellasJuegosHoy; const metas = ['☆', '☆', '☆'].map((x, i) => i < reto ? '⭐' : '☆').join(' ');
+    const retoMsg = reto >= 3 ? '🎉 ¡Completaste el reto de hoy! Las 3 estrellas son tuyas.' : reto > 0 ? `¡Vas ${reto} de 3! Te falta${reto === 2 ? '' : 'n'} ${3 - reto} para el reto de hoy.` : 'Gana 1 estrella por juego. ¡Completa los 3 hoy!';
     M.innerHTML = `<div class="jg-wrap">
       <div class="jg-head card">
         <div class="jg-head-lib">${libretin(72)}</div>
         <div class="jg-head-tx"><h2>🎮 Juegos del Aula</h2><p class="small muted">Aprende jugando: cada día puedes ganar una estrella por juego. ¡Suma a tus recompensas!</p></div>
         <div class="jg-head-stats"><div class="jg-stat"><b>${P.estrellas}</b><span>🌟 Estrellas</span></div><div class="jg-stat"><b>${P.estrellasJuegosHoy}/3</b><span>hoy</span></div></div>
       </div>
+      <div class="jg-reto ${reto >= 3 ? 'full' : ''}"><span class="jg-reto-estrellas">${metas}</span><span class="jg-reto-msg">${retoMsg}</span></div>
       ${hijos.length > 1 ? `<div class="jg-hijo"><label class="small muted">Jugando con:</label> <select id="jgHijo">${hijos.map(h => `<option value="${h.id}" ${h.id === HIJO ? 'selected' : ''}>${esc(h.nombres)}</option>`).join('')}</select></div>` : ''}
       <div class="jg-grid">
-        ${card('carrera', '🏁', 'Carrera Matemática', 'Resuelve cuántas operaciones puedas en 60 segundos.', '#2563eb', j.carrera.disponible, j.carrera.mejor, j.carrera.mejor + ' correctas')}
-        ${card('memoria', '🧠', 'Memoria', 'Encuentra las parejas de operación y resultado.', '#7c3aed', j.memoria.disponible, j.memoria.mejor, j.memoria.mejor + ' pts')}
-        ${card('relampago', '⚡', 'Desafío Relámpago', 'Preguntas rápidas de tus cursos. ¡Contra el reloj!', '#f59e0b', j.relampago.disponible, j.relampago.mejor, j.relampago.mejor + ' correctas')}
+        ${card('carrera', '🏁', 'Carrera Matemática', 'Resuelve cuántas operaciones puedas en 60 segundos.', '#2563eb', j.carrera.disponible, j.carrera.mejor, j.carrera.mejor + ' correctas', j.carrera.hoy)}
+        ${card('memoria', '🧠', 'Memoria', 'Encuentra las parejas de operación y resultado.', '#7c3aed', j.memoria.disponible, j.memoria.mejor, j.memoria.mejor + ' pts', j.memoria.hoy)}
+        ${card('relampago', '⚡', 'Desafío Relámpago', 'Preguntas rápidas de tus cursos. ¡Contra el reloj!', '#f59e0b', j.relampago.disponible, j.relampago.mejor, j.relampago.mejor + ' correctas', j.relampago.hoy)}
       </div>
       ${!j.relampago.disponible ? `<p class="small muted" style="margin-top:8px">⚡ El Desafío Relámpago se activa en cuanto tu aula tenga algunos ejercicios (el contenido automático los agrega cada día).</p>` : ''}
       <div class="jg-pie small muted">💙 Los juegos usan las mismas recompensas de siempre: tus estrellas quedan guardadas y no se duplican.</div>

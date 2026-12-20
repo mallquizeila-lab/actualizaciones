@@ -1,3 +1,8 @@
+9.185.0 · ✅ El contenido automático y los juegos reconocen bien el grado + «Reto del día»
+- Arreglo importante: el Aula de Refuerzo ya reconoce el grado aunque esté escrito de cualquier forma («3», «3.°», «3°», «tercero», «III», «grado 3»…). Antes, si el grado no era un número pelado, el aula se quedaba SIN contenido automático; ahora llega siempre, al grado correcto. También aplica a la dificultad de los juegos.
+- «Reto del día» en Juegos: una barra con 3 estrellas (⭐ por juego ganado hoy) que anima a completar los tres; cada tarjeta muestra su estrella cuando ya ganaste la del día y Libretín celebra al llegar a 3/3. Sin cambiar las recompensas: sigue siendo 1 estrella por juego al día, sin duplicar.
+- Costo S/ 0. Probado de punta a punta (un aula con grado «3.°» ahora siembra sus ejercicios y habilita el Desafío Relámpago).
+
 9.184.0 · 🎮 Aula de Refuerzo: tres juegos educativos para aprender jugando
 - Nuevo acceso «Juegos» en el Aula de Refuerzo con tres retos para el alumno: Carrera Matemática (resolver cuantas más operaciones en 60 s, según el grado real del niño), Memoria (parear operación con su resultado) y Desafío Relámpago (10 preguntas contrarreloj del banco curado de sus cursos).
 - Suman al mismo sistema de siempre: 1 estrella por juego al día (sin duplicar aunque juegue varias veces), y el Relámpago también suma XP y racha con las preguntas reales del aula. Libretín anima con su estilo celeste.

@@ -121,10 +121,19 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles }) {
       aula_id integer, curso_id integer, fecha text, primary key (aula_id, curso_id, fecha)) without rowid;`);
   } catch (e) {}
 
-  const curadosDe = (nivel, grado, cursoNombre) => ((BANCO[norm(nivel)] || {})[String(grado || '').trim()] || {})[norm(cursoNombre)] || [];
+  // El grado se guarda como texto LIBRE ("3", "3.°", "3°", "tercero", "3ro", "III", "grado 3"…). Lo llevamos a la
+  // clave del banco ('1'..'6') con tolerancia, para que la elegibilidad no dependa de cómo lo escribió el docente.
+  const PALABRAS_GRADO = { primero: '1', segundo: '2', tercero: '3', cuarto: '4', quinto: '5', sexto: '6', i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6' };
+  const gradoClave = grado => {
+    const s = norm(grado); const d = s.match(/[1-6]/); if (d) return d[0]; // cubre "3", "3.°", "3°", "3ro", "grado 3"
+    for (const k of Object.keys(PALABRAS_GRADO)) if (new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(s)) return PALABRAS_GRADO[k];
+    return String(grado || '').trim();
+  };
+
+  const curadosDe = (nivel, grado, cursoNombre) => ((BANCO[norm(nivel)] || {})[gradoClave(grado)] || {})[norm(cursoNombre)] || [];
   // Un aula es ELEGIBLE si el banco curado tiene contenido para su nivel+grado (hoy: primaria 1.°–6.°).
-  const elegible = (nivel, grado) => { const g = (BANCO[norm(nivel)] || {})[String(grado || '').trim()]; return !!g && Object.keys(g).length > 0; };
-  const bankId = (nivel, grado, cursoNombre, i) => `${norm(nivel)}|${String(grado).trim()}|${norm(cursoNombre)}|${i}`;
+  const elegible = (nivel, grado) => { const g = (BANCO[norm(nivel)] || {})[gradoClave(grado)]; return !!g && Object.keys(g).length > 0; };
+  const bankId = (nivel, grado, cursoNombre, i) => `${norm(nivel)}|${gradoClave(grado)}|${norm(cursoNombre)}|${i}`;
   const hoyLima = () => q1("select date('now','-5 hours') d").d;
 
   // Inserta hasta n ejercicios NUEVOS del banco en un curso (los ya sembrados nunca se repiten). Devuelve cuántos agregó.
@@ -239,7 +248,7 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles }) {
     return { automatico: elegible(a.nivel, a.grado) && !a.contenido_pausado, pausado: !!a.contenido_pausado, hoy, cursos };
   };
 
-  return { API, contenidoDiario, topUp, estado, elegible, sembrarCurso, curadosDe, _BANCO: BANCO };
+  return { API, contenidoDiario, topUp, estado, elegible, sembrarCurso, curadosDe, gradoClave, _BANCO: BANCO };
 }
 
 module.exports = { crear };

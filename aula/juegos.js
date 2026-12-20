@@ -24,6 +24,8 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
   const estrellasDe = aid => { try { return q1('select coalesce(sum(valor),0) n from recompensas where alumno_id=?', +aid)?.n || 0; } catch (e) { return 0; } };
   const mejorDe = (aid, juego) => q1('select coalesce(max(puntaje),0) n from juego_resultados where alumno_id=? and juego=?', +aid, juego)?.n || 0;
   const juegosHoy = aid => { const d = limaDay(); return q1("select count(*) n from recompensas where alumno_id=? and tipo='juego' and date(ts,'-5 hours')=?", +aid, d)?.n || 0; };
+  // ¿Ya ganó HOY la estrella de este juego? (reto del día: una por juego, sin duplicar)
+  const hechoHoy = (aid, juego) => { try { return !!q1('select 1 from recompensas where alumno_id=? and clave=?', +aid, `juego|${juego}|${aid}|${limaDay()}`); } catch (e) { return false; } };
 
   // Resolver al alumno: el alumno juega lo suyo; el padre/staff, un hijo/alumno validado.
   const quien = (u, b, url) => {
@@ -37,8 +39,11 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
   // Genera UNA operación de cálculo mental adecuada al grado. Devuelve { texto, res } (res entero).
+  // Grado tolerante: "3", "3.°", "3°", "tercero", "III" → 3 (igual criterio que el contenido automático).
+  const PALG = { primero: 1, segundo: 2, tercero: 3, cuarto: 4, quinto: 5, sexto: 6, i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
+  const gradoNum = grado => { const s = norm(grado); const d = s.match(/[1-6]/); if (d) return +d[0]; for (const k of Object.keys(PALG)) if (new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(s)) return PALG[k]; return 3; };
   const opGrado = grado => {
-    const g = parseInt(grado, 10) || 3; let a, b, res, texto;
+    const g = gradoNum(grado); let a, b, res, texto;
     if (g <= 2) {
       if (Math.random() < 0.5) { a = rnd(1, 12); b = rnd(1, 12); res = a + b; texto = `${a} + ${b}`; }
       else { a = rnd(5, 20); b = rnd(1, a); res = a - b; texto = `${a} − ${b}`; }
@@ -71,9 +76,9 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
       alumno_id: aid, grado: al.grado, nivel: al.nivel,
       estrellas: estrellasDe(aid), estrellasJuegosHoy: juegosHoy(aid),
       juegos: {
-        carrera: { disponible: true, mejor: mejorDe(aid, 'carrera') },
-        memoria: { disponible: true, mejor: mejorDe(aid, 'memoria') },
-        relampago: { disponible: totalAula >= 3, mejor: mejorDe(aid, 'relampago'), cursos: relampagoCursos },
+        carrera: { disponible: true, mejor: mejorDe(aid, 'carrera'), hoy: hechoHoy(aid, 'carrera') },
+        memoria: { disponible: true, mejor: mejorDe(aid, 'memoria'), hoy: hechoHoy(aid, 'memoria') },
+        relampago: { disponible: totalAula >= 3, mejor: mejorDe(aid, 'relampago'), hoy: hechoHoy(aid, 'relampago'), cursos: relampagoCursos },
       },
     };
   };
