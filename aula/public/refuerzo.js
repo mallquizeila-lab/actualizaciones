@@ -314,6 +314,7 @@
     <!-- Accesos rápidos (enlazan a secciones que YA funcionan) -->
     <h3 class="refz-h">⚡ Accesos rápidos</h3>
     <div class="grid g4">
+      <a class="card refz-acceso refz-acceso-jg" href="#/juegos"><span>🎮</span><b>Juegos</b></a>
       <a class="card refz-acceso" href="#/asistencia"><span>📅</span><b>Asistencia</b></a>
       <a class="card refz-acceso" href="#/novedades"><span>🔔</span><b>Novedades</b></a>
       <a class="card refz-acceso" href="#/alumno/${a.id}"><span>📋</span><b>Ficha del alumno</b></a>

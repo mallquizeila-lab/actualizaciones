@@ -315,7 +315,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     if (p[0] === 'cuenta') return cuenta();
     if (p[0] === 'ayuda') return ayuda();
     if ((rol === 'padre' || rol === 'alumno') && YO.usuario.terminos === 0) return gateTerminos();
-    if (rol === 'padre' || rol === 'alumno') { if (p[0] === 'novedades') return novedades(); if (p[0] === 'asistencia') return asistenciaFam(+p[1] || 0, p[2]); if (p[0] === 'refuerzo') { app.innerHTML = marco(menuFamilia(), '#/refuerzo'); if (window.REFUERZO) window.REFUERZO.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando el Aula de Refuerzo…</div>'; return; } if (p[0] === 'alumno' && p[1]) return ficha(+p[1]); if (p[0] === 'libreta' && p[1]) return libreta(+p[1]); return casa(); }
+    if (rol === 'padre' || rol === 'alumno') { if (p[0] === 'novedades') return novedades(); if (p[0] === 'asistencia') return asistenciaFam(+p[1] || 0, p[2]); if (p[0] === 'refuerzo') { app.innerHTML = marco(menuFamilia(), '#/refuerzo'); if (window.REFUERZO) window.REFUERZO.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando el Aula de Refuerzo…</div>'; return; } if (p[0] === 'juegos') { app.innerHTML = marco(menuFamilia(), '#/juegos'); if (window.JUEGOS) window.JUEGOS.montar($('#main'), { api, YO, TOK, esc, toast }); else $('#main').innerHTML = '<div class="card vacio">Cargando los juegos…</div>'; return; } if (p[0] === 'alumno' && p[1]) return ficha(+p[1]); if (p[0] === 'libreta' && p[1]) return libreta(+p[1]); return casa(); }
     if (p[0] === 'aula' && p[1]) return aula(+p[1], p[2] || 'alumnos');
     if (p[0] === 'alumno' && p[1]) return ficha(+p[1]);
     if (p[0] === 'expediente' && p[1]) return expedienteV(+p[1]);
@@ -1869,7 +1869,7 @@ ${x.retro.logros ? `<p>🌟 <b>Lo que hizo bien:</b> ${esc(x.retro.logros)}</p>`
   }
 
   // ================= Familia =================
-  const menuFamilia = () => [['#/inicio', '🏠 Inicio'], ['#/novedades', '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : '')], ['#/asistencia', '📅 Asistencia'], ['#/refuerzo', '🎓 Aula de Refuerzo'], ...(YO.hijos || []).map(h => [`#/alumno/${h.id}`, '👧 ' + h.nombres]), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
+  const menuFamilia = () => [['#/inicio', '🏠 Inicio'], ['#/novedades', '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : '')], ['#/asistencia', '📅 Asistencia'], ['#/refuerzo', '🎓 Aula de Refuerzo'], ['#/juegos', '🎮 Juegos'], ...(YO.hijos || []).map(h => [`#/alumno/${h.id}`, '👧 ' + h.nombres]), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
   function casa() {
     const H = YO.hijos || []; if (H.length === 1) { location.hash = `#/alumno/${H[0].id}`; return; }
     app.innerHTML = marco(menuFamilia(), '#/inicio'); $('#main').innerHTML = `<h2>¡Hola, ${esc(YO.usuario.nombre.split(' ')[0])}! 👋</h2>${H.length ? `<div class="grid g3">${H.map(h => `<a class="card fila" href="#/alumno/${h.id}" style="text-decoration:none;color:inherit">${foto(h, true)}<div><b>${esc(h.nombres + ' ' + (h.apellidos || ''))}</b><br><small class="muted">${esc(h.aula)}</small></div></a>`).join('')}</div>` : '<div class="card vacio">Aún no tienes alumnos vinculados. Pide al docente tu enlace de invitación.</div>'}`;

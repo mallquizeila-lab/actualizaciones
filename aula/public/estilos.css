@@ -681,3 +681,63 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
 .refz2 .btn:active{transform:translateY(1px)}
 @media(max-width:560px){.refz2 .refz-hero h1{font-size:1.7rem}.refz2 .refz-hero::after{right:34%}}
 @media(prefers-reduced-motion:reduce){.refz2 .refz-hero-lib,.refz2 .refz-hero::after{animation:none}}
+/* 🎮 Juegos educativos (Fase 3). Celeste ProfeTok, tarjetas con profundidad, overlay a pantalla en móvil. */
+.jg-wrap{max-width:960px;margin:0 auto}
+.jg-load{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 10px;text-align:center}
+.jg-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#eff8ff,#e0f2fe 60%,#dbeafe);border:1px solid #bae6fd}
+.jg-head-lib{flex-shrink:0;filter:drop-shadow(0 8px 16px rgba(2,132,199,.26))}
+.jg-head-lib svg,.jg-head-lib img{display:block;width:72px;height:auto}
+.jg-head-tx{flex:1;min-width:160px}.jg-head-tx h2{margin:0 0 2px;color:#075e9b}
+.jg-head-stats{display:flex;gap:8px}
+.jg-stat{background:#fff;border:1px solid #e0f2fe;border-radius:12px;padding:6px 12px;text-align:center;min-width:64px}
+.jg-stat b{display:block;font-size:1.2rem;color:#0284c7}.jg-stat span{font-size:.72rem;color:#64748b}
+.jg-hijo{margin:10px 2px}
+.jg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.jg-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e7f0fb;border-left:5px solid var(--jc,#38bdf8);border-radius:16px;padding:14px;box-shadow:0 6px 18px -8px rgba(2,132,199,.4)}
+.jg-card.off{opacity:.65}
+.jg-ic{font-size:2rem;width:54px;height:54px;display:grid;place-items:center;background:color-mix(in srgb,var(--jc,#38bdf8) 14%,#fff);border-radius:14px;flex-shrink:0}
+.jg-body{flex:1;min-width:0}.jg-body b{color:#0f172a}.jg-body p{margin:2px 0 6px}
+.jg-best{background:#fef9c3;color:#854d0e}
+.jg-play{flex-shrink:0;background:linear-gradient(135deg,var(--jc,#38bdf8),#0284c7);border:none;color:#fff;font-weight:800;box-shadow:0 5px 12px rgba(2,132,199,.28)}
+.jg-pie{margin-top:14px;text-align:center}
+/* Overlay */
+.jg-ov{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:1200;padding:16px}
+.jg-ov-card{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;box-shadow:0 30px 80px -20px rgba(2,8,23,.6)}
+.jg-ov-top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;border-radius:20px 20px 0 0;z-index:1}
+.jg-ov-top b{font-size:1.1rem}
+.jg-ov-x{background:rgba(255,255,255,.22);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:1rem;cursor:pointer}
+.jg-ov-body{padding:20px}
+/* Partida (Carrera / Relámpago) */
+.jg-run-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;font-weight:800}
+.jg-time{background:#fff7ed;color:#c2410c;padding:4px 12px;border-radius:999px}
+.jg-prog{color:#64748b}.jg-ok{color:#16a34a}
+.jg-op{font-size:2.3rem;font-weight:800;text-align:center;color:#0f172a;margin:10px 0}
+.jg-inp{width:100%;font-size:2rem;text-align:center;padding:12px;border:2px solid #bae6fd;border-radius:14px;font-weight:800}
+.jg-inp:focus{outline:none;border-color:#0284c7}
+.jg-send{width:100%;margin-top:12px;background:linear-gradient(135deg,#2563eb,#1e40af);border:none;color:#fff;font-weight:800;font-size:1.05rem;padding:12px}
+.jg-q-meta{margin-bottom:6px}.jg-q{font-size:1.3rem;color:#0f172a;margin:4px 0 14px}
+.jg-q-ops{display:grid;gap:10px}
+.jg-q-op{text-align:left;background:#f8fafc;border:2px solid #e2e8f0;border-radius:14px;padding:14px 16px;font-size:1.05rem;font-weight:600;cursor:pointer;transition:transform .08s,border-color .12s}
+.jg-q-op:hover{border-color:#38bdf8;transform:translateY(-1px)}
+.jg-pick{padding:6px 0}.jg-pick-grid{display:grid;gap:8px;margin-top:10px}
+/* Memoria */
+.jg-mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.jg-cel{aspect-ratio:3/4;border:2px solid #bae6fd;border-radius:12px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer;display:grid;place-items:center;padding:4px;transition:transform .12s}
+.jg-cel span{pointer-events:none}
+.jg-cel.abierta{background:#fff;color:#0f172a;border-color:#0284c7;transform:rotateY(0)}
+.jg-cel.hecho{background:#dcfce7;color:#166534;border-color:#16a34a;cursor:default}
+@media(max-width:460px){.jg-mem-grid{grid-template-columns:repeat(3,1fr)}.jg-cel{font-size:.95rem}}
+/* Resultado */
+.jg-fin{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.jg-ring{--p:0;position:relative;width:120px;height:120px;border-radius:50%;margin:4px auto;display:grid;place-items:center;background:conic-gradient(var(--rc,#0284c7) calc(var(--p)*1%),#e2e8f0 0)}
+.jg-ring::after{content:"";position:absolute;inset:12px;background:#fff;border-radius:50%}
+.jg-ring span{position:relative;z-index:1;font-size:1.5rem;font-weight:800;color:#0f172a}
+.jg-ring.ok{--rc:#16a34a}.jg-ring.med{--rc:#f59e0b}.jg-ring.low{--rc:#ef4444}
+.jg-meta{font-weight:700;color:#0f172a;margin:2px 0}
+.jg-estrella{background:#fef9c3;color:#854d0e;font-weight:800;padding:8px 14px;border-radius:12px}
+.jg-fin-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.jg-revs{width:100%;text-align:left;margin-top:10px;display:grid;gap:8px}
+.jg-rev{border-radius:12px;padding:10px 12px;border:1px solid #e2e8f0}
+.jg-rev.ok{background:#f0fdf4;border-color:#bbf7d0}.jg-rev.no{background:#fef2f2;border-color:#fecaca}
+.jg-rev p{margin:4px 0 0;color:#475569}
+.refz-acceso-jg span{filter:drop-shadow(0 2px 4px rgba(2,132,199,.3))}

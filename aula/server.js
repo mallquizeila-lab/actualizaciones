@@ -775,6 +775,11 @@ setInterval(() => { try { contenidoM.contenidoDiario(); } catch (e) { console.lo
 const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles, contenidoAlDia: (id) => contenidoM.topUp(id) });
 for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
 
+// 🎮 Juegos educativos del Aula de Refuerzo (Fase 3): Carrera Matemática, Memoria y Desafío Relámpago.
+// Reutilizan el libro `recompensas` (1 estrella/juego/día, idempotente) y el banco de ejercicios. Ver juegos.js.
+const juegosM = require('./juegos').crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff });
+for (const [k, f] of Object.entries(juegosM.API)) API[k] = f;
+
 // 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
 const recadosM = require('./recados').crear({ db, q, q1, run, limpio, esStaff, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 for (const [k, f] of Object.entries(recadosM.API)) API[k] = f;
