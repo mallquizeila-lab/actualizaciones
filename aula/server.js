@@ -765,6 +765,13 @@ for (const [k, f] of Object.entries(certM.API)) API[k] = f;
 const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles });
 for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
 
+// 📚 Contenido diario del Aula de Refuerzo: banco CURADO (CNEB) que agrega 2 ejercicios/día, SOLO en aulas que lo
+// activen (interruptor apagado por defecto → respeta el control del docente). Ver contenido_cneb.js.
+const contenidoM = require('./contenido_cneb').crear({ db, q, q1, run });
+for (const [k, f] of Object.entries(contenidoM.API)) API[k] = f;
+setTimeout(() => { try { contenidoM.contenidoDiario(); } catch (e) { console.log('[ProfeTok] Contenido diario: ' + e.message); } }, 120000).unref();
+setInterval(() => { try { contenidoM.contenidoDiario(); } catch (e) { console.log('[ProfeTok] Contenido diario: ' + e.message); } }, 24 * 3600e3).unref();
+
 // 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
 const recadosM = require('./recados').crear({ db, q, q1, run, limpio, esStaff, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 for (const [k, f] of Object.entries(recadosM.API)) API[k] = f;
