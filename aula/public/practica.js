@@ -9,7 +9,9 @@
 
   // Reproduce una sesión de práctica dentro de `mount`. opts: { api, mount, alumno, curso, nombre, onCerrar }
   function jugar({ api, mount, alumno, curso, nombre, onCerrar }) {
-    let resueltos = 0, aciertos = 0, racha = 0, mejor = 0, t0 = 0;
+    let resueltos = 0, aciertos = 0, racha = 0, mejor = 0, t0 = 0, totMs = 0, estrellasTema = 0;
+    const temasDom = []; // temas dominados en ESTA sesión (⭐)
+    const sesion = (() => { try { return crypto.randomUUID(); } catch (e) { return Date.now() + '-' + Math.random().toString(36).slice(2); } })();
 
     const barras = dom => !dom || !dom.length ? '' : `<div class="pr-doms">${dom.map(t => `<div class="pr-dom"><span>${esc(t.tema)}</span><i><u style="width:${t.valor}%;background:${t.valor >= 70 ? '#16a34a' : t.valor >= 40 ? '#f59e0b' : '#ef4444'}"></u></i><b>${t.valor}</b></div>`).join('')}</div>`;
     const cabeza = dom => `<div class="pr-top"><div class="pr-score"><span>✅ ${aciertos}/${resueltos}</span>${racha > 1 ? `<span class="pr-racha">🔥 ${racha}</span>` : ''}</div><button class="btn sec sm" type="button" data-fin>Terminar</button></div>${barras(dom)}`;
@@ -72,23 +74,46 @@
       const ms = Date.now() - t0; let r;
       try { r = await api('practica-responder', Object.assign({ alumno, item_id: it.id, ms }, extra)); }
       catch (e) { avisa('⚠️ ' + (e.message || 'Error')); mount.querySelectorAll('.pr-op,.pr-rel-d,#prTexto,#prResp').forEach(x => x.disabled = false); return; }
-      resueltos++; if (r.correcto) { aciertos++; racha++; mejor = Math.max(mejor, racha); } else racha = 0;
+      resueltos++; totMs += ms; if (r.correcto) { aciertos++; racha++; mejor = Math.max(mejor, racha); } else racha = 0;
+      if (r.estrellaTema) { estrellasTema++; if (!temasDom.includes(r.tema)) temasDom.push(r.tema); }
       marcar(it, extra, r);
-      avisa(r.correcto ? '🎉 ¡Muy bien!' : '¡Casi! Mira la explicación 👇');
+      avisa(r.estrellaTema ? '🌟 ¡Dominaste este tema!' : r.correcto ? '🎉 ¡Muy bien!' : '¡Casi! Mira la explicación 👇');
       const delta = r.dominioDespues - r.dominioAntes;
       const solTxt = (!r.correcto && it.tipo === 'completar' && r.solucion != null) ? `<div class="pr-sol">Respuesta correcta: <b>${esc(r.solucion)}</b></div>` : '';
-      mount.querySelector('#prPie').innerHTML = `<div class="pr-fb ${r.correcto ? 'ok' : 'no'}"><b>${r.correcto ? '✅ ¡Correcto! +⭐' : '❌ Respuesta incorrecta'}</b>${solTxt}${r.explicacion ? `<p class="pr-exp">🦉 ${esc(r.explicacion)}</p>` : ''}<div class="pr-dchip">Dominio de «${esc(r.tema)}»: ${r.dominioAntes} ${delta >= 0 ? '▲' : '▼'} <b>${r.dominioDespues}</b></div></div><button class="btn" id="prNext" type="button">Siguiente ▶</button>`;
+      const estrTxt = r.estrellaTema ? `<div class="pr-estrella">🌟 ¡Dominaste «${esc(r.tema)}»! Ganaste una estrella ⭐</div>` : '';
+      mount.querySelector('#prPie').innerHTML = `<div class="pr-fb ${r.correcto ? 'ok' : 'no'}"><b>${r.correcto ? '✅ ¡Correcto!' : '❌ Respuesta incorrecta'}</b>${solTxt}${r.explicacion ? `<p class="pr-exp">🦉 ${esc(r.explicacion)}</p>` : ''}${estrTxt}<div class="pr-dchip">Dominio de «${esc(r.tema)}»: ${r.dominioAntes} ${delta >= 0 ? '▲' : '▼'} <b>${r.dominioDespues}</b></div></div><button class="btn" id="prNext" type="button">Siguiente ▶</button>`;
       mount.querySelector('#prNext').onclick = () => cargar();
     }
 
-    function fin(sinItems) {
-      const vacio = resueltos === 0;
+    async function fin(sinItems) {
+      if (resueltos === 0) {
+        mount.innerHTML = `<div class="pr-fin">${libretin(80)}
+          <h3>${sinItems ? 'Aún no hay ejercicios' : 'Práctica terminada'}</h3>
+          <p class="small muted">${sinItems ? 'Cuando el docente publique ejercicios de este curso, podrás practicar aquí.' : 'No resolviste ejercicios esta vez.'}</p>
+          <button class="btn" data-cerrar2>Terminar</button></div>`;
+        wire(); return;
+      }
+      // Cierra la sesión en el servidor: otorga la estrella de sesión (idempotente) y trae el total guardado.
+      mount.innerHTML = `<div class="pr-load">${libretin(60)}<p class="small muted">Calculando tus resultados…</p></div>`;
+      let fx = { estrellaSesion: 0, estrellas: null };
+      try { fx = await api('practica-fin', { alumno, curso, sesion }); } catch (e) {}
+      const pct = Math.round(aciertos / resueltos * 100);
+      const estrGanadas = estrellasTema + (fx.estrellaSesion || 0);
+      const mm = Math.floor(totMs / 60000), ss = Math.floor((totMs % 60000) / 1000), tiempo = mm ? `${mm} min ${ss}s` : `${ss}s`;
+      const animo = pct >= 80 ? '¡Excelente!' : pct >= 50 ? '¡Buen trabajo!' : '¡Sigue practicando!';
       mount.innerHTML = `<div class="pr-fin">${libretin(80)}
-        <h3>${vacio ? (sinItems ? 'Aún no hay ejercicios' : 'Práctica terminada') : '¡Buen trabajo' + (nombre ? ', ' + esc(nombre) : '') + '! 🎉'}</h3>
-        ${vacio
-          ? `<p class="small muted">${sinItems ? 'Cuando el docente publique ejercicios de este curso, podrás practicar aquí con tu hijo(a).' : 'No resolviste ejercicios esta vez.'}</p>`
-          : `<div class="pr-fin-stats"><div><b>${resueltos}</b><span>resueltos</span></div><div><b>${aciertos}</b><span>aciertos</span></div><div><b>${mejor} 🔥</b><span>mejor racha</span></div></div>
-             <p class="small muted">⭐ Las estrellas, puntos e insignias se actualizan en el perfil de ${esc(nombre || 'tu hijo(a)')}.</p>`}
+        <h3>${animo}${nombre ? ' ' + esc(nombre) : ''} 🎉</h3>
+        <div class="pr-ring ${pct >= 80 ? 'ok' : pct >= 50 ? 'med' : 'low'}" style="--p:${pct}"><span>${pct}%</span></div>
+        <div class="pr-fin-stats">
+          <div><b>${resueltos}</b><span>resueltos</span></div>
+          <div><b>${aciertos}</b><span>correctas</span></div>
+          <div><b>${resueltos - aciertos}</b><span>por mejorar</span></div>
+          <div><b>${mejor} 🔥</b><span>mejor racha</span></div>
+          <div><b>${tiempo}</b><span>tiempo</span></div>
+          <div><b>+${estrGanadas} ⭐</b><span>estrellas</span></div>
+        </div>
+        ${temasDom.length ? `<div class="pr-fin-dom">🌟 Dominaste: <b>${temasDom.map(esc).join(', ')}</b></div>` : ''}
+        <div class="pr-lib" style="justify-content:center"><div class="pr-lib-av">${libretin(44)}</div><div class="pr-bubble">${estrGanadas ? `¡Ganaste ${estrGanadas} estrella${estrGanadas > 1 ? 's' : ''}! Tus puntos y medallas quedaron guardados 💙` : 'Cada práctica cuenta. ¡Sigue así! 💙'}</div></div>
         <button class="btn" data-cerrar2>Terminar</button></div>`;
       wire();
     }
