@@ -70,6 +70,10 @@ main{max-width:1200px;margin:0 auto;padding:16px 14px 80px}
 
 /* novedades para familias: stickers animados */
 .lista-nov{display:grid;gap:8px;margin-top:10px}.nov{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:10px;cursor:pointer;font:inherit;color:inherit;position:relative}.nov.nueva{border-color:#7dd3fc;box-shadow:0 4px 14px #0284c722}.nov .punto{width:12px;height:12px;border-radius:50%;background:#ef4444;flex:none}
+.nov-pie{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:3px}
+.nov-ambito{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;line-height:1.5}
+.nov-ambito.gen{background:#fef3c7;color:#92400e}
+.nov-ambito.priv{background:#dcfce7;color:#166534}
 .stk{position:relative;width:70px;height:70px;flex:none;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#e0f2fe,#7dd3fc)}.stk.xl{width:170px;height:170px;margin:0 auto;border-radius:34px}
 .stk-felicita{background:linear-gradient(135deg,#fde68a,#f97316)}.stk-logro{background:linear-gradient(135deg,#fef3c7,#facc15)}.stk-animo{background:linear-gradient(135deg,#bae6fd,#38bdf8)}.stk-apoyo{background:linear-gradient(135deg,#ddd6fe,#a78bfa)}
 .stk-l{position:absolute;left:8%;bottom:4%;width:70%;animation:stkSalto 1.4s ease-in-out infinite}.stk-apoyo .stk-l,.stk-animo .stk-l,.stk-info .stk-l{animation:stkVaiven 2.4s ease-in-out infinite}
