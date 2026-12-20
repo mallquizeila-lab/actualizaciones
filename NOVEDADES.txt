@@ -1,3 +1,8 @@
+9.184.0 · 🎮 Aula de Refuerzo: tres juegos educativos para aprender jugando
+- Nuevo acceso «Juegos» en el Aula de Refuerzo con tres retos para el alumno: Carrera Matemática (resolver cuantas más operaciones en 60 s, según el grado real del niño), Memoria (parear operación con su resultado) y Desafío Relámpago (10 preguntas contrarreloj del banco curado de sus cursos).
+- Suman al mismo sistema de siempre: 1 estrella por juego al día (sin duplicar aunque juegue varias veces), y el Relámpago también suma XP y racha con las preguntas reales del aula. Libretín anima con su estilo celeste.
+- Seguro y justo: la dificultad se adapta al grado, se aísla por aula y por alumno (cada familia ve solo a sus hijos), no infla puntos ni toca el motor adaptativo. Carrera y Memoria siempre están disponibles; Relámpago aparece cuando el aula ya tiene suficientes ejercicios. Costo S/ 0.
+
 9.183.0 · 📚 Aula de Refuerzo: contenido automático que se mantiene al día (sin que el docente prepare nada)
 - El Aula de Refuerzo ya no se queda vacía: cada día incorpora sola hasta 2 ejercicios nuevos por curso, del banco curado alineado al currículo (CNEB) y según el grado real del alumno. Disponibles al instante, sin aprobar uno por uno.
 - Para el alumno y la familia: una tarjeta «Tu práctica de hoy» con lo nuevo del día y un botón «Comenzar» por curso. Libretín lo acompaña: explica el acierto y el error, y suma sus estrellas, puntos y racha (el mismo sistema de recompensas de siempre, sin duplicar nada).
