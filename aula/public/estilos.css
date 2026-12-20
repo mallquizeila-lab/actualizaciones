@@ -340,6 +340,27 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
 .refz-hero-lib svg{width:100%;height:auto}
 @media(max-width:980px){.refz-hero-lib{width:132px}}
 @media(max-width:560px){.refz-hero-lib{width:100px}}
+/* 📚 "Tu práctica de hoy": contenido automático del día (banco CNEB). Celeste ProfeTok + profundidad 3D. */
+.refz-hoy{background:linear-gradient(135deg,#eff8ff,#e0f2fe 55%,#dbeafe);border:1px solid #bae6fd;box-shadow:0 10px 26px rgba(2,132,199,.14);margin-bottom:14px}
+.refz-hoy-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.refz-hoy-head b{font-size:1.12rem;color:#075e9b}
+.refz-hoy-ic{font-size:1.25rem}
+.refz-hoy-badge{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-weight:800;font-size:.78rem;padding:5px 11px;border-radius:999px;box-shadow:0 4px 10px rgba(22,163,74,.3);white-space:nowrap}
+.refz-hoy-badge.pausa{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 4px 10px rgba(217,119,6,.3)}
+.refz-hoy-body{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.refz-hoy-lib{flex-shrink:0;filter:drop-shadow(0 8px 16px rgba(2,132,199,.26))}
+.refz-hoy-lib svg,.refz-hoy-lib img{display:block;width:76px;height:auto}
+.refz-hoy-saludo{margin:0 0 4px;font-size:1.05rem;color:#0f172a;font-weight:600}
+.refz-hoy-cursos{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.refz-hoy-curso{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #e0f2fe;border-left:5px solid var(--cc,#38bdf8);border-radius:14px;padding:11px 13px;box-shadow:0 3px 9px rgba(2,132,199,.08)}
+.refz-hoy-ci{display:flex;align-items:center;gap:9px;min-width:0;flex:1 1 120px}
+.refz-hoy-ci>div{min-width:0}
+.refz-hoy-ci b{display:block;color:#0f172a;line-height:1.15;overflow-wrap:anywhere}
+.refz-hoy-dot{width:12px;height:12px;border-radius:50%;background:var(--cc,#38bdf8);flex-shrink:0;box-shadow:0 0 0 4px color-mix(in srgb,var(--cc,#38bdf8) 20%,transparent)}
+.refz-hoy-new{color:#16a34a;font-weight:700}
+.refz-hoy-go{flex-shrink:0;background:linear-gradient(135deg,#38bdf8,#0284c7);border:none;color:#fff;font-weight:800;padding:8px 14px;border-radius:10px;box-shadow:0 5px 12px rgba(2,132,199,.28)}
+.refz-hoy-go:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media(max-width:560px){.refz-hoy-body{flex-direction:row}.refz-hoy-lib svg,.refz-hoy-lib img{width:60px}.refz-hoy-cursos{grid-template-columns:1fr}}
 /* 🎮 Zona de práctica — lista de cursos en el Aula de Refuerzo */
 .refz-doms2{display:flex;flex-direction:column;gap:6px}
 .refz-dom-row{display:flex;align-items:center;gap:8px;font-size:.9rem}

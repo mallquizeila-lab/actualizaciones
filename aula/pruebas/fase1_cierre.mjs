@@ -27,6 +27,9 @@ try {
   const a2 = (await must('aula', { nombre: '2.° A', nivel: 'primaria', grado: '2', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
   const mate4 = ((await must('aula?id=' + a4, null, TOK)).cursos.find(c => /Matem/i.test(c.nombre))).id;
   const mate2 = ((await must('aula?id=' + a2, null, TOK)).cursos.find(c => /Matem/i.test(c.nombre))).id;
+  // Esta prueba valida la mecánica con un banco controlado: pausamos el contenido automático y limpiamos lo sembrado al crear las aulas.
+  const db = new DatabaseSync(join(DATA, 'aula.db')); db.exec('PRAGMA busy_timeout=5000');
+  for (const aid of [a4, a2]) { db.prepare('update aulas set contenido_pausado=1 where id=?').run(aid); db.prepare('delete from items where curso_id in (select id from cursos where aula_id=?)').run(aid); db.prepare('delete from contenido_sugerido where aula_id=?').run(aid); }
 
   // Banco en 4.°: tres temas con ejercicios + explicación
   const addM = (cid, tema, en, ops, correcta, expl) => must('item', { curso_id: cid, tema, tipo: 'multiple', dificultad: 3, enunciado: en, opciones: ops, correcta, explicacion: expl }, TOK);
@@ -47,7 +50,6 @@ try {
   ok((await tryp('practica-responder', { item_id: itemAjeno, opcion: 0, ms: 1000 }, alTok)) === 403, '6· no puede responder un ítem de otra aula/grado (403)');
 
   // ---------- 5) ADAPTATIVO recomienda el tema más flojo ----------
-  const db = new DatabaseSync(join(DATA, 'aula.db')); db.exec('PRAGMA busy_timeout=5000');
   setDom(db, Luis, mate4, 'Sumas', 88);
   setDom(db, Luis, mate4, 'Restas', 35);   // ← el más flojo
   setDom(db, Luis, mate4, 'Fracciones', 70);

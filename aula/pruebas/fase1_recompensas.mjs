@@ -21,6 +21,11 @@ try {
   const TOK = (await must('registro', { nombre: 'Miss Ana', email: 'prof@t.pe', clave: 'clave1234', colegio: 'IE Santa Rosa', tipo: 'colegio' })).token;
   const prim = (await must('aula', { nombre: '3.° B', nivel: 'primaria', grado: '3', seccion: 'B', escala: 'vigesimal' }, TOK)).id;
   const mate = ((await must('aula?id=' + prim, null, TOK)).cursos.find(c => /Matem/i.test(c.nombre))).id;
+  const db = new DatabaseSync(join(DATA, 'aula.db')); db.exec('PRAGMA busy_timeout=4000');
+  // Esta prueba valida la MECÁNICA con un banco controlado: pausamos el contenido automático y limpiamos lo sembrado al crear el aula.
+  db.prepare('update aulas set contenido_pausado=1 where id=?').run(prim);
+  db.prepare('delete from items where curso_id in (select id from cursos where aula_id=?)').run(prim);
+  db.prepare('delete from contenido_sugerido where aula_id=?').run(prim);
   const Camila = (await must('alumno', { aula_id: prim, nombres: 'Camila', apellidos: 'Fernández', codigo_inst: 'C01' }, TOK)).id;
   const Noe = (await must('alumno', { aula_id: prim, nombres: 'Noé', apellidos: 'Quispe', codigo_inst: 'N01' }, TOK)).id;
   const padre = (await must('aceptar', { t: (await must('invitar', { alumno_id: Camila, rol: 'padre' }, TOK)).token, email: 'victor@t.pe', clave: 'clave1234', nombre: 'Victor', acepto: true })).token;
@@ -29,7 +34,6 @@ try {
   for (let i = 0; i < 6; i++) await must('item', { curso_id: mate, tema: 'Sumas', tipo: 'multiple', dificultad: 5, enunciado: 'Cuánto es 7 + 5 (' + i + ')', opciones: ['12', '10', '11', '9'], correcta: 0 }, TOK);
 
   // Fijar el dominio de Camila en 84 para que el PRÓXIMO acierto cruce a ≥85 (estrella de tema)
-  const db = new DatabaseSync(join(DATA, 'aula.db')); db.exec('PRAGMA busy_timeout=4000');
   db.prepare("insert into dominio(alumno_id,curso_id,tema,valor,intentos,actualizado) values(?,?,?,?,?,datetime('now')) on conflict(alumno_id,curso_id,tema) do update set valor=excluded.valor").run(Camila, mate, 'Sumas', 84, 5);
 
   // 1) Estrella por dominar un tema (cruza 85) — una sola vez

@@ -151,6 +151,31 @@
     </button>`;
   }
 
+  // 📚 "Tu práctica de hoy": tarjeta destacada con el contenido automático del día (banco CNEB) y botones «Comenzar».
+  // Reutiliza el motor de práctica (data-prac → practicarCurso). Conserva el Libretín original y el celeste de ProfeTok.
+  function tarjetaHoy(CD, AV, nombre1, color) {
+    const cursos = (CD && CD.cursos && CD.cursos.length ? CD.cursos : (AV.cursos || []).map(c => ({ id: c.id, nombre: c.nombre, color: c.color, nuevosHoy: 0 })));
+    if (!cursos.length) return '';
+    const hoy = CD ? (CD.hoy || 0) : 0;
+    const badge = (CD && CD.automatico) ? '<span class="refz-hoy-badge">Contenido automático ✓</span>' : (CD && CD.pausado ? '<span class="refz-hoy-badge pausa">Contenido en pausa</span>' : '');
+    const saludo = hoy > 0
+      ? `¡Hola ${esc(nombre1)}! Hoy tienes <b>${hoy}</b> ejercicio${hoy > 1 ? 's' : ''} nuevo${hoy > 1 ? 's' : ''} para practicar.`
+      : `¡Hola ${esc(nombre1)}! Tu práctica de hoy está lista. Elige un curso y empieza. 💙`;
+    const cards = cursos.slice(0, 6).map(c => `
+      <div class="refz-hoy-curso" style="--cc:${esc(c.color || color || '#38bdf8')}">
+        <div class="refz-hoy-ci"><span class="refz-hoy-dot"></span><div><b>${esc(c.nombre)}</b>${c.nuevosHoy ? `<div class="small refz-hoy-new">✨ ${c.nuevosHoy} nuevo${c.nuevosHoy > 1 ? 's' : ''} hoy</div>` : '<div class="small muted">Listo para practicar</div>'}</div></div>
+        <button class="btn refz-hoy-go" data-prac="${c.id}">Comenzar ▶</button>
+      </div>`).join('');
+    return `<div class="card refz-hoy">
+      <div class="refz-hoy-head"><div class="fila" style="gap:8px;align-items:center"><span class="refz-hoy-ic">📚</span><b>Tu práctica de hoy</b></div>${badge}</div>
+      <div class="refz-hoy-body">
+        <div class="refz-hoy-lib">${libretin(76)}</div>
+        <div class="refz-hoy-tx"><p class="refz-hoy-saludo">${saludo}</p><p class="small muted">El Aula de Refuerzo se mantiene activa: cada día incorpora ejercicios nuevos según tu grado. 🎯</p></div>
+      </div>
+      <div class="refz-hoy-cursos">${cards}</div>
+    </div>`;
+  }
+
   async function pintar(M) {
     const { api, TOK } = CTX;
     let D;
@@ -162,6 +187,9 @@
     const grabaciones = (REC || []).filter(r => r.tipo === 'grabacion');
     // Cursos con ejercicios de práctica + dominio real del hijo (reutiliza el motor adaptativo).
     let AV = { cursos: [], practicar: false }; try { AV = await api('avance?alumno=' + HIJO); } catch (e) {}
+    if (!M.isConnected) return;
+    // 📚 Contenido automático del día (banco CNEB): "Tu práctica de hoy". Si falla, el panel sigue sin esta tarjeta.
+    let CD = null; try { CD = await api('mi-contenido?alumno=' + HIJO); } catch (e) {}
     if (!M.isConnected) return;
     // 🧠 Perfil individual (personalización real por alumno). Si falla, el panel sigue con los datos base.
     let P = null; try { P = await api('perfil?alumno=' + HIJO); } catch (e) {}
@@ -176,6 +204,7 @@
     const foto = a.foto ? `<img class="refz-foto" src="/api/foto/alumno/${a.id}?t=${encodeURIComponent(TOK)}" alt="">` : `<span class="refz-foto refz-foto-ph">${esc((a.nombres || '?')[0])}</span>`;
 
     M.innerHTML = `<div class="refz2">
+    ${tarjetaHoy(CD, AV, nombre1, (D.cursos[0] || {}).color)}
     <!-- FILA 0: perfil · hero · recomendación -->
     <div class="refz-g0">
       <div class="card refz-perfil">

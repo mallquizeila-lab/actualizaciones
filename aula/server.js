@@ -403,7 +403,9 @@ API['POST /api/aula'] = async ({ u, b }) => {
   // en institutos la «carrera» no tiene cursos base del CNEB: los módulos/cursos los agrega el docente o la secretaria
   const base = (col.tipo === 'instituto') ? [] : ({ inicial: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Psicomotriz'], primaria: ['Comunicación', 'Matemática', 'Personal Social', 'Ciencia y Tecnología', 'Arte y Cultura', 'Educación Física', 'Educación Religiosa', 'Inglés'], secundaria: ['Comunicación', 'Matemática', 'Ciencias Sociales', 'Ciencia y Tecnología', 'DPCC', 'Inglés', 'Arte y Cultura', 'Educación Física', 'EPT'] }[datos[1]] || ['Comunicación', 'Matemática']);
   const colores = ['#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6', '#6366f1', '#84cc16'];
-  base.forEach((c, i) => run('insert into cursos(aula_id, nombre, color) values(?,?,?)', id, c, colores[i % colores.length])); return { id };
+  base.forEach((c, i) => run('insert into cursos(aula_id, nombre, color) values(?,?,?)', id, c, colores[i % colores.length]));
+  try { contenidoM.topUp(id); } catch (e) { console.log('[ProfeTok] Siembra inicial: ' + e.message); } // 📚 contenido automático del primer día (banco CNEB) si el aula es elegible
+  return { id };
 };
 API['POST /api/curso'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403;
   if (b.borrar) { run('delete from cursos where curso_padre=? and aula_id=?', +b.id, a.id); run('delete from cursos where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } // borra el curso y sus subcursos
@@ -762,7 +764,15 @@ const certM = require('./certificados').crear({ db, q, q1, run, limpio, veAlumno
 for (const [k, f] of Object.entries(certM.API)) API[k] = f;
 
 // 🧠 Motor de práctica adaptativa por reglas (ver adaptativo.js) — plano 05
-const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles });
+// 📚 Contenido diario del Aula de Refuerzo: banco CURADO (CNEB) que agrega hasta 2 ejercicios/día por curso en las
+// aulas elegibles. Activo por DEFECTO (opt-out): el docente solo puede PAUSAR. Se crea ANTES que adaptativo para
+// inyectar el "ponerse al día" (topUp) en la práctica del alumno. Ver contenido_cneb.js.
+const contenidoM = require('./contenido_cneb').crear({ db, q, q1, run, veAlumno, alumnosVisibles });
+for (const [k, f] of Object.entries(contenidoM.API)) API[k] = f;
+setTimeout(() => { try { contenidoM.contenidoDiario(); } catch (e) { console.log('[ProfeTok] Contenido diario: ' + e.message); } }, 120000).unref();
+setInterval(() => { try { contenidoM.contenidoDiario(); } catch (e) { console.log('[ProfeTok] Contenido diario: ' + e.message); } }, 24 * 3600e3).unref();
+
+const adaptM = require('./adaptativo').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles, contenidoAlDia: (id) => contenidoM.topUp(id) });
 for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
 
 // 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
