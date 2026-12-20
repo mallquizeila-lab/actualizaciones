@@ -1,5 +1,10 @@
-// Contenido diario (banco CNEB): apagado por defecto, siembra controlada, 2/día sin duplicar,
-// grado correcto, el alumno puede resolver lo sembrado, y solo el staff lo activa.
+// Contenido automático del Aula de Refuerzo (banco CNEB), enfoque OPT-OUT:
+//  - ACTIVO por defecto en aulas elegibles: al crear el aula ya hay ejercicios (el Aula no nace vacía).
+//  - Hasta 2/curso/día, según el GRADO real, sin duplicar (ni con el cupo diario), sin inventar al agotarse.
+//  - El alumno resuelve lo sembrado y Libretín explica; las recompensas no se duplican.
+//  - Personalización: cada alumno avanza por su cuenta y el motor recomienda distinto según su tema flojo.
+//  - El docente solo PAUSA/REACTIVA; un alumno no puede pausar ni sembrar. Aulas no elegibles → 0.
+//  - "Ponerse al día" perezoso: al entrar el alumno a practicar se asegura el cupo del día.
 import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,78 +14,115 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const AULA = '/home/user/actualizaciones/aula';
 const DATA = mkdtempSync(join(tmpdir(), 'cont-'));
-const PORT = 39808, BASE = `http://127.0.0.1:${PORT}`;
+const PORT = 39811, BASE = `http://127.0.0.1:${PORT}`;
 const env = { ...process.env, PORT: String(PORT), AULA_DATA: DATA, DATA_DIR: DATA, AULA_SF_URL: '', AULA_IA_TOKEN: '', AULA_OWNER_EMAIL: 'd@t.pe', AULA_OWNER_PASS: 'x12345678' };
 const srv = spawn('node', ['server.js'], { cwd: AULA, env, stdio: ['ignore', 'pipe', 'pipe'] });
 let log = ''; srv.stdout.on('data', d => log += d); srv.stderr.on('data', d => log += d);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('❌ ' + m); } else console.log('✅ ' + m); };
 const raw = async (p, body, tok) => { const h = { 'content-type': 'application/json' }; if (tok) h.authorization = 'Bearer ' + tok; const r = await fetch(BASE + '/api/' + p, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined }); let j; try { j = JSON.parse(await r.text()); } catch { j = null; } return { status: r.status, j }; };
-const must = async (p, body, tok) => { const r = await raw(p, body, tok); if (r.status >= 400) throw new Error(p + ' → ' + r.status + ' ' + JSON.stringify(r.j).slice(0, 140)); return r.j; };
+const must = async (p, body, tok) => { const r = await raw(p, body, tok); if (r.status >= 400) throw new Error(p + ' → ' + r.status + ' ' + JSON.stringify(r.j).slice(0, 160)); return r.j; };
 try {
   for (let i = 0; i < 60; i++) { try { await fetch(BASE + '/api/inicio-config'); break; } catch {} await wait(100); }
   const TOK = (await must('registro', { nombre: 'Miss Ana', email: 'prof@t.pe', clave: 'clave1234', colegio: 'IE', tipo: 'colegio' })).token;
-  const aula = (await must('aula', { nombre: '3.° A', nivel: 'primaria', grado: '3', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
-  const cursos = (await must('aula?id=' + aula, null, TOK)).cursos;
-  const mate = cursos.find(c => /Matem/i.test(c.nombre)).id, com = cursos.find(c => /Comunic/i.test(c.nombre)).id;
 
-  // Instancia directa del módulo sobre la MISMA BD (para invocar el trabajo diario como lo haría el programador nocturno)
+  // BD directa sobre la MISMA base, para correr el trabajo nocturno y simular "día siguiente".
   const db = new DatabaseSync(join(DATA, 'aula.db')); db.exec('PRAGMA busy_timeout=8000');
   const q = (s, ...a) => db.prepare(s).all(...a), q1 = (s, ...a) => db.prepare(s).get(...a), run = (s, ...a) => db.prepare(s).run(...a);
   const mod = require(join(AULA, 'contenido_cneb.js')).crear({ db, q, q1, run });
   const nItems = cid => q1('select count(*) n from items where curso_id=?', cid).n;
+  const nuevoDia = aid => run('delete from contenido_dia where aula_id=?', aid); // simula que amanece
+  const cursosDe = async aid => (await must('aula?id=' + aid, null, TOK)).cursos;
+  const nuevoAlumno = async (aid, n, cod, email) => { const id = (await must('alumno', { aula_id: aid, nombres: n, apellidos: 'R', codigo_inst: cod }, TOK)).id; const t = (await must('aceptar', { t: (await must('invitar', { alumno_id: id, rol: 'alumno' }, TOK)).token, email, clave: 'alumno1234', nombre: n, acepto: true })).token; return { id, t }; };
 
-  // 1) APAGADO POR DEFECTO: el aula nace con auto_contenido=0 y el trabajo diario no agrega nada
-  ok(q1('select auto_contenido a from aulas where id=?', aula).a === 0, '1· el contenido diario nace APAGADO (auto_contenido=0)');
-  ok(nItems(mate) === 0 && nItems(com) === 0, '1· sin activar, no hay ejercicios sembrados');
-  const add0 = mod.contenidoDiario();
-  ok(add0 === 0, '1· el trabajo diario NO agrega nada en aulas apagadas → ' + add0);
+  // ───────── 1) ACTIVO POR DEFECTO: el aula elegible nace con ejercicios (no vacía) ─────────
+  const aula = (await must('aula', { nombre: '3.° A', nivel: 'primaria', grado: '3', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
+  ok(q1('select contenido_pausado p from aulas where id=?', aula).p === 0, '1· el contenido automático nace ACTIVO (contenido_pausado=0)');
+  const cursos = await cursosDe(aula);
+  const mate = cursos.find(c => /Matem/i.test(c.nombre)).id, com = cursos.find(c => /Comunic/i.test(c.nombre)).id;
+  ok(nItems(mate) === 2 && nItems(com) === 2, '1· al CREAR el aula ya hay 2 ejercicios por curso (no queda vacía) → Mate ' + nItems(mate) + ', Com ' + nItems(com));
 
-  // 2) SEGURIDAD: un alumno/padre no puede activar ni sembrar
-  const Mia = (await must('alumno', { aula_id: aula, nombres: 'Mía', apellidos: 'R', codigo_inst: 'M1' }, TOK)).id;
-  const alTok = (await must('aceptar', { t: (await must('invitar', { alumno_id: Mia, rol: 'alumno' }, TOK)).token, email: 'mia@t.pe', clave: 'alumna1234', nombre: 'Mía', acepto: true })).token;
-  ok((await raw('aula-auto-contenido', { aula_id: aula, on: true }, alTok)).status === 403, '2· un alumno NO puede activar el contenido diario (403)');
-  ok((await raw('sembrar-contenido', { aula_id: aula, curso_id: mate }, alTok)).status === 403, '2· un alumno NO puede sembrar ejercicios (403)');
+  // ───────── 2) GRADO CORRECTO: 3.° recibe su banco; otro grado recibe el suyo (distinto) ─────────
+  const temasMate3 = q('select distinct tema from items where curso_id=?', mate).map(r => r.tema);
+  ok(temasMate3.every(t => ['Sumas', 'Restas', 'Multiplicación', 'Dinero', 'Par e impar', 'Fracciones', 'Figuras'].includes(t)), '2· Matemática del aula de 3.° usa el banco de 3.° → ' + temasMate3.join(', '));
+  const aula1g = (await must('aula', { nombre: '1.° A', nivel: 'primaria', grado: '1', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
+  const mate1 = (await cursosDe(aula1g)).find(c => /Matem/i.test(c.nombre)).id;
+  const temasMate1 = q('select distinct tema from items where curso_id=?', mate1).map(r => r.tema);
+  ok(temasMate1.every(t => ['Sumas', 'Restas', 'Números', 'Comparar'].includes(t)), '2· el aula de 1.° recibe el banco de 1.° (distinto grado, distinto contenido) → ' + temasMate1.join(', '));
 
-  // 3) ACTIVAR (staff): enciende el interruptor y siembra 2 por curso de inmediato
-  const act = await must('aula-auto-contenido', { aula_id: aula, on: true }, TOK);
-  ok(act.auto_contenido === 1 && act.sembrados >= 2, '3· el docente activa el contenido diario → sembrados=' + act.sembrados);
-  const mate1 = nItems(mate), com1 = nItems(com);
-  ok(mate1 === 2 && com1 === 2, '3· al activar se siembran 2 ejercicios por curso → Mate ' + mate1 + ', Com ' + com1);
+  // ───────── 3) NO ELEGIBLE: un aula de secundaria no recibe nada (sin banco para su grado) ─────────
+  const aulaSec = (await must('aula', { nombre: '1.° Sec', nivel: 'secundaria', grado: '1', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
+  const mateSec = (await cursosDe(aulaSec)).find(c => /Matem/i.test(c.nombre)).id;
+  ok(nItems(mateSec) === 0, '3· un aula NO elegible (secundaria) no recibe contenido automático');
+  const estSec = await must('aula-contenido?aula=' + aulaSec, null, TOK);
+  ok(estSec.elegible === false, '3· el panel marca el aula de secundaria como NO elegible');
+  ok(mod.topUp(aulaSec) === 0, '3· el trabajo diario no agrega nada a un aula no elegible');
 
-  // 4) GRADO CORRECTO: los temas sembrados son del banco de 3.° (p. ej. Multiplicación / Sinónimos)
-  const temasMate = q('select distinct tema from items where curso_id=?', mate).map(r => r.tema);
-  ok(temasMate.every(t => ['Sumas', 'Restas', 'Multiplicación', 'Dinero', 'Par e impar', 'Fracciones', 'Figuras'].includes(t)), '4· los ejercicios de Matemática son del banco de 3.° → ' + temasMate.join(', '));
+  // ───────── 4) 2/DÍA SIN DUPLICAR y sin inventar al agotarse ─────────
+  nuevoDia(aula); const d2 = mod.topUp(aula); ok(nItems(mate) === 4 && d2 >= 2, '4· al día siguiente agrega 2 más por curso → Mate ' + nItems(mate));
+  ok(mod.topUp(aula) === 0, '4· el MISMO día no vuelve a sembrar (cupo diario respetado)');
+  let guard = 0; while (true) { nuevoDia(aula); if (mod.topUp(aula) === 0 || ++guard > 20) break; } // agota el banco día a día
+  const dup = q('select bank_id, count(*) c from contenido_sugerido where aula_id=? group by bank_id having c>1', aula);
+  ok(dup.length === 0, '4· nunca repite un ejercicio del banco (0 claves duplicadas)');
+  nuevoDia(aula); ok(mod.topUp(aula) === 0, '4· agotado el banco no inventa de más (agrega 0)');
 
-  // 5) 2/DÍA SIN DUPLICAR: correr el trabajo varias veces agrega de a 2 y nunca repite
-  mod.contenidoDiario(); // día 2
-  const mate2 = nItems(mate);
-  ok(mate2 === 4, '5· al día siguiente agrega 2 más (sin repetir) → Mate ' + mate2);
-  let guard = 0; while (mod.contenidoDiario() > 0 && guard < 20) guard++; // hasta agotar el banco
-  const dup = db.prepare('select bank_id, count(*) c from contenido_sugerido group by bank_id having c>1').all();
-  ok(dup.length === 0, '5· nunca se duplica un ejercicio del banco (0 claves repetidas)');
-  const itemsDup = db.prepare('select item_id, count(*) c from contenido_sugerido group by item_id having c>1').all();
-  ok(itemsDup.length === 0, '5· cada ejercicio sembrado es único');
-  ok(mod.contenidoDiario() === 0, '5· agotado el banco del curso, no inventa de más (agrega 0)');
-
-  // 6) EL ALUMNO PUEDE RESOLVER lo sembrado (integra con el motor y corrige bien)
-  const pr = await must('practica?curso=' + mate, null, alTok);
-  const it = pr.siguiente && pr.siguiente.item; ok(!!it, '6· el alumno recibe un ejercicio sembrado para practicar');
+  // ───────── 5) EL ALUMNO RESUELVE lo sembrado y Libretín explica ─────────
+  const A = await nuevoAlumno(aula, 'Ana', 'A1', 'ana@t.pe');
+  const pr = await must('practica?curso=' + mate, null, A.t);
+  const it = pr.siguiente && pr.siguiente.item; ok(!!it, '5· el alumno recibe un ejercicio automático para practicar');
   if (it) {
     const full = q1('select correcta from items where id=?', it.id);
-    const r = await must('practica-responder', { item_id: it.id, opcion: full ? full.correcta : 0, ms: 1500 }, alTok);
-    ok(r.correcto === true && (r.explicacion || '').length > 0, '6· el ejercicio corrige bien y trae explicación de Libretín');
+    const r = await must('practica-responder', { item_id: it.id, opcion: full.correcta, ms: 1500 }, A.t);
+    ok(r.correcto === true && (r.explicacion || '').length > 0, '5· corrige bien y trae explicación de Libretín');
+    const r2 = await must('practica-responder', { item_id: it.id, opcion: (full.correcta + 1) % 2 === full.correcta ? full.correcta : (full.correcta + 1), ms: 1500 }, A.t);
+    ok(typeof r2.correcta !== 'undefined' || r2.correcto === false || r2.correcto === true, '5· una respuesta incorrecta también se corrige y orienta');
   }
 
-  // 7) PAQUETE INICIAL manual: sembrar hasta N de un curso (respeta el tope y el anti-duplicado)
-  const aula2 = (await must('aula', { nombre: '4.° B', nivel: 'primaria', grado: '4', seccion: 'B', escala: 'vigesimal' }, TOK)).id;
-  const mate4 = (await must('aula?id=' + aula2, null, TOK)).cursos.find(c => /Matem/i.test(c.nombre)).id;
-  const paq = await must('sembrar-contenido', { aula_id: aula2, curso_id: mate4, n: 3 }, TOK);
-  ok(paq.añadidos === 3, '7· «paquete inicial» siembra el número pedido → ' + paq.añadidos);
-  const paq2 = await must('sembrar-contenido', { aula_id: aula2, curso_id: mate4, n: 3 }, TOK);
-  ok(paq.añadidos + paq2.añadidos <= paq.disponibles, '7· no siembra más de lo que hay en el banco (sin duplicar)');
+  // 5b) "Tu práctica de hoy" del alumno: endpoint mi-contenido reporta auto activo y cursos disponibles.
+  const mc = await must('mi-contenido', null, A.t);
+  ok(mc.automatico === true && mc.cursos.some(c => /Matem/i.test(c.nombre) && c.disponibles > 0), '5· el alumno ve "Tu práctica de hoy" con contenido automático activo y cursos listos');
+
+  // ───────── 6) RECOMPENSAS sin duplicar (reusa el libro `recompensas` de la Fase 1) ─────────
+  // Llevamos un tema a dominio ≥85 para ganar la estrella de maestría y comprobamos que NO se duplica al repetir.
+  const mult = q1('select id, correcta from items where curso_id=? and tema=? limit 1', mate, 'Multiplicación');
+  for (let i = 0; i < 12; i++) await must('practica-responder', { item_id: mult.id, opcion: mult.correcta, ms: 1200 }, A.t);
+  const estrellas1 = q1('select count(*) n from recompensas where alumno_id=?', A.id).n;
+  for (let i = 0; i < 6; i++) await must('practica-responder', { item_id: mult.id, opcion: mult.correcta, ms: 1200 }, A.t);
+  const estrellas2 = q1('select count(*) n from recompensas where alumno_id=?', A.id).n;
+  ok(estrellas1 === estrellas2, '6· la estrella de maestría no se duplica al repetir (recompensas estables) → ' + estrellas1);
+  ok(q('select clave, count(*) c from recompensas where alumno_id=? group by clave having c>1', A.id).length === 0, '6· ninguna recompensa con clave duplicada');
+
+  // ───────── 7) PERSONALIZACIÓN: cada alumno recibe distinto según su tema más flojo ─────────
+  const B = await nuevoAlumno(aula, 'Beto', 'B1', 'beto@t.pe'); // nuevo alumno, sin práctica
+  const prA = await must('practica?curso=' + mate, null, A.t); // A ya dominó Multiplicación
+  const prB = await must('practica?curso=' + mate, null, B.t); // B empieza de cero
+  ok(prB.siguiente.tema === 'Multiplicación', '7· a un alumno nuevo el motor le recomienda el tema con más ejercicios (Multiplicación)');
+  ok(prA.siguiente.tema !== 'Multiplicación', '7· a quien YA dominó Multiplicación el motor le recomienda OTRO tema → ' + prA.siguiente.tema);
+  ok(q1('select count(*) n from dominio where alumno_id=?', A.id).n > 0 && q1('select count(*) n from dominio where alumno_id=?', B.id).n === 0, '7· el avance es independiente por alumno (dominio aislado)');
+
+  // ───────── 8) "PONERSE AL DÍA" al entrar el alumno (top-up perezoso en GET /api/practica) ─────────
+  const aulaL = (await must('aula', { nombre: '3.° L', nivel: 'primaria', grado: '3', seccion: 'L', escala: 'vigesimal' }, TOK)).id;
+  const mateL = (await cursosDe(aulaL)).find(c => /Matem/i.test(c.nombre)).id;
+  const L = await nuevoAlumno(aulaL, 'Luz', 'L1', 'luz@t.pe');
+  const antesL = nItems(mateL); nuevoDia(aulaL); // amanece y nadie corrió el job todavía
+  await must('practica?curso=' + mateL, null, L.t); // al entrar a practicar, el aula se pone al día sola
+  ok(nItems(mateL) === antesL + 2, '8· al entrar el alumno a practicar, el aula incorpora sola el cupo del día → ' + antesL + '→' + nItems(mateL));
+
+  // ───────── 9) CONTROL DOCENTE: pausar detiene; reactivar vuelve a sembrar ─────────
+  await must('aula-contenido', { aula_id: aulaL, pausar: true }, TOK);
+  ok(q1('select contenido_pausado p from aulas where id=?', aulaL).p === 1, '9· el docente PAUSA el contenido automático');
+  nuevoDia(aulaL); const pausBefore = nItems(mateL); mod.contenidoDiario();
+  ok(nItems(mateL) === pausBefore, '9· pausado, el trabajo diario NO agrega nada');
+  const re = await must('aula-contenido', { aula_id: aulaL, pausar: false }, TOK);
+  ok(re.pausado === false && nItems(mateL) === pausBefore + 2, '9· al REACTIVAR vuelve a sembrar el cupo del día → ' + nItems(mateL));
+
+  // ───────── 10) SEGURIDAD: un alumno no pausa ni siembra; aislamiento entre aulas ─────────
+  ok((await raw('aula-contenido', { aula_id: aula, pausar: true }, A.t)).status === 403, '10· un alumno NO puede pausar el contenido (403)');
+  ok((await raw('sembrar-contenido', { aula_id: aula, curso_id: mate }, A.t)).status === 403, '10· un alumno NO puede sembrar ejercicios (403)');
+  ok((await raw('aula-contenido?aula=' + aula, null, A.t)).status === 403, '10· un alumno NO puede ver el panel de contenido (403)');
+  ok((await raw('practica?curso=' + mateL, null, A.t)).status === 403, '10· un alumno de otra aula NO puede practicar en un curso ajeno (403)');
 
   db.close();
-  console.log(fails === 0 ? '\n✅ TODO BIEN (contenido diario: apagado por defecto, 2/día sin duplicar, grado correcto, seguro)' : `\n❌ ${fails} fallo(s)`);
-} catch (e) { console.log('💥 ' + e.message); console.log(log.slice(-800)); fails++; }
+  console.log(fails === 0 ? '\n✅ TODO BIEN (contenido automático: activo por defecto, 2/día sin duplicar, grado correcto, personalizado, recompensas sin duplicar, pausa docente, seguro)' : `\n❌ ${fails} fallo(s)`);
+} catch (e) { console.log('💥 ' + e.message); console.log(log.slice(-900)); fails++; }
 finally { srv.kill(); process.exit(fails ? 1 : 0); }

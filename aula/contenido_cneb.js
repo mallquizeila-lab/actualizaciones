@@ -1,12 +1,12 @@
 'use strict';
-// 📚 Contenido diario del Aula de Refuerzo — banco CURADO alineado al CNEB (NO generado por IA, sin costo).
-// Agrega hasta 2 ejercicios nuevos por curso cada día, SOLO en aulas que lo activen (interruptor apagado por
-// defecto → respeta el control del docente). Los ejercicios quedan como items normales: el docente los puede
-// editar o borrar. Anti-duplicado: cada ejercicio del banco se siembra una sola vez por aula (clave única).
-// El banco es finito y extensible: cuando se agota para un curso, no se repite hasta que se amplíe el banco.
+// 📚 Contenido diario AUTOMÁTICO del Aula de Refuerzo — banco CURADO alineado al CNEB (NO IA, sin costo).
+// El Aula trabaja sola: cada día incorpora hasta 2 ejercicios nuevos por curso, según el GRADO real del aula,
+// SIN que el docente tenga que crear ni aprobar nada. Está ACTIVO por defecto en las aulas elegibles (las que
+// tienen banco para su grado); el docente puede PAUSAR o reactivar cuando quiera, y editar/borrar los ejercicios.
+// Reglas: respeta el grado y la matrícula; aísla por aula; no duplica (ni con procesos simultáneos); cuando se
+// agota el banco no inventa ni repite. El contenido generado por IA NO entra aquí: solo banco curado y validado.
 
 const norm = s => String(s == null ? '' : s).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-// Atajos para declarar ejercicios de forma breve y legible.
 const M = (tema, enunciado, opciones, correcta, explicacion, dificultad = 2, unidad = 'Refuerzo') => ({ tipo: 'multiple', tema, unidad, dificultad, enunciado, opciones, correcta, explicacion });
 const VF = (tema, enunciado, correcta, explicacion, dificultad = 2, unidad = 'Refuerzo') => ({ tipo: 'vf', tema, unidad, dificultad, enunciado, correcta, explicacion });
 const C = (tema, enunciado, respuesta, explicacion, dificultad = 2, unidad = 'Refuerzo') => ({ tipo: 'completar', tema, unidad, dificultad, enunciado, respuesta, explicacion });
@@ -53,7 +53,7 @@ const BANCO = {
         M('Sinónimos', '¿Sinónimo de «alegre»?', ['contento', 'triste', 'cansado', 'enojado'], 0, '«Alegre» y «contento» significan sentir alegría.', 2),
         M('Antónimos', '¿Antónimo de «grande»?', ['pequeño', 'enorme', 'alto', 'ancho'], 0, 'Lo contrario de «grande» es «pequeño».', 2),
         M('Lectura', 'La idea principal de un texto es…', ['lo más importante que dice', 'un dibujo', 'el título en rojo', 'la última palabra'], 0, 'La idea principal es el mensaje central del texto.', 2),
-        C('Ortografía', 'El sonido fuerte de la R se escribe «rr» entre vocales: ca____o (perro, no pero)', 'rr', 'Entre vocales, el sonido fuerte se escribe «rr»: «carro».', 2),
+        C('Ortografía', 'El sonido fuerte de la R entre vocales se escribe «rr»: ca____o (vehículo)', 'rr', 'Entre vocales, el sonido fuerte se escribe «rr»: «carro».', 2),
         VF('Mayúsculas', 'Los nombres propios empiezan con mayúscula.', 1, 'Sí: «Perú», «María» van con mayúscula inicial.', 1),
         M('Clases de palabras', '¿Cuál es un sustantivo?', ['mesa', 'correr', 'rápido', 'muy'], 0, 'El sustantivo nombra cosas, personas o lugares: «mesa».', 2),
         C('Signos', 'Para preguntar usamos los signos ¿ y ____', '?', 'Las preguntas van entre «¿» y «?».', 1),
@@ -106,28 +106,34 @@ const BANCO = {
   },
 };
 
-function crear({ db, q, q1, run }) {
-  // Interruptor por aula (apagado por defecto) y libro de siembra (anti-duplicado por aula).
-  try { db.exec("alter table aulas add column auto_contenido integer default 0"); } catch (e) {}
+function crear({ db, q, q1, run, veAlumno, alumnosVisibles }) {
+  // Interruptor de PAUSA por aula (0 = activo, por defecto) y libros de siembra (anti-duplicado y cupo diario).
+  try { db.exec("alter table aulas add column contenido_pausado integer default 0"); } catch (e) {}
   try {
     db.exec(`create table if not exists contenido_sugerido (
       id integer primary key, aula_id integer, curso_id integer, bank_id text, item_id integer, ts text default (datetime('now')));
       create unique index if not exists cs_uni on contenido_sugerido(aula_id, bank_id);`);
   } catch (e) {}
+  // Marca de "cupo de hoy ya entregado" por (aula, curso, fecha Lima) → asegura máx. 2/curso/día aunque entren
+  // muchos alumnos a la vez (idempotente, a prueba de concurrencia).
+  try {
+    db.exec(`create table if not exists contenido_dia (
+      aula_id integer, curso_id integer, fecha text, primary key (aula_id, curso_id, fecha)) without rowid;`);
+  } catch (e) {}
 
-  const curadosDe = (nivel, grado, cursoNombre) => {
-    const porGrado = (BANCO[norm(nivel)] || {})[String(grado || '').trim()] || {};
-    return porGrado[norm(cursoNombre)] || [];
-  };
+  const curadosDe = (nivel, grado, cursoNombre) => ((BANCO[norm(nivel)] || {})[String(grado || '').trim()] || {})[norm(cursoNombre)] || [];
+  // Un aula es ELEGIBLE si el banco curado tiene contenido para su nivel+grado (hoy: primaria 1.°–6.°).
+  const elegible = (nivel, grado) => { const g = (BANCO[norm(nivel)] || {})[String(grado || '').trim()]; return !!g && Object.keys(g).length > 0; };
   const bankId = (nivel, grado, cursoNombre, i) => `${norm(nivel)}|${String(grado).trim()}|${norm(cursoNombre)}|${i}`;
+  const hoyLima = () => q1("select date('now','-5 hours') d").d;
 
-  // Siembra hasta n ejercicios NUEVOS del banco en un curso (los ya sembrados no se repiten). Devuelve cuántos agregó.
+  // Inserta hasta n ejercicios NUEVOS del banco en un curso (los ya sembrados nunca se repiten). Devuelve cuántos agregó.
   const sembrarCurso = (aulaId, cursoId, nivel, grado, cursoNombre, n = 2) => {
     const banco = curadosDe(nivel, grado, cursoNombre); if (!banco.length) return 0;
     let añadidos = 0;
     for (let i = 0; i < banco.length && añadidos < n; i++) {
       const bid = bankId(nivel, grado, cursoNombre, i);
-      if (q1('select 1 from contenido_sugerido where aula_id=? and bank_id=?', aulaId, bid)) continue; // ya sembrado
+      if (q1('select 1 from contenido_sugerido where aula_id=? and bank_id=?', aulaId, bid)) continue;
       const it = banco[i];
       const opciones = JSON.stringify(it.tipo === 'multiple' ? (it.opciones || []) : (it.tipo === 'vf' ? ['Verdadero', 'Falso'] : []));
       const correcta = it.tipo === 'completar' ? 0 : (it.correcta | 0);
@@ -143,36 +149,69 @@ function crear({ db, q, q1, run }) {
     return añadidos;
   };
 
-  // Trabajo diario: SOLO aulas con auto_contenido=1. Agrega hasta 2 por curso núcleo con banco disponible.
+  // Entrega el CUPO DE HOY de un aula (hasta 2/curso), solo si es elegible y NO está pausada. Idempotente por día.
+  const topUp = (aulaId) => {
+    try {
+      const a = q1('select id, nivel, grado, contenido_pausado from aulas where id=?', +aulaId);
+      if (!a || a.contenido_pausado) return 0;
+      if (!elegible(a.nivel, a.grado)) return 0;
+      const fecha = hoyLima(); let total = 0;
+      for (const c of q('select id, nombre from cursos where aula_id=? and curso_padre is null', a.id)) {
+        if (!curadosDe(a.nivel, a.grado, c.nombre).length) continue;
+        // Reserva atómica del cupo del día (si otro proceso ya lo tomó, insert falla y no sembramos de nuevo).
+        let tomado = false;
+        try { tomado = run('insert into contenido_dia(aula_id, curso_id, fecha) values(?,?,?)', a.id, c.id, fecha).changes > 0; } catch (e) { tomado = false; }
+        if (!tomado) continue;
+        total += sembrarCurso(a.id, c.id, a.nivel, a.grado, c.nombre, 2);
+      }
+      return total;
+    } catch (e) { return 0; }
+  };
+
+  // Trabajo diario (y puesta al día al arrancar): recorre todas las aulas no pausadas y entrega su cupo.
   const contenidoDiario = () => {
     let total = 0, aulas = 0;
     try {
-      const filas = q('select id, nivel, grado from aulas where auto_contenido=1');
-      for (const a of filas) {
-        let delAula = 0;
-        for (const c of q('select id, nombre from cursos where aula_id=? and curso_padre is null', a.id)) {
-          delAula += sembrarCurso(a.id, c.id, a.nivel, a.grado, c.nombre, 2);
-        }
-        if (delAula) { aulas++; total += delAula; }
+      for (const a of q('select id from aulas where contenido_pausado=0')) {
+        const n = topUp(a.id); if (n) { aulas++; total += n; }
       }
       if (total) console.log(`[ProfeTok] Contenido diario: +${total} ejercicio(s) en ${aulas} aula(s)`);
     } catch (e) { console.log('[ProfeTok] Contenido diario: ' + e.message); }
     return total;
   };
 
+  // Estado para el panel del docente: elegibilidad, pausa y cuántos ejercicios automáticos hay por curso.
+  const estado = (aulaId) => {
+    const a = q1('select id, nivel, grado, contenido_pausado from aulas where id=?', +aulaId);
+    if (!a) return null;
+    const fecha = hoyLima();
+    const cursos = q('select id, nombre from cursos where aula_id=? and curso_padre is null', a.id).map(c => ({
+      id: c.id, nombre: c.nombre,
+      disponibles: curadosDe(a.nivel, a.grado, c.nombre).length,
+      automaticos: q1('select count(*) n from contenido_sugerido where aula_id=? and curso_id=?', a.id, c.id).n,
+      hoy: !!q1('select 1 from contenido_dia where aula_id=? and curso_id=? and fecha=?', a.id, c.id, fecha),
+    })).filter(c => c.disponibles > 0);
+    return { elegible: elegible(a.nivel, a.grado), pausado: !!a.contenido_pausado, cursos };
+  };
+
   const API = {};
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol);
   const miAula = (u, aulaId) => q1('select id, nivel, grado from aulas where id=? and colegio_id=?', +aulaId, u.colegio_id);
 
-  // Activar/desactivar el contenido diario de un aula (interruptor del docente/dirección).
-  API['POST /api/aula-auto-contenido'] = async ({ u, b }) => {
+  // Pausar / reactivar el contenido automático (control del docente). Al reactivar, entrega el cupo de hoy.
+  API['POST /api/aula-contenido'] = async ({ u, b }) => {
     if (!gestiona(u)) throw 403; const a = miAula(u, b.aula_id); if (!a) throw 403;
-    run('update aulas set auto_contenido=? where id=?', b.on ? 1 : 0, a.id);
-    let sembrados = 0;
-    if (b.on) for (const c of q('select id, nombre from cursos where aula_id=? and curso_padre is null', a.id)) sembrados += sembrarCurso(a.id, c.id, a.nivel, a.grado, c.nombre, 2);
-    return { ok: 1, auto_contenido: b.on ? 1 : 0, sembrados };
+    const pausar = !!b.pausar;
+    run('update aulas set contenido_pausado=? where id=?', pausar ? 1 : 0, a.id);
+    const sembrados = pausar ? 0 : topUp(a.id);
+    return { ok: 1, pausado: pausar, elegible: elegible(a.nivel, a.grado), sembrados, estado: estado(a.id) };
   };
-  // Paquete inicial: sembrar YA varios ejercicios curados de un curso (acción manual del docente).
+  // Consultar el estado del contenido automático de un aula (docente).
+  API['GET /api/aula-contenido'] = async ({ u, url }) => {
+    const a = miAula(u, +url.searchParams.get('aula')); if (!a || !gestiona(u)) throw 403;
+    return estado(a.id) || {};
+  };
+  // Paquete inicial manual: sembrar YA varios ejercicios curados de un curso (acción opcional del docente).
   API['POST /api/sembrar-contenido'] = async ({ u, b }) => {
     if (!gestiona(u)) throw 403; const a = miAula(u, b.aula_id); if (!a) throw 403;
     const c = q1('select id, nombre from cursos where id=? and aula_id=?', +b.curso_id, a.id); if (!c) throw 404;
@@ -181,7 +220,26 @@ function crear({ db, q, q1, run }) {
     return { ok: 1, añadidos, disponibles: curadosDe(a.nivel, a.grado, c.nombre).length };
   };
 
-  return { API, contenidoDiario, sembrarCurso, curadosDe, _BANCO: BANCO };
+  // 👦 Vista del alumno/familia: "Tu práctica de hoy" (sin editar nada). Asegura el cupo del día y reporta lo nuevo.
+  API['GET /api/mi-contenido'] = async ({ u, url }) => {
+    let aid;
+    if (u.rol === 'alumno') { const s = alumnosVisibles && alumnosVisibles(u); aid = s && s.size ? [...s][0] : null; }
+    else aid = +url.searchParams.get('alumno');
+    if (!aid || (veAlumno && !veAlumno(u, aid))) throw 403;
+    const al = q1('select aula_id from alumnos where id=?', aid); if (!al) throw 404;
+    const a = q1('select id, nivel, grado, contenido_pausado from aulas where id=?', al.aula_id); if (!a) throw 404;
+    try { topUp(a.id); } catch (e) {} // ponerse al día al abrir la práctica
+    const fecha = hoyLima();
+    const cursos = q('select id, nombre, color from cursos where aula_id=? and curso_padre is null', a.id).map(c => ({
+      id: c.id, nombre: c.nombre, color: c.color,
+      disponibles: q1('select count(*) n from items where curso_id=?', c.id).n,
+      nuevosHoy: q1("select count(*) n from contenido_sugerido where aula_id=? and curso_id=? and date(ts,'-5 hours')=?", a.id, c.id, fecha).n,
+    })).filter(c => c.disponibles > 0);
+    const hoy = cursos.reduce((s, c) => s + c.nuevosHoy, 0);
+    return { automatico: elegible(a.nivel, a.grado) && !a.contenido_pausado, pausado: !!a.contenido_pausado, hoy, cursos };
+  };
+
+  return { API, contenidoDiario, topUp, estado, elegible, sembrarCurso, curadosDe, _BANCO: BANCO };
 }
 
 module.exports = { crear };

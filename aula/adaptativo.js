@@ -3,7 +3,7 @@
 // sube con aciertos y baja con errores (modelo tipo Elo: pura aritmética). El siguiente ejercicio es el
 // que reta sin frustrar, en el tema más flojo. El docente ve POR QUÉ se eligió cada ejercicio (Ley 29733:
 // decisiones automatizadas explicables). Todo corre en el VPS: costo S/ 0.
-function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles }) {
+function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisibles, contenidoAlDia }) {
   db.exec(`create table if not exists items (
     id integer primary key, curso_id integer, tema text, dificultad integer default 3,
     enunciado text, opciones text, correcta integer default 0, creado text default (datetime('now'))
@@ -135,6 +135,9 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     const cid = +url.searchParams.get('curso');
     const aid = u.rol === 'alumno' ? alumnoDe(u) : +url.searchParams.get('alumno');
     if (!aid || !veAlumno(u, aid)) throw 403; if (!cursoAula(cid)) throw 404;
+    if (!accesoAlumnoCurso(u, aid, cid)) throw 403; // el curso DEBE ser del aula del alumno (aislamiento entre aulas/grados)
+    // 📚 "Ponerse al día": antes de elegir, aseguramos el contenido automático del día en el aula del alumno (idempotente).
+    if (contenidoAlDia) { const al = q1('select aula_id from alumnos where id=?', aid); if (al) try { contenidoAlDia(al.aula_id); } catch (e) {} }
     const sig = elegir(aid, cid);
     return { alumno_id: aid, curso_id: cid, dominio: dominioDe(aid, cid), siguiente: sig };
   };
