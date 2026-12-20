@@ -1,3 +1,9 @@
+9.182.0 · ⭐ Aula de Refuerzo: recompensas que quedan guardadas (estrellas, rachas y medallas)
+- Ahora cada acierto cuenta de verdad: el alumno gana ⭐ estrellas al dominar un tema y al terminar su práctica, y quedan guardadas (no se pierden al cerrar sesión ni al recargar). No se duplican aunque se repita o se recargue la página.
+- Nueva pantalla de resultados al terminar: porcentaje de aciertos, cuántas resolvió bien, temas que dominó, su mejor racha y las estrellas ganadas, con un mensaje de aliento de Libretín.
+- 🔥 Racha de días practicando y dos medallas nuevas: «Coleccionista» (5 estrellas) y «Constancia» (3 días seguidos). Las medallas se desbloquean solo al cumplir la condición real.
+- Todo respeta el grado real del alumno y sus permisos; cada familia ve solo a sus hijos. Puntos y medallas anteriores se mantienen intactos.
+
 9.181.0 · 🎨 Aula de Refuerzo del padre: vuelve el menú de arriba + diseño 3D con vida
 - El panel de Aula de Refuerzo vuelve a mostrar el menú de arriba de ProfeTok (Inicio, Novedades, Asistencia, tus hijos, Ayuda) para moverte entre secciones. Ya no ocupa toda la pantalla ni tiene barra lateral: es exclusivo de Aula de Refuerzo.
 - Rediseño 3D: héroe azul con brillo y Libretín flotando, tarjetas con relieve y sombras suaves, íconos y botones con profundidad, estrellas y acentos amarillos. Colores vivos y cálidos, igual de livianos (animaciones suaves que respetan «reducir movimiento»).

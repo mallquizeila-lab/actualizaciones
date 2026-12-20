@@ -27,6 +27,14 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
     "alter table items add column respuesta text",    // 'completar' (texto|texto) y 'relacionar' (JSON de pares)
     "alter table intentos_item add column ms integer default 0", // tiempo que tardó en responder
   ]) { try { db.exec(sql); } catch (e) {} }
+  // ⭐ Fase 1 (recompensas persistentes): libro mayor de estrellas ganadas por eventos. La «clave» es ÚNICA por alumno,
+  // así recargar la página o reenviar NO duplica (anti-trampa). Es la base también para desafíos y juegos (fases siguientes).
+  // Puntos (XP) y medallas (insignias) ya viven en logros() del server (derivados, sin duplicar): aquí NO se tocan.
+  try { db.exec(`create table if not exists recompensas (id integer primary key, alumno_id integer, tipo text, clave text unique, valor integer default 1, ts text default (datetime('now')));
+    create index if not exists rec_al on recompensas(alumno_id);`); } catch (e) {}
+  // Otorga una estrella por un evento idempotente (devuelve 1 si fue nueva, 0 si ya estaba). La clave incluye el alumno.
+  const estrella = (aid, tipo, clave, valor = 1) => { try { return run('insert or ignore into recompensas(alumno_id, tipo, clave, valor) values(?,?,?,?)', +aid, tipo, clave, valor).changes ? 1 : 0; } catch (e) { return 0; } };
+  const estrellasDe = aid => { try { return q1('select coalesce(sum(valor),0) n from recompensas where alumno_id=?', +aid)?.n || 0; } catch (e) { return 0; } };
 
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria NO edita contenido pedagógico
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -154,12 +162,27 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, alumnosVisib
       aid, it.curso_id, it.tema, despues);
     const ms = Math.max(0, Math.min(3600000, Math.round(+b.ms || 0)));
     run('insert into intentos_item(alumno_id, item_id, correcto, ms) values(?,?,?,?)', aid, it.id, acierto, ms);
+    // ⭐ Estrella cuando el alumno DOMINA un tema por primera vez (cruza 85). Idempotente: una sola vez por tema.
+    const estrellaTema = (antes < 85 && despues >= 85) ? estrella(aid, 'dominio', `dom|${aid}|${it.curso_id}|${it.tema}`) : 0;
     // Al responder devolvemos la solución y la explicación de Libretín (por qué es así) para que el niño aprenda.
     let solucion = null; const tipo = TIPOS.includes(it.tipo) ? it.tipo : 'multiple';
     if (tipo === 'completar') solucion = String(it.respuesta || '').split('|')[0] || '';
     else if (tipo === 'relacionar') { try { solucion = JSON.parse(it.respuesta || '[]'); } catch (e) { solucion = []; } }
     else solucion = it.correcta;
-    return { correcto: !!acierto, tipo, correcta: it.correcta, solucion, explicacion: it.explicacion || '', dominioAntes: Math.round(antes), dominioDespues: Math.round(despues), tema: it.tema, siguiente: elegir(aid, it.curso_id) };
+    return { correcto: !!acierto, tipo, correcta: it.correcta, solucion, explicacion: it.explicacion || '', dominioAntes: Math.round(antes), dominioDespues: Math.round(despues), estrellaTema, tema: it.tema, siguiente: elegir(aid, it.curso_id) };
+  };
+
+  // ⭐ Cierre de una sesión de práctica: otorga UNA estrella por sesión (idempotente por id de sesión del cliente,
+  // así recargar no duplica) y devuelve el total de estrellas. El servidor valida permisos y que la práctica sea real.
+  API['POST /api/practica-fin'] = async ({ u, b }) => {
+    const aid = quienPractica(u, b);
+    const ses = String(b.sesion || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+    let estrellaSesion = 0;
+    if (ses) {
+      const reciente = q1("select count(*) n from intentos_item where alumno_id=? and ts >= datetime('now','-3 hours')", aid)?.n || 0;
+      if (reciente > 0) estrellaSesion = estrella(aid, 'sesion', `ses|${aid}|${ses}`); // solo si de verdad practicó
+    }
+    return { estrellaSesion, estrellas: estrellasDe(aid) };
   };
   const accesoAlumnoCurso = (u, aid, cid) => { if (!veAlumno(u, aid)) return false; const a = cursoAula(cid); const al = q1('select aula_id from alumnos where id=?', aid); return a && al && a === al.aula_id; };
 

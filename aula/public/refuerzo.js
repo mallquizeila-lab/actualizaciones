@@ -190,6 +190,8 @@
         <div class="refz-rows">
           ${fila('🏅', 'Logros', (D.logros.ganadas || 0) + '/' + (D.logros.total || 0), '#/alumno/' + a.id)}
           ${fila('⭐', 'Puntos', (D.logros.xp || 0), '#/alumno/' + a.id)}
+          ${fila('🌟', 'Estrellas', (D.logros.estrellas || 0), '#/alumno/' + a.id)}
+          ${fila('🔥', 'Racha', (D.logros.rachaDias || 0) + (D.logros.rachaDias === 1 ? ' día' : ' días'), '#/alumno/' + a.id)}
           ${fila('📅', 'Asistencia', (s.asistencia != null ? s.asistencia + '%' : '—'), '#/asistencia')}
         </div>
       </div>

@@ -206,6 +206,16 @@ function logros(alumnoId) {
     xp += correctosDistintos * 3; // cada ejercicio resuelto suma UNA vez
     temasDom = q1('select count(*) n from dominio where alumno_id=? and valor>=85', alumnoId)?.n || 0;
   } catch (e) {}
+  // ⭐ Estrellas (libro mayor persistente) y 🔥 racha de días practicando (derivada de intentos_item, hora de Lima).
+  let estrellas = 0, rachaDias = 0, mejorRachaDias = 0;
+  try { estrellas = q1('select coalesce(sum(valor),0) n from recompensas where alumno_id=?', alumnoId)?.n || 0; } catch (e) {}
+  try {
+    const dias = q("select distinct date(ts,'-5 hours') d from intentos_item where alumno_id=? order by 1", alumnoId).map(r => r.d).filter(Boolean);
+    const dnum = s => Math.round(new Date(s + 'T00:00:00Z').getTime() / 864e5);
+    let run1 = 0, prev = null; for (const d of dias) { const n = dnum(d); run1 = (prev != null && n === prev + 1) ? run1 + 1 : 1; mejorRachaDias = Math.max(mejorRachaDias, run1); prev = n; }
+    if (dias.length) { const hoyL = Math.round(new Date(Date.now() - 5 * 3600e3).setUTCHours(0, 0, 0, 0) / 864e5), ult = dnum(dias[dias.length - 1]);
+      if (ult === hoyL || ult === hoyL - 1) { rachaDias = 1; for (let i = dias.length - 2; i >= 0; i--) { if (dnum(dias[i]) === dnum(dias[i + 1]) - 1) rachaDias++; else break; } } }
+  } catch (e) {}
   let ni = 0; for (let i = 0; i < NIVELES.length; i++) if (xp >= NIVELES[i].min) ni = i;
   const actual = NIVELES[ni], sig = NIVELES[ni + 1] || null, progreso = sig ? Math.max(0, Math.min(100, Math.round((xp - actual.min) / (sig.min - actual.min) * 100))) : 100;
   // insignias (siempre encuadradas en positivo; las no logradas quedan «por lograr»)
@@ -226,8 +236,10 @@ function logros(alumnoId) {
     { id: 'practicante', emoji: '🧠', nombre: 'Practicante', desc: 'Resolviste 20 ejercicios distintos', logrado: itemsDistintos >= 20 },
     { id: 'enracha', emoji: '🔥', nombre: 'En racha', desc: '5 aciertos seguidos', logrado: mejorRachaAc >= 5 },
     { id: 'maestria', emoji: '🧩', nombre: 'Maestría', desc: 'Dominas un tema (85+)', logrado: temasDom >= 1 },
+    { id: 'coleccionista', emoji: '⭐', nombre: 'Coleccionista', desc: 'Ganaste 5 estrellas', logrado: estrellas >= 5 },
+    { id: 'constancia', emoji: '📆', nombre: 'Constancia', desc: '3 días seguidos practicando', logrado: mejorRachaDias >= 3 },
   ];
-  return { xp, nivel: ni + 1, nivelNombre: actual.nombre, nivelEmoji: actual.emoji, progreso, siguiente: sig ? { nombre: sig.nombre, emoji: sig.emoji, faltan: sig.min - xp } : null, insignias, ganadas: insignias.filter(i => i.logrado).length };
+  return { xp, nivel: ni + 1, nivelNombre: actual.nombre, nivelEmoji: actual.emoji, progreso, siguiente: sig ? { nombre: sig.nombre, emoji: sig.emoji, faltan: sig.min - xp } : null, insignias, ganadas: insignias.filter(i => i.logrado).length, estrellas, rachaDias, mejorRachaDias, rachaAciertos: mejorRachaAc };
 }
 
 // ---------- resumen de un alumno (lo que ve su familia) ----------

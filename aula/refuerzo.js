@@ -53,7 +53,7 @@ function crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros }) {
       colegio: { nombre: f.colegio.nombre },
       docente: f.docente || '',
       estado: { nivel: r.nivel || null, promedio: r.promedio != null ? r.promedio : null, asistencia: r.asistencia != null ? r.asistencia : null },
-      logros: { xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐', progreso: lg.progreso || 0, ganadas: lg.ganadas || 0, total: (lg.insignias || []).length },
+      logros: { xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐', progreso: lg.progreso || 0, ganadas: lg.ganadas || 0, total: (lg.insignias || []).length, estrellas: lg.estrellas || 0, rachaDias: lg.rachaDias || 0, mejorRachaDias: lg.mejorRachaDias || 0, rachaAciertos: lg.rachaAciertos || 0 },
       recomendacion: recomendar(f),
       cursos: (f.cursos || []).map(c => ({ id: c.id, nombre: c.nombre, color: c.color || null, promedio: c.promedio, num: c.num })),
       stats: {

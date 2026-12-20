@@ -108,7 +108,7 @@ function crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros }) {
         dominioPromedio: domProm, tendencia: rg.tendencia || null, asistencia: rg.asistencia != null ? rg.asistencia : null,
         riesgo: rg.nivel || null, xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐',
       },
-      logros: { xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐', progreso: lg.progreso || 0, ganadas: lg.ganadas || 0, total: (lg.insignias || []).length, insignias: lg.insignias || [] },
+      logros: { xp: lg.xp || 0, nivel: lg.nivel || 1, nivelNombre: lg.nivelNombre || '', nivelEmoji: lg.nivelEmoji || '⭐', progreso: lg.progreso || 0, ganadas: lg.ganadas || 0, total: (lg.insignias || []).length, insignias: lg.insignias || [], estrellas: lg.estrellas || 0, rachaDias: lg.rachaDias || 0, mejorRachaDias: lg.mejorRachaDias || 0, rachaAciertos: lg.rachaAciertos || 0 },
     };
   };
 
