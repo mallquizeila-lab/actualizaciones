@@ -726,7 +726,7 @@ API['POST /api/consulta'] = async ({ b, req }) => {
 LIBRES.add('POST /api/consulta');
 
 // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura (ver recursos_tic.js)
-const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles });
+const recursosM = require('./recursos_tic').crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles, guardarImagen, borrarArchivo });
 for (const [k, f] of Object.entries(recursosM.API)) API[k] = f;
 
 // 🎓 Aula de Refuerzo (familia) — compone datos reales, no duplica nada (ver refuerzo.js)
@@ -778,6 +778,12 @@ const server = http.createServer(async (req, res) => {
       else if (m[1] === 'usuario') { const t2 = q1('select colegio_id, foto from usuarios where id=?', +m[2]); if (u.rol !== 'dueno' && u.colegio_id !== t2?.colegio_id) return send(res, 403, { error: 'Sin permiso' }); f = t2?.foto; }
       else { const c = q1('select logo from colegios where id=?', +m[2]); if (u.rol !== 'dueno' && u.colegio_id !== +m[2]) return send(res, 403, { error: 'Sin permiso' }); f = c?.logo; }
       if (!f || !fs.existsSync(path.join(ARCH, f))) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'image/jpeg', 'cache-control': 'private, max-age=3600', ...SEG }); return fs.createReadStream(path.join(ARCH, f)).pipe(res); }
+    // 🖼️ miniatura propia de una clase grabada: solo para quien puede ver el aula del recurso (familias/alumnos/staff)
+    m = /^\/api\/foto\/recurso\/(\d+)$/.exec(url.pathname);
+    if (m) { const u = usuarioDe(req) || (() => { const t = url.searchParams.get('t'); const s = t && q1('select * from sesiones where token=? and expira>?', t, Date.now()); return s ? q1('select * from usuarios where id=?', s.usuario_id) : null; })(); if (!u) return send(res, 401, { error: 'Inicia sesión' });
+      const r = q1('select aula_id, miniatura from recursos_interactivos where id=?', +m[1]); if (!r || !recursosM.veAula(u, r.aula_id)) return send(res, 403, { error: 'Sin permiso' });
+      const f = r.miniatura; if (!f || !fs.existsSync(path.join(ARCH, f))) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'image/jpeg', 'cache-control': 'private, max-age=3600', ...SEG }); return fs.createReadStream(path.join(ARCH, f)).pipe(res); }
     if (API[clave]) {
       const libre = LIBRES.has(clave);

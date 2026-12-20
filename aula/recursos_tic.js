@@ -2,7 +2,7 @@
 // y ProfeTok los muestra seguros a sus alumnos/familias dentro de un iframe aislado (lista blanca de dominios).
 // No hay API de autoría gratis en esas plataformas: solo se INCRUSTA lo que el docente ya creó allá. Costo S/ 0.
 // Privacidad: el iframe es un sitio de tercero aislado; nuestra sesión/token NUNCA viaja al iframe.
-function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
+function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles, guardarImagen, borrarArchivo }) {
   db.exec(`create table if not exists recursos_interactivos (
     id integer primary key,
     aula_id integer,
@@ -28,6 +28,8 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     "alter table recurso_visto add column completo integer default 0", // 1 cuando llegó a ~90%
     "alter table recurso_visto add column iniciado text",              // cuándo lo abrió por primera vez
     "alter table recurso_visto add column actualizado text",
+    "alter table recursos_interactivos add column miniatura text",     // miniatura propia (archivo privado); si falta, se usa la de YouTube
+    "alter table recursos_interactivos add column fichas text",        // JSON: fichas/material complementario [{titulo,url,proveedor,embed}]
   ]) { try { db.exec(sql); } catch (e) {} }
 
   const GESTIONA = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no gestiona contenido pedagógico
@@ -85,7 +87,22 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     return { proveedor: 'enlace', embed: null, url: crudo };
   }
 
-  const salida = (r, extra) => ({ id: r.id, aula_id: r.aula_id, curso_id: r.curso_id, titulo: r.titulo, proveedor: r.proveedor, url: r.url, embed: r.embed, descripcion: r.descripcion, creado: r.creado, tipo: r.tipo || 'recurso', unidad: r.unidad || '', tema: r.tema || '', duracion: r.duracion || 0, docente: r.docente || '', ...(extra || {}) });
+  // 📎 Fichas / material complementario de una clase: enlaces del docente (PDF, Genially, Wordwall…) validados con el
+  // mismo analizador de dominios. Se guardan como JSON en la clase; no son privacidad absoluta (links externos).
+  const MAX_FICHAS = 8;
+  const parseFichas = raw => { try { const a = JSON.parse(raw || '[]'); return Array.isArray(a) ? a.slice(0, MAX_FICHAS).map(f => ({ titulo: String(f.titulo || ''), url: String(f.url || ''), proveedor: f.proveedor || 'enlace', embed: f.embed || null })).filter(f => f.url) : []; } catch (e) { return []; } };
+  const armarFichas = input => {
+    if (!Array.isArray(input)) return null; // null = no tocar las fichas existentes
+    const out = [];
+    for (const f of input.slice(0, MAX_FICHAS)) {
+      const crudo = f && f.url; if (!crudo) continue;
+      let info; try { info = analizar(crudo); } catch (e) { throw 'Una ficha tiene un enlace inválido: ' + (e && e.message ? e.message : e); }
+      out.push({ titulo: limpio(f.titulo, 100) || info.proveedor, url: info.url, proveedor: info.proveedor, embed: info.embed });
+    }
+    return JSON.stringify(out);
+  };
+
+  const salida = (r, extra) => ({ id: r.id, aula_id: r.aula_id, curso_id: r.curso_id, titulo: r.titulo, proveedor: r.proveedor, url: r.url, embed: r.embed, descripcion: r.descripcion, creado: r.creado, tipo: r.tipo || 'recurso', unidad: r.unidad || '', tema: r.tema || '', duracion: r.duracion || 0, docente: r.docente || '', miniatura: r.miniatura ? 1 : 0, fichas: parseFichas(r.fichas), ...(extra || {}) });
 
   // Estado de avance de UN video para un alumno (sin mezclar: iniciado → visto → completado).
   const estadoDe = (pos, dur, completo) => {
@@ -129,18 +146,27 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     const unidad = limpio(b.unidad, 80), tema = limpio(b.tema, 120);
     const duracion = Math.max(0, Math.min(36000, Math.round(+b.duracion || 0))); // segundos (0 = desconocida)
     if (tipo === 'grabacion' && !info.embed) throw 'La clase grabada debe ser un video que se pueda reproducir dentro de ProfeTok (YouTube, etc.).';
+    // 🖼️ Miniatura propia (opcional): se reutiliza el almacén privado de imágenes. Si no hay, el reproductor usa la de YouTube.
+    let miniNueva; // undefined = no subió ninguna
+    if (b.miniatura && guardarImagen) { try { miniNueva = guardarImagen(b.miniatura); } catch (e) { throw 'Miniatura: ' + (e && e.message ? e.message : e); } }
+    const fichasJson = armarFichas(b.fichas); // null = no tocar; valida cada enlace
     if (b.id) {
       const r = q1('select * from recursos_interactivos where id=?', +b.id); if (!r || !aulaDe(u, r.aula_id)) throw 404;
-      run('update recursos_interactivos set curso_id=?, titulo=?, proveedor=?, url=?, embed=?, descripcion=?, tipo=?, unidad=?, tema=?, duracion=? where id=?', b.curso_id ? +b.curso_id : null, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion, r.id);
+      let mini = r.miniatura;
+      if (miniNueva) { if (borrarArchivo) borrarArchivo(r.miniatura); mini = miniNueva; }
+      else if (b.quitarMiniatura) { if (borrarArchivo) borrarArchivo(r.miniatura); mini = null; }
+      const fichasFinal = fichasJson != null ? fichasJson : r.fichas;
+      run('update recursos_interactivos set curso_id=?, titulo=?, proveedor=?, url=?, embed=?, descripcion=?, tipo=?, unidad=?, tema=?, duracion=?, miniatura=?, fichas=? where id=?', b.curso_id ? +b.curso_id : null, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion, mini, fichasFinal, r.id);
       return { id: r.id };
     }
     if (q1('select count(*) n from recursos_interactivos where aula_id=?', a.id).n >= 300) throw 'Este aula llegó al máximo de recursos.';
-    const id = run('insert into recursos_interactivos(aula_id, curso_id, autor_id, titulo, proveedor, url, embed, descripcion, tipo, unidad, tema, duracion) values(?,?,?,?,?,?,?,?,?,?,?,?)', a.id, b.curso_id ? +b.curso_id : null, u.id, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion).lastInsertRowid;
+    const id = run('insert into recursos_interactivos(aula_id, curso_id, autor_id, titulo, proveedor, url, embed, descripcion, tipo, unidad, tema, duracion, miniatura, fichas) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)', a.id, b.curso_id ? +b.curso_id : null, u.id, titulo, info.proveedor, info.url, info.embed, descripcion, tipo, unidad, tema, duracion, miniNueva || null, fichasJson || '[]').lastInsertRowid;
     return { id, proveedor: info.proveedor, embebible: !!info.embed };
   };
 
   API['POST /api/recurso-borrar'] = async ({ u, b }) => {
     if (!GESTIONA(u)) throw 403; const r = q1('select * from recursos_interactivos where id=?', +b.id); if (!r || !aulaDe(u, r.aula_id)) throw 404;
+    if (borrarArchivo) borrarArchivo(r.miniatura); // libera la miniatura propia si tenía
     run('delete from recurso_visto where recurso_id=?', r.id); run('delete from recursos_interactivos where id=?', r.id); return { ok: 1 };
   };
 
@@ -169,6 +195,6 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     return { ok: 1, estado: estadoDe(pos, dur, completo), pos, completo };
   };
 
-  return { API, estadoDe };
+  return { API, estadoDe, veAula };
 }
 module.exports = { crear };
