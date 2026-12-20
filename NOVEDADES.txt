@@ -1,3 +1,10 @@
+9.183.0 · 📚 Aula de Refuerzo: contenido automático que se mantiene al día (sin que el docente prepare nada)
+- El Aula de Refuerzo ya no se queda vacía: cada día incorpora sola hasta 2 ejercicios nuevos por curso, del banco curado alineado al currículo (CNEB) y según el grado real del alumno. Disponibles al instante, sin aprobar uno por uno.
+- Para el alumno y la familia: una tarjeta «Tu práctica de hoy» con lo nuevo del día y un botón «Comenzar» por curso. Libretín lo acompaña: explica el acierto y el error, y suma sus estrellas, puntos y racha (el mismo sistema de recompensas de siempre, sin duplicar nada).
+- Personalizado: el motor adaptativo elige el tema que más le cuesta a cada niño; cada alumno recibe lo que necesita. Nunca se repite un ejercicio y, cuando se agota el banco, no inventa de más.
+- El docente manda: ve el contenido del día por curso y puede pausar o reactivar el contenido automático con un toque. El banco es curado y validado; la inteligencia artificial no publica sola.
+- Seguridad: respeta el grado y la matrícula, aísla por aula y por alumno (cada familia ve solo a sus hijos) y evita duplicados aunque entren muchos a la vez. Costo S/ 0.
+
 9.182.0 · ⭐ Aula de Refuerzo: recompensas que quedan guardadas (estrellas, rachas y medallas)
 - Ahora cada acierto cuenta de verdad: el alumno gana ⭐ estrellas al dominar un tema y al terminar su práctica, y quedan guardadas (no se pierden al cerrar sesión ni al recargar). No se duplican aunque se repita o se recargue la página.
 - Nueva pantalla de resultados al terminar: porcentaje de aciertos, cuántas resolvió bien, temas que dominó, su mejor racha y las estrellas ganadas, con un mensaje de aliento de Libretín.
