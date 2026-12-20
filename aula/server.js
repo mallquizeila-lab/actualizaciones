@@ -80,6 +80,8 @@ try { db.exec("alter table aulas add column periodos integer default 4"); } catc
 try { db.exec("alter table aulas add column vacacional integer default 0"); } catch (e) {}
 try { db.exec("alter table colegios add column vacacional_manual text"); } catch (e) {} // null=auto(ene-mar) · 'abierto' · 'cerrado'
 try { db.exec("create table if not exists opiniones (id integer primary key, usuario_id integer, colegio_id integer, nombre text, rol text, puntaje integer default 0, texto text, pantalla text, visto integer default 0, creado text default (datetime('now')))"); } catch (e) {} // 💬 «Danos tu opinión» (piloto)
+// 📌 Proyecto/entrega «especial»: la docente lo marca y las familias reciben recordatorios automáticos (7/3/1/0 días) si aún no entregan.
+try { db.exec("alter table tareas add column especial integer default 0"); } catch (e) {}
 const getS = (k, d) => { const r = q1('select v from ajustes where k=?', k); try { return r ? JSON.parse(r.v) : d; } catch (e) { return d; } };
 const setS = (k, v) => run('insert into ajustes(k,v) values(?,?) on conflict(k) do update set v=excluded.v', k, JSON.stringify(v));
 const audit = (uid, accion, detalle = '') => { try { run('insert into auditoria(usuario_id, accion, detalle) values(?,?,?)', uid, accion, String(detalle).slice(0, 300)); } catch (e) {} };
@@ -519,7 +521,8 @@ API['POST /api/sync'] = async ({ u, b }) => {
 };
 
 // --- tareas ---
-API['POST /api/tarea'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (b.borrar) { run('delete from entregas where tarea_id=?', +b.id); run('delete from tareas where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } const tid = run('insert into tareas(aula_id, curso_id, titulo, descripcion, entrega) values(?,?,?,?,?)', a.id, +b.curso_id || null, limpio(b.titulo, 100), limpio(b.descripcion, 1500), /^\d{4}-\d{2}-\d{2}$/.test(b.entrega || '') ? b.entrega : hoy()).lastInsertRowid;
+API['POST /api/tarea'] = async ({ u, b }) => { const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (b.borrar) { run('delete from entregas where tarea_id=?', +b.id); run('delete from tareas where id=? and aula_id=?', +b.id, a.id); return { ok: 1 }; } const tid = run('insert into tareas(aula_id, curso_id, titulo, descripcion, entrega, especial) values(?,?,?,?,?,?)', a.id, +b.curso_id || null, limpio(b.titulo, 100), limpio(b.descripcion, 1500), /^\d{4}-\d{2}-\d{2}$/.test(b.entrega || '') ? b.entrega : hoy(), b.especial ? 1 : 0).lastInsertRowid;
+  if (b.especial) { try { avisosM.generarRecordatorios(); } catch (e) {} }
   let correos = 0; if (b.correo) { const cu = q1('select nombre from cursos where id=?', +b.curso_id)?.nombre, ent = /^\d{4}-\d{2}-\d{2}$/.test(b.entrega || '') ? new Date(b.entrega + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; correos = conCorreo(u, a, 'tarea', 'Nueva tarea: ' + limpio(b.titulo, 100), (limpio(b.descripcion, 1500) || 'Hay una nueva tarea para {alumno}.') , { detalle: `${cu ? '📚 Curso: ' + cu + '\n' : ''}📅 Entrega: ${ent}`, url: getS('urlPublica', '') ? getS('urlPublica', '') + '/' : '', boton: 'Ver en ProfeTok' }); }
   return { id: tid, correos }; };
 API['GET /api/tareas'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403; return { tareas: q('select t.*, c.nombre curso, (select count(*) from entregas e where e.tarea_id=t.id and e.estado=\'entregada\') entregadas from tareas t left join cursos c on c.id=t.curso_id where t.aula_id=? order by t.entrega desc', a.id), entregas: q('select e.* from entregas e join tareas t on t.id=e.tarea_id where t.aula_id=?', a.id) }; };
@@ -659,6 +662,9 @@ const crecer = require('./crecimiento').crear({ db, q, q1, run, getS, setS, limp
 // 🔔 avisos a las familias (notas, exámenes, logros, observaciones y faltas) con palabras cuidadas
 const avisosM = require('./avisos').crear({ db, q, q1, run, hoy, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 const avisar = (...a) => { try { return avisosM.encolar(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } };
+// 📌 Recordatorios de proyectos/entregas especiales: se revisan al arrancar y cada 6 h (la clave evita repetir avisos)
+setTimeout(() => { try { avisosM.generarRecordatorios(); } catch (e) {} }, 30000).unref();
+setInterval(() => { try { avisosM.generarRecordatorios(); } catch (e) { console.log('[ProfeTok] Recordatorios: ' + e.message); } }, 6 * 3600e3).unref();
 // 👨‍👩‍👧 familia ↔ docente: «Enterado», justificar faltas, mensajes y reuniones, lista de familias (ver familia.js)
 const familiaM = require('./familia').crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 // 👛 saldo: recargas y pago de la membresía desde el saldo (ver saldo.js)
