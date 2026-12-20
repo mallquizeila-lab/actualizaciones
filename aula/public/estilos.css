@@ -341,6 +341,31 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
 @media(max-width:980px){.refz-hero-lib{width:132px}}
 @media(max-width:560px){.refz-hero-lib{width:100px}}
 /* 📚 "Tu práctica de hoy": contenido automático del día (banco CNEB). Celeste ProfeTok + profundidad 3D. */
+/* 🔥 Meta diaria + Racha (hábito diario estilo Duolingo) */
+.refz-meta{--jc:#f97316;display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:linear-gradient(135deg,#fff7ed,#ffedd5 60%,#fef3c7);border:1px solid #fed7aa;box-shadow:0 10px 26px rgba(249,115,22,.14);margin-bottom:14px}
+.refz-meta.on{background:linear-gradient(135deg,#fff7ed,#ffe9d2 55%,#fde68a)}
+.refz-meta.full{background:linear-gradient(135deg,#fefce8,#fef08a 60%,#fde68a);border-color:#fcd34d}
+.refz-meta-flame{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.refz-meta-fire{font-size:2.9rem;line-height:1;filter:drop-shadow(0 4px 8px rgba(249,115,22,.4))}
+.refz-meta-fire.apag{filter:grayscale(1);opacity:.45}
+.refz-meta-rn b{font-size:2rem;font-weight:900;color:#c2410c;line-height:1;display:block}
+.refz-meta-rn span{font-size:.78rem;color:#9a3412;font-weight:700}
+.refz-meta-mid{flex:1;min-width:200px}
+.refz-meta-msg{margin:0 0 8px;font-weight:700;color:#7c2d12}
+.refz-meta-sem{display:flex;gap:6px;flex-wrap:wrap}
+.refz-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;background:#fff;border:2px solid #fed7aa;color:#c2410c}
+.refz-dot.on{background:#f97316;border-color:#f97316;color:#fff}
+.refz-dot.hoy{box-shadow:0 0 0 3px rgba(249,115,22,.25)}
+.refz-meta-hito{margin-top:8px;display:inline-block;background:#fde68a;color:#854d0e;font-weight:800;font-size:.82rem;padding:4px 10px;border-radius:999px}
+.refz-meta-next{margin-top:8px;font-size:.8rem;color:#9a3412;font-weight:700}
+.refz-meta-right{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.refz-meta-ring{--p:0;width:74px;height:74px;border-radius:50%;flex-shrink:0;background:conic-gradient(#f97316 calc(var(--p)*1%),#fde4cf 0);filter:drop-shadow(0 8px 14px -6px rgba(249,115,22,.4))}
+.refz-meta-ring-in{width:56px;height:56px;margin:9px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.refz-meta-ring-in b{font-size:1.1rem;color:#c2410c;line-height:1}
+.refz-meta-ring-in span{font-size:.6rem;color:#9a3412;font-weight:700}
+.refz-meta-cta{display:flex;flex-direction:column;gap:8px}
+.refz-meta-cta .btn{white-space:nowrap}
+@media(max-width:560px){.refz-meta{gap:12px}.refz-meta-right{width:100%;justify-content:space-between}}
 .refz-hoy{background:linear-gradient(135deg,#eff8ff,#e0f2fe 55%,#dbeafe);border:1px solid #bae6fd;box-shadow:0 10px 26px rgba(2,132,199,.14);margin-bottom:14px}
 .refz-hoy-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .refz-hoy-head b{font-size:1.12rem;color:#075e9b}

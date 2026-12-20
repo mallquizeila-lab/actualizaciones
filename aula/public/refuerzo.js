@@ -12,6 +12,8 @@
   const normT = s => String(s || '').trim().toLowerCase();
   const esReco = r => r && r.tema && REFT.has(normT(r.tema));
   const capNivel = s => { s = String(s || '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : 'Primaria'; };
+  // Muestra el grado sin duplicar el símbolo: si ya trae ° (p. ej. "3.°") se respeta; si es "3", se agrega ".°".
+  const gradoTxt = g => { g = String(g || '').trim(); return g ? (/[°º]/.test(g) ? g : g + '.°') : ''; };
 
   const estadoDe = n => n === 'alto' ? { t: 'Necesita apoyo', c: '#b91c1c', bg: '#fee2e2', emoji: '🟠' }
     : n === 'medio' ? { t: 'Atención', c: '#b45309', bg: '#fef3c7', emoji: '🟡' }
@@ -153,6 +155,42 @@
 
   // 📚 "Tu práctica de hoy": tarjeta destacada con el contenido automático del día (banco CNEB) y botones «Comenzar».
   // Reutiliza el motor de práctica (data-prac → practicarCurso). Conserva el Libretín original y el celeste de ProfeTok.
+  // 🔥 Meta diaria + Racha (hábito diario estilo Duolingo): la racha se mantiene con 1 actividad; la meta (3) motiva.
+  function tarjetaMeta(MT, AV, nombre1) {
+    if (!MT) return '';
+    const racha = MT.racha || 0, hoy = MT.hoy || 0, meta = MT.meta || 3;
+    const pct = Math.max(0, Math.min(100, Math.round(hoy / meta * 100)));
+    const primerCurso = (AV && AV.cursos && AV.cursos[0]) ? AV.cursos[0].id : 0;
+    const msg = MT.metaCumplida
+      ? `¡Meta de hoy cumplida, ${esc(nombre1)}! 🎉 Sigue así.`
+      : MT.hoyActivo
+        ? `¡Racha a salvo! Llevas <b>${hoy}</b> de ${meta} hoy. ${hoy < meta ? '¡Vas por la meta!' : ''}`
+        : racha > 0
+          ? `¡No pierdas tu racha de <b>${racha}</b> día${racha === 1 ? '' : 's'}! Haz 1 actividad hoy. 🔥`
+          : `¡Empieza tu racha hoy, ${esc(nombre1)}! Con 1 actividad ya cuenta. 💪`;
+    const hito = MT.hitoHoy ? `<div class="refz-meta-hito">🏆 ¡${racha} días seguidos! Eres imparable.</div>`
+      : (MT.proximoHito && racha > 0 ? `<div class="refz-meta-next">🏅 A ${MT.proximoHito - racha} día${MT.proximoHito - racha === 1 ? '' : 's'} de tu próximo logro (${MT.proximoHito} días)</div>` : '');
+    const dias = (MT.semana || []).map(d => `<span class="refz-dot ${d.activo ? 'on' : ''} ${d.hoy ? 'hoy' : ''}" title="${d.hoy ? 'Hoy' : ''}">${d.activo ? '✓' : esc(d.dia)}</span>`).join('');
+    return `<div class="card refz-meta ${MT.hoyActivo ? 'on' : ''} ${MT.metaCumplida ? 'full' : ''}">
+      <div class="refz-meta-flame">
+        <div class="refz-meta-fire ${MT.hoyActivo ? '' : 'apag'}">🔥</div>
+        <div class="refz-meta-rn"><b>${racha}</b><span>día${racha === 1 ? '' : 's'} de racha</span></div>
+      </div>
+      <div class="refz-meta-mid">
+        <p class="refz-meta-msg">${msg}</p>
+        <div class="refz-meta-sem">${dias}</div>
+        ${hito}
+      </div>
+      <div class="refz-meta-right">
+        <div class="refz-meta-ring" style="--p:${pct}"><div class="refz-meta-ring-in"><b>${hoy}/${meta}</b><span>hoy</span></div></div>
+        <div class="refz-meta-cta">
+          <button class="btn sm" data-meta-prac="${primerCurso}">🎮 Practicar</button>
+          <a class="btn sec sm" href="#/juegos">🕹️ Jugar</a>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function tarjetaHoy(CD, AV, nombre1, color) {
     const cursos = (CD && CD.cursos && CD.cursos.length ? CD.cursos : (AV.cursos || []).map(c => ({ id: c.id, nombre: c.nombre, color: c.color, nuevosHoy: 0 })));
     if (!cursos.length) return '';
@@ -191,6 +229,9 @@
     // 📚 Contenido automático del día (banco CNEB): "Tu práctica de hoy". Si falla, el panel sigue sin esta tarjeta.
     let CD = null; try { CD = await api('mi-contenido?alumno=' + HIJO); } catch (e) {}
     if (!M.isConnected) return;
+    // 🔥 Meta diaria + racha (hábito estilo Duolingo). Si falla, el panel sigue sin esta tarjeta.
+    let MT = null; try { MT = await api('mi-meta?alumno=' + HIJO); } catch (e) {}
+    if (!M.isConnected) return;
     // 🧠 Perfil individual (personalización real por alumno). Si falla, el panel sigue con los datos base.
     let P = null; try { P = await api('perfil?alumno=' + HIJO); } catch (e) {}
     if (!M.isConnected) return;
@@ -204,6 +245,7 @@
     const foto = a.foto ? `<img class="refz-foto" src="/api/foto/alumno/${a.id}?t=${encodeURIComponent(TOK)}" alt="">` : `<span class="refz-foto refz-foto-ph">${esc((a.nombres || '?')[0])}</span>`;
 
     M.innerHTML = `<div class="refz2">
+    ${tarjetaMeta(MT, AV, nombre1)}
     ${tarjetaHoy(CD, AV, nombre1, (D.cursos[0] || {}).color)}
     <!-- FILA 0: perfil · hero · recomendación -->
     <div class="refz-g0">
@@ -211,7 +253,7 @@
         ${hijos.length > 1 ? `<select id="refzHijo" class="refz-hijo">${hijos.map(h => `<option value="${h.id}" ${h.id === HIJO ? 'selected' : ''}>${esc(h.nombres)}</option>`).join('')}</select>` : ''}
         <div class="refz-perfil-top">${foto}
           <b class="refz-nom">${esc((a.nombres || '') + ' ' + (a.apellidos || ''))}</b>
-          <span class="chip">${esc([D.aula.nivel, D.aula.grado && (D.aula.grado + '.°'), D.aula.seccion && ('"' + D.aula.seccion + '"')].filter(Boolean).join(' · ') || D.aula.nombre || '')}</span>
+          <span class="chip">${esc([D.aula.nivel, gradoTxt(D.aula.grado), D.aula.seccion && ('"' + D.aula.seccion + '"')].filter(Boolean).join(' · ') || D.aula.nombre || '')}</span>
           <div class="small muted" style="margin-top:4px">🏫 ${esc(D.colegio.nombre || '')}</div>
           <div class="small muted">📅 Año académico ${esc(D.aula.anio)}</div>
           <div class="chip" style="background:${est.bg};color:${est.c};margin-top:6px">${est.emoji} ${est.t}</div>
@@ -244,7 +286,7 @@
               ? `<div class="small muted" style="margin-bottom:4px">Te recomendamos esta clase:</div>
                  <button class="refz-reco-box" data-rec="${sug0.id}" style="cursor:pointer;width:100%;text-align:left">
                    <span class="refz-reco-ic">${sug0.tipo === 'grabacion' ? '🎬' : (sug0.embed ? '🎮' : '🔗')}</span>
-                   <div style="flex:1;min-width:0"><div class="small"><b>${esc(sug0.titulo)}</b></div><div class="small muted">${esc([sug0.tema || R.curso, D.aula.grado && (D.aula.grado + '.° de ' + capNivel(D.aula.nivel)), sug0.duracion && fmtDur(sug0.duracion)].filter(Boolean).join(' · '))}</div></div>
+                   <div style="flex:1;min-width:0"><div class="small"><b>${esc(sug0.titulo)}</b></div><div class="small muted">${esc([sug0.tema || R.curso, D.aula.grado && (gradoTxt(D.aula.grado) + ' de ' + capNivel(D.aula.nivel)), sug0.duracion && fmtDur(sug0.duracion)].filter(Boolean).join(' · '))}</div></div>
                    <span class="refz-reco-play">▶</span>
                  </button>`
               : `<div class="refz-reco-box"><span class="refz-reco-ic">📚</span><div><div class="small"><b>${esc(R.curso || '')}</b></div><div class="small muted">${esc(R.motivo || '')}</div></div></div>`}
@@ -330,6 +372,7 @@
     M.querySelectorAll('[data-rec]').forEach(el => el.onclick = () => { const r = (REC || []).find(x => x.id == el.dataset.rec); if (r) reproducir(r); });
     M.querySelectorAll('[data-curso]').forEach(el => el.onclick = () => { const c = (D.cursos || []).find(x => x.id == el.dataset.curso); if (c) verCurso(c); });
     M.querySelectorAll('[data-prac]').forEach(el => el.onclick = () => practicarCurso(+el.dataset.prac));
+    M.querySelectorAll('[data-meta-prac]').forEach(el => el.onclick = () => { const cid = +el.dataset.metaPrac; if (cid) practicarCurso(cid); else (M.querySelector('.refz-pract') || M.querySelector('#refzSecciones'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   }
 
   // 📊 Bloque «Cómo va {nombre}»: domina / aprendiendo / a reforzar + dónde más se equivoca (todo real).

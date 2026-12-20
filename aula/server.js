@@ -780,6 +780,11 @@ for (const [k, f] of Object.entries(adaptM.API)) API[k] = f;
 const juegosM = require('./juegos').crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff });
 for (const [k, f] of Object.entries(juegosM.API)) API[k] = f;
 
+// 🔥 Meta diaria + Racha (hábito diario estilo Duolingo/Khan): la racha se mantiene con 1 actividad al día; la
+// meta (3) es un objetivo adicional. Reutiliza práctica (intentos_item) y juegos (recompensas). Ver meta_diaria.js.
+const metaM = require('./meta_diaria').crear({ db, q, q1, veAlumno, alumnosVisibles });
+for (const [k, f] of Object.entries(metaM.API)) API[k] = f;
+
 // 📌 Recados del equipo: mensajería interna del staff (ver recados.js)
 const recadosM = require('./recados').crear({ db, q, q1, run, limpio, esStaff, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 for (const [k, f] of Object.entries(recadosM.API)) API[k] = f;
