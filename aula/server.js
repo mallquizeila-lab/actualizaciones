@@ -717,25 +717,102 @@ const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, top
 for (const [k, f] of Object.entries(herrM.API)) API[k] = f;
 
 // 💬 Asistente de ventas público: Libretín conversa con el visitante (sin cuenta). Tope por IP para que no cueste de más.
+// 🖼️ Galería de imágenes REALES de ProfeTok (posters de los videos del landing). Lista blanca: Libretín solo puede mostrar estas.
+const GALERIA = {
+  general:   { src: '/que-es-profetok.jpg', video: '/que-es-profetok.mp4?v=1', titulo: 'Así es ProfeTok en pocas palabras' },
+  libretin:  { src: '/libretin.jpg',        video: '/libretin.mp4?v=1',        titulo: 'Conoce a Libretín, tu asistente con IA' },
+  pizarra:   { src: '/pizarra.jpg',         video: '/pizarra.mp4?v=1',         titulo: 'La Pizarra Mágica para tu clase' },
+  familias:  { src: '/papas.jpg',           video: '/papas.mp4?v=1',           titulo: 'Lo que ven los papás en su celular' },
+  dentro:    { src: '/promo.jpg',           video: '/promo.mp4?v=1',           titulo: 'Así se ve ProfeTok por dentro' },
+  gratis:    { src: '/herramientas-tic.jpg',video: '/herramientas-tic.mp4?v=1',titulo: '5 cosas que puedes hacer gratis' },
+  recorrido: { src: '/recorrido.jpg',       video: '/recorrido.mp4?v=3',       titulo: 'Recorrido completo por dentro (8 min)' },
+};
+const normV = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Respaldo: si Libretín no eligió foto, se adivina por lo que preguntó el visitante.
+const claveFoto = msg => { const t = normV(msg);
+  if (/(libretin|asistente|inteligencia|\bia\b|voz|dicta|corrige|examen|sesion|rubrica)/.test(t)) return 'libretin';
+  if (/(papa|mama|familia|apoderad|padre|madre|hijo|casa)/.test(t)) return 'familias';
+  if (/(pizarra|tiza|clase|dibuj)/.test(t)) return 'pizarra';
+  if (/(gratis|herramienta|\btic\b|cartel|imagen|canva|profecrea|musica|presentacion|crear)/.test(t)) return 'gratis';
+  if (/(asistencia|nota|alerta|dentro|demo|como se ve|portal|porteria|\bqr\b|libreta)/.test(t)) return 'dentro';
+  if (/(recorrido|tour|completo|paso a paso|video)/.test(t)) return 'recorrido';
+  if (/(que es|resumen|conocer|explica)/.test(t)) return 'general';
+  return null; };
+// Chips de seguimiento contextuales (guían al visitante hacia la acción).
+const chipsFoto = (msg, gratis) => { const t = normV(msg);
+  if (/\bprecio|cuesta|cuanto|plan|pago|cobr/.test(t)) return gratis ? ['¿Cómo empiezo?', '¿Qué incluye el plan Docente?', 'Ver ProfeTok por dentro'] : ['¿Hay prueba gratis?', '¿Cómo empiezo?', '¿Qué incluye?'];
+  if (/\bgratis|prueba|probar/.test(t)) return ['¿Cómo empiezo?', '¿Necesito tarjeta?', 'Ver las herramientas gratis'];
+  if (/\bfamilia|papa|mama|apoderad|padre/.test(t)) return ['¿Es privado y seguro?', '¿Reciben notas y tareas?', '¿Cómo empiezo?'];
+  if (/\bdirector|colegio|instituto|secretaria/.test(t)) return ['¿Precio para colegio?', '¿Portería con QR?', '¿Cómo registro a mis docentes?'];
+  if (/\blibretin|asistente|\bia\b|examen|sesion|rubrica/.test(t)) return ['¿Qué más hace Libretín?', '¿Es gratis la IA?', '¿Cómo empiezo?'];
+  if (/\bque es|conocer|explica/.test(t)) return ['¿Cuánto cuesta?', '¿Qué hace por las familias?', '¿Cómo empiezo?'];
+  return ['¿Cuánto cuesta?', 'Ver ProfeTok por dentro', '¿Cómo empiezo?'];
+};
+// 📰 Novedades recientes: se leen de NOVEDADES.txt para que Libretín conozca cada actualización sin tocar código. Caché 10 min.
+let _nov = { t: 0, v: '' };
+const novedadesRecientes = () => {
+  if (Date.now() - _nov.t < 600e3) return _nov.v;
+  let out = '';
+  for (const rel of ['../NOVEDADES.txt', 'NOVEDADES.txt', '../../NOVEDADES.txt']) {
+    try {
+      const txt = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+      const titulos = [];
+      for (const l of txt.split(/\r?\n/)) { const m = /^\d+\.\d+\.\d+\s*·\s*(.+)$/.exec(l.trim()); if (m) { titulos.push('• ' + m[1].slice(0, 130)); if (titulos.length >= 7) break; } }
+      if (titulos.length) out = titulos.join('\n');
+      break;
+    } catch (e) {}
+  }
+  _nov = { t: Date.now(), v: out };
+  return out;
+};
 const infoVentas = () => {
-  const d = PLANES.docente, c = PLANES.colegio, gratis = Date.now() < GRATIS_HASTA;
-  return `Eres Libretín, el asistente simpático de ProfeTok (una libreta celeste con lentes). Conversas en la página web con un visitante que todavía no tiene cuenta, para resolver sus dudas y animarlo a probar ProfeTok. Responde en español peruano, cálido y claro, en 2 a 4 frases, con un emoji como máximo. Sé honesto: si no sabes algo o el visitante quiere hablar con una persona, invítalo a escribir por WhatsApp desde el botón verde. Nunca pidas contraseñas ni datos personales de alumnos (Ley 29733): a lo mucho, pide su nombre o el de su colegio. No inventes funciones que no estén en esta lista.
+  const d = PLANES.docente, c = PLANES.colegio, gratis = Date.now() < GRATIS_HASTA, nov = novedadesRecientes();
+  return `Eres Libretín, el asistente simpático de ProfeTok: una libreta celeste con lentes redondos y un lápiz en la oreja. Conversas en la página web con un visitante que todavía NO tiene cuenta. Tu misión es enamorarlo de ProfeTok y animarlo a probarlo, con calidez y honestidad.
 
-QUÉ ES PROFETOK: plataforma peruana para docentes, colegios e institutos. Ordena el aula y mantiene informadas a las familias. Incluye: asistencia en 1 minuto, notas por curso (CNEB: AD/A/B/C o vigesimal, por bimestre), tareas, bitácora de incidencias y logros, alertas tempranas de alumnos en riesgo, libretas imprimibles con el logo del colegio, panel para cada familia (ve SOLO a su hijo, con privacidad), portería con QR, y Libretín con IA (crea sesiones de aprendizaje, exámenes y rúbricas, dicta por voz, corrige exámenes con una foto). Además Herramientas TIC (Pizarra Mágica, ProfeCrea tipo Canva, presentaciones, música educativa, Muro Digital) y un Centro de Herramientas. Funciona en computadora, tablet y celular, y se instala como app.
+CÓMO HABLAS: español latinoamericano, cercano y claro («profe», «con gusto», «mira»); si notas el país del visitante, acomódate a su forma de hablar. Respuestas CORTAS: 2 a 4 frases, un emoji como máximo. Nunca sueltas un muro de texto. Terminas casi siempre con una micro-pregunta o una invitación suave («¿quieres que te muestre cómo se ve?», «¿lo creamos gratis?»).
 
-PRECIOS: ${gratis ? 'AHORA MISMO ES 100% GRATIS para todos hasta el 31 de enero de 2026 (sin tarjeta). Después del 31 de enero: ' : ''}Plan Docente S/ ${d.precio} al mes (incluye ${d.incluidos} alumnos; cada alumno adicional +S/ ${(+d.porAlumno).toFixed(2)} al mes). Plan Colegio S/ ${(+c.porAlumno).toFixed(2)} por alumno al mes; Instituto S/ ${(+c.porAlumnoInst).toFixed(2)} por alumno al mes; ambos con un mínimo de S/ ${c.min} al mes e incluyen a los docentes y a la secretaria. El precio se calcula por la cantidad de alumnos registrados y se ve al momento de registrarlos.
+VENDES ASÍ (sé natural, no robótico):
+1) Identifica para quién es: ¿docente, director/secretaria de un colegio o instituto, o papá/mamá? Si no sabes, pregúntalo con cariño.
+2) Toca su dolor y resuélvelo con un beneficio concreto: al docente le quitas las noches llenando registros; al director le das orden, portería con QR y familias informadas; a la familia le das tranquilidad: ve a su hijo (notas, asistencia, tareas, logros) desde el celular.
+3) Cierra suave: invita a «Probar gratis» (sin tarjeta) o, si quiere hablar con una persona, a escribir por WhatsApp (botón verde).
+Sé honesto: si no sabes algo, dilo e invita al WhatsApp. No inventes funciones fuera de esta lista. Nunca pidas contraseñas ni datos personales de alumnos (Ley 29733): a lo mucho, su nombre o el de su colegio.
 
-CÓMO EMPEZAR: toca «Probar gratis» para crear una cuenta con su correo (sin tarjeta). Si ya tiene cuenta, «Entrar».`;
+QUÉ ES PROFETOK: plataforma para docentes, colegios e institutos de toda Latinoamérica. Nació en el Perú (pensada para el CNEB) y hoy sirve a cualquier país de la región; se adapta a la forma de calificar de cada colegio (letras AD/A/B/C, notas vigesimales 0–20, o el sistema de su país). Ordena el aula y mantiene informadas a las familias, desde el celular. Funciona en compu, tablet y celular, se instala como app y sirve hasta sin internet (se sincroniza después).
+LO QUE HACE:
+• Asistencia en 1 minuto (y portería con QR para la entrada/salida).
+• Notas por curso y periodo (bimestre/trimestre) en el sistema de calificación del colegio, y libretas imprimibles con su logo; en Perú exporta al formato SIAGIE/MINEDU.
+• Tareas, bitácora de incidencias y logros, y alertas tempranas de alumnos en riesgo.
+• Panel para cada familia: ve SOLO a su hijo (privado y seguro), con notas, asistencia, tareas, comunicados y notas de voz del docente.
+• Libretín con IA: crea sesiones de aprendizaje, exámenes y rúbricas en segundos (según el currículo del país; en Perú, el CNEB), dicta por voz, y corrige exámenes con una foto. Puedes conectar tu propia IA gratis de Google.
+• Herramientas TIC gratis: Pizarra Mágica, ProfeCrea (tipo Canva), presentaciones, música educativa y Muro Digital, más un Centro de Herramientas (planificador, generador de fichas).
+• Aula de Refuerzo para la familia: práctica diaria que se adapta al alumno, biblioteca con clases grabadas, y juegos educativos (Carrera Matemática, Memoria, Desafío Relámpago) con meta diaria, racha y escudos tipo Duolingo que motivan a estudiar.
+• Para colegios/institutos: roles de director y secretaria, semáforo de pagos por alumno, modo vacacional, certificados verificables con firma digital, y expediente integral del alumno.
+
+PRECIOS: ${gratis ? 'AHORA MISMO ES 100% GRATIS para todos hasta el 31 de enero de 2026 (sin tarjeta). Después del 31 de enero quedaría: ' : ''}Plan Docente S/ ${d.precio} al mes (incluye ${d.incluidos} alumnos; cada alumno adicional +S/ ${(+d.porAlumno).toFixed(2)} al mes). Plan Colegio S/ ${(+c.porAlumno).toFixed(2)} por alumno al mes; Instituto S/ ${(+c.porAlumnoInst).toFixed(2)} por alumno al mes; ambos con un mínimo de S/ ${c.min} al mes e incluyen a los docentes y a la secretaria. El precio se calcula por los alumnos registrados y se ve al momento de registrarlos. Sin tarjeta para empezar.
+
+CÓMO EMPEZAR: toca el botón «Probar gratis» para crear la cuenta con tu correo (sin tarjeta). Si ya tienes cuenta, «Entrar».
+${nov ? `\nNOVEDADES RECIENTES (lo último que agregamos; menciónalas si viene al caso, muestran que ProfeTok mejora cada semana):\n${nov}\n` : ''}
+MOSTRAR IMÁGENES: tienes fotos reales de ProfeTok. Cuando al visitante le ayude VER cómo se ve, termina tu respuesta con una línea sola y exacta:
+FOTO: <clave>
+Claves válidas (usa solo UNA, solo cuando de verdad aporte, y NO la menciones en el texto):
+general = resumen de ProfeTok · libretin = el asistente con IA · pizarra = la Pizarra Mágica · familias = lo que ven los papás · dentro = asistencia/notas/alertas por dentro · gratis = herramientas gratis · recorrido = recorrido completo.`;
 };
 API['POST /api/consulta'] = async ({ b, req }) => {
   const ip = ipDe(req), local = /^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(ip);
   if (!local && limite(ip, 'consulta', 30, 3600e3)) throw 'Hemos conversado bastante 😊. Para seguir, escríbenos por WhatsApp o crea tu cuenta gratis.';
   const msg = limpio(b.mensaje, 500); if (!msg) throw 'Escribe tu pregunta 🙂';
+  const gratis = Date.now() < GRATIS_HASTA;
   const hist = (Array.isArray(b.historial) ? b.historial : []).slice(-6).filter(x => x && typeof x.content === 'string').map(x => ({ role: x.role === 'assistant' ? 'assistant' : 'user', content: String(x.content).slice(0, 500) }));
-  let texto = null;
-  try { texto = await interactivoM.ia([{ role: 'system', content: infoVentas() }, ...hist, { role: 'user', content: msg }], 280, { rapido: true }); } catch (e) { texto = null; }
-  if (!texto) { const g = Date.now() < GRATIS_HASTA; texto = `Con gusto te cuento 🙂. ProfeTok ordena tu aula (asistencia, notas, tareas, alertas) y mantiene informadas a las familias, con Libretín y su IA. ${g ? 'Ahora es gratis para todos hasta el 31 de enero de 2026.' : `El plan Docente cuesta S/ ${PLANES.docente.precio} al mes e incluye ${PLANES.docente.incluidos} alumnos.`} ¿Quieres crear tu cuenta gratis?`; }
-  return { texto };
+  let texto = null, respaldo = false;
+  try { texto = await interactivoM.ia([{ role: 'system', content: infoVentas() }, ...hist, { role: 'user', content: msg }], 320, { rapido: true }); } catch (e) { texto = null; }
+  if (!texto) { respaldo = true; texto = `Con gusto te cuento 🙂. ProfeTok ordena tu aula (asistencia, notas, tareas, alertas) y mantiene informadas a las familias, con Libretín y su IA. ${gratis ? 'Ahora es gratis para todos hasta el 31 de enero de 2026.' : `El plan Docente cuesta S/ ${PLANES.docente.precio} al mes e incluye ${PLANES.docente.incluidos} alumnos.`} ¿Quieres que te muestre cómo se ve?`; }
+  // Imagen real: la clave que eligió Libretín (lista blanca) o, si no eligió, se adivina por la pregunta.
+  let media = null, clave = null;
+  const mFoto = /(?:^|\n)\s*FOTO:\s*([a-z]+)\s*$/im.exec(texto);
+  if (mFoto) { clave = mFoto[1].toLowerCase(); texto = texto.replace(mFoto[0], '').trim(); }
+  if (!clave || !GALERIA[clave]) clave = claveFoto(msg) || (respaldo ? 'general' : null);
+  if (clave && GALERIA[clave]) { const g = GALERIA[clave]; media = { src: g.src, video: g.video, titulo: g.titulo }; }
+  return { texto, media, chips: chipsFoto(msg, gratis) };
 };
 LIBRES.add('POST /api/consulta');
 
