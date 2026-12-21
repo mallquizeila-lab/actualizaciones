@@ -72,7 +72,25 @@ try {
   ok(m.practica >= 2, '11· Relámpago suma práctica de hoy (ejercicios distintos)');
   ok(m.hoy >= 3 && m.metaCumplida === true, '12· meta del día cumplida al llegar a 3 actividades');
 
+  // 7) 🛡️ Escudo de racha: se gana con 5 días de actividad y protege 1 día perdido
+  const Carla = (await must('alumno', { aula_id: aula, nombres: 'Carla', apellidos: 'T', codigo_inst: 'C2' }, TOK)).id;
+  // 5 días seguidos de actividad terminando ANTEAYER (today-6..today-2), FALTA ayer, hoy aún sin actividad
+  for (const k of [6, 5, 4, 3, 2]) db.prepare('insert into intentos_item(alumno_id,item_id,correcto,ms,ts) values(?,?,?,?,?)').run(Carla, it, 1, 120, limaDay(k) + ' 12:00:00');
+  let c = await must('mi-meta?alumno=' + Carla, null, TOK);
+  ok(c.racha === 6, '13· el escudo cubre el día perdido: racha sigue (5 días + ayer protegido = 6)');
+  ok(c.escudoUsado === true, '14· avisa que un escudo salvó la racha');
+  ok(c.escudos === 0, '15· el escudo ganado (5 días = 1) quedó consumido');
+  ok(db.prepare('select count(*) n from racha_escudo where alumno_id=?').get(Carla).n === 1, '16· el día protegido queda registrado (1)');
+  c = await must('mi-meta?alumno=' + Carla, null, TOK);
+  ok(c.racha === 6 && db.prepare('select count(*) n from racha_escudo where alumno_id=?').get(Carla).n === 1, '17· idempotente: recargar NO gasta otro escudo');
+
+  // 8) Sin escudo suficiente, la racha se rompe
+  const Dani = (await must('alumno', { aula_id: aula, nombres: 'Dani', apellidos: 'U', codigo_inst: 'D2' }, TOK)).id;
+  db.prepare('insert into intentos_item(alumno_id,item_id,correcto,ms,ts) values(?,?,?,?,?)').run(Dani, it, 1, 120, limaDay(2) + ' 12:00:00'); // solo 1 día (anteayer)
+  const d = await must('mi-meta?alumno=' + Dani, null, TOK);
+  ok(d.escudos === 0 && d.racha === 0, '18· sin escudos (solo 1 día), faltar ayer rompe la racha');
+
   db.close();
-  console.log(fails ? `\n❌ ${fails} fallo(s)` : '\n✅ TODO BIEN (meta diaria: racha de bajo esfuerzo, meta de 3, semana de 7 días, aislada y segura)');
+  console.log(fails ? `\n❌ ${fails} fallo(s)` : '\n✅ TODO BIEN (meta diaria + escudo de racha: bajo esfuerzo, protección automática idempotente, aislada y segura)');
   srv.kill(); process.exit(fails ? 1 : 0);
 } catch (e) { console.log('❌ ' + e.message + '\n' + log.slice(-900)); srv.kill(); process.exit(1); }

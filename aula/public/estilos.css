@@ -355,7 +355,11 @@ html.js .rv.d1{transition-delay:.06s}html.js .rv.d2{transition-delay:.12s}html.j
 .refz-meta-sem{display:flex;gap:6px;flex-wrap:wrap}
 .refz-dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;background:#fff;border:2px solid #fed7aa;color:#c2410c}
 .refz-dot.on{background:#f97316;border-color:#f97316;color:#fff}
+.refz-dot.esc{background:#e0f2fe;border-color:#7dd3fc;color:#0369a1}
 .refz-dot.hoy{box-shadow:0 0 0 3px rgba(249,115,22,.25)}
+.refz-meta-esc{display:inline-flex;align-items:center;margin-left:6px;padding:0 10px;height:28px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:.76rem;border:2px solid #bae6fd}
+.refz-meta-esc.off{background:#f1f5f9;color:#64748b;border-color:#e2e8f0;font-weight:700}
+.refz-meta-hito.esc{background:#e0f2fe;color:#075985}
 .refz-meta-hito{margin-top:8px;display:inline-block;background:#fde68a;color:#854d0e;font-weight:800;font-size:.82rem;padding:4px 10px;border-radius:999px}
 .refz-meta-next{margin-top:8px;font-size:.8rem;color:#9a3412;font-weight:700}
 .refz-meta-right{display:flex;align-items:center;gap:14px;flex-shrink:0}

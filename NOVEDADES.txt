@@ -1,3 +1,8 @@
+9.187.0 · 🛡️ Escudo de racha: protege el hábito si el niño falta un día (inspirado en Duolingo)
+- Nuevo «escudo de racha» en la Meta diaria: si el alumno falta un día, un escudo lo cubre automáticamente y su racha NO se rompe (hasta 2 días seguidos). Se gana practicando: cada 5 días de actividad = 1 escudo; nada que pagar.
+- Todo a la vista en la tarjeta: cuántos escudos tiene (o a cuántos días del próximo), el día protegido aparece con 🛡️ en la semana, y Libretín avisa «¡Un escudo salvó tu racha!». Reduce el desánimo de perder el progreso por una falta.
+- Seguro y justo: el escudo solo se consume al faltar, queda registrado (no se gasta dos veces aunque recargue la página) y es privado por alumno. Costo S/ 0. Probado (gana, protege, idempotente, aislado).
+
 9.186.0 · 🔥 Meta diaria y Racha en el Aula de Refuerzo (hábito de estudio, inspirado en Duolingo)
 - Nueva tarjeta «Meta diaria de Libretín» al entrar al Aula de Refuerzo: muestra la 🔥 racha de días del alumno, su progreso de hoy (anillo «X/3») y los últimos 7 días. La racha se mantiene con SOLO 1 actividad al día (practicar un ejercicio O jugar) —así no se vuelve una barrera—, y la meta de 3 es un objetivo adicional que motiva. Celebra los hitos (3, 7, 14, 30… días) y Libretín anima con mensajes.
 - Reutiliza lo que ya existe (práctica + juegos): no crea puntos nuevos ni otro sistema; cada día con actividad cuenta. Botones directos «Practicar» y «Jugar». Privado por alumno: cada familia ve solo a sus hijos.

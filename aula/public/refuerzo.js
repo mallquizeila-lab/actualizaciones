@@ -168,9 +168,14 @@
         : racha > 0
           ? `¡No pierdas tu racha de <b>${racha}</b> día${racha === 1 ? '' : 's'}! Haz 1 actividad hoy. 🔥`
           : `¡Empieza tu racha hoy, ${esc(nombre1)}! Con 1 actividad ya cuenta. 💪`;
-    const hito = MT.hitoHoy ? `<div class="refz-meta-hito">🏆 ¡${racha} días seguidos! Eres imparable.</div>`
+    const escudos = MT.escudos || 0;
+    const hito = MT.escudoUsado ? `<div class="refz-meta-hito esc">🛡️ ¡Un escudo salvó tu racha! Sigue practicando.</div>`
+      : MT.hitoHoy ? `<div class="refz-meta-hito">🏆 ¡${racha} días seguidos! Eres imparable.</div>`
       : (MT.proximoHito && racha > 0 ? `<div class="refz-meta-next">🏅 A ${MT.proximoHito - racha} día${MT.proximoHito - racha === 1 ? '' : 's'} de tu próximo logro (${MT.proximoHito} días)</div>` : '');
-    const dias = (MT.semana || []).map(d => `<span class="refz-dot ${d.activo ? 'on' : ''} ${d.hoy ? 'hoy' : ''}" title="${d.hoy ? 'Hoy' : ''}">${d.activo ? '✓' : esc(d.dia)}</span>`).join('');
+    const dias = (MT.semana || []).map(d => `<span class="refz-dot ${d.activo ? 'on' : ''} ${d.escudo ? 'esc' : ''} ${d.hoy ? 'hoy' : ''}" title="${d.hoy ? 'Hoy' : (d.escudo ? 'Protegido por un escudo' : '')}">${d.activo ? '✓' : d.escudo ? '🛡️' : esc(d.dia)}</span>`).join('');
+    const chipEscudo = escudos > 0
+      ? `<span class="refz-meta-esc" title="Protegen tu racha si faltas un día">🛡️ ${escudos} escudo${escudos === 1 ? '' : 's'}</span>`
+      : `<span class="refz-meta-esc off" title="Practica para ganar escudos">🛡️ A ${MT.faltanEscudo || 5} día${(MT.faltanEscudo || 5) === 1 ? '' : 's'} de tu 1.ᵉʳ escudo</span>`;
     return `<div class="card refz-meta ${MT.hoyActivo ? 'on' : ''} ${MT.metaCumplida ? 'full' : ''}">
       <div class="refz-meta-flame">
         <div class="refz-meta-fire ${MT.hoyActivo ? '' : 'apag'}">🔥</div>
@@ -178,7 +183,7 @@
       </div>
       <div class="refz-meta-mid">
         <p class="refz-meta-msg">${msg}</p>
-        <div class="refz-meta-sem">${dias}</div>
+        <div class="refz-meta-sem">${dias}${chipEscudo}</div>
         ${hito}
       </div>
       <div class="refz-meta-right">
