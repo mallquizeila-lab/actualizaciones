@@ -14,6 +14,15 @@
   const capNivel = s => { s = String(s || '').trim(); return s ? s[0].toUpperCase() + s.slice(1) : 'Primaria'; };
   // Muestra el grado sin duplicar el símbolo: si ya trae ° (p. ej. "3.°") se respeta; si es "3", se agrega ".°".
   const gradoTxt = g => { g = String(g || '').trim(); return g ? (/[°º]/.test(g) ? g : g + '.°') : ''; };
+  // Identificador del aula SIEMPRE claro: nivel · grado · sección. Si el aula no tiene nivel (p. ej. academias/CEPRIN
+  // que no usan primaria/secundaria), antepone el NOMBRE del aula para que no quede ambiguo «1.° de qué».
+  const idAula = au => {
+    if (!au) return '';
+    const niv = String(au.nivel || '').trim();
+    const partes = [niv, gradoTxt(au.grado), au.seccion && ('"' + au.seccion + '"')].filter(Boolean);
+    if (!niv && au.nombre) partes.unshift(String(au.nombre).trim());
+    return partes.join(' · ') || String(au.nombre || '').trim();
+  };
 
   const estadoDe = n => n === 'alto' ? { t: 'Necesita apoyo', c: '#b91c1c', bg: '#fee2e2', emoji: '🟠' }
     : n === 'medio' ? { t: 'Atención', c: '#b45309', bg: '#fef3c7', emoji: '🟡' }
@@ -258,7 +267,7 @@
         ${hijos.length > 1 ? `<select id="refzHijo" class="refz-hijo">${hijos.map(h => `<option value="${h.id}" ${h.id === HIJO ? 'selected' : ''}>${esc(h.nombres)}</option>`).join('')}</select>` : ''}
         <div class="refz-perfil-top">${foto}
           <b class="refz-nom">${esc((a.nombres || '') + ' ' + (a.apellidos || ''))}</b>
-          <span class="chip">${esc([D.aula.nivel, gradoTxt(D.aula.grado), D.aula.seccion && ('"' + D.aula.seccion + '"')].filter(Boolean).join(' · ') || D.aula.nombre || '')}</span>
+          <span class="chip">${esc(idAula(D.aula))}</span>
           <div class="small muted" style="margin-top:4px">🏫 ${esc(D.colegio.nombre || '')}</div>
           <div class="small muted">📅 Año académico ${esc(D.aula.anio)}</div>
           <div class="chip" style="background:${est.bg};color:${est.c};margin-top:6px">${est.emoji} ${est.t}</div>
