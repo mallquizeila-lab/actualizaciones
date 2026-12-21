@@ -50,13 +50,22 @@ try {
   const temasMate1 = q('select distinct tema from items where curso_id=?', mate1).map(r => r.tema);
   ok(temasMate1.every(t => ['Sumas', 'Restas', 'Números', 'Comparar'].includes(t)), '2· el aula de 1.° recibe el banco de 1.° (distinto grado, distinto contenido) → ' + temasMate1.join(', '));
 
-  // ───────── 3) NO ELEGIBLE: un aula de secundaria no recibe nada (sin banco para su grado) ─────────
+  // ───────── 3a) SECUNDARIA: ahora SÍ es elegible (tiene banco de 1.°–5.°) ─────────
   const aulaSec = (await must('aula', { nombre: '1.° Sec', nivel: 'secundaria', grado: '1', seccion: 'A', escala: 'vigesimal' }, TOK)).id;
   const mateSec = (await cursosDe(aulaSec)).find(c => /Matem/i.test(c.nombre)).id;
-  ok(nItems(mateSec) === 0, '3· un aula NO elegible (secundaria) no recibe contenido automático');
+  ok(nItems(mateSec) === 2, '3a· un aula de secundaria 1.° recibe su contenido automático (Mate 2)');
   const estSec = await must('aula-contenido?aula=' + aulaSec, null, TOK);
-  ok(estSec.elegible === false, '3· el panel marca el aula de secundaria como NO elegible');
-  ok(mod.topUp(aulaSec) === 0, '3· el trabajo diario no agrega nada a un aula no elegible');
+  ok(estSec.elegible === true, '3a· el panel marca el aula de secundaria como elegible');
+  const temasSec = q('select distinct tema from items where curso_id=?', mateSec).map(r => r.tema);
+  ok(!temasSec.includes('Sumas') && !temasSec.includes('Restas'), '3a· secundaria no recibe operaciones de primaria (ni «Sumas» ni «Restas»)');
+
+  // ───────── 3b) NO ELEGIBLE: un aula de inicial no recibe nada (sin banco para su nivel) ─────────
+  const aulaIni = (await must('aula', { nombre: 'Inicial 5', nivel: 'inicial', grado: '5', seccion: 'A', escala: 'literal' }, TOK)).id;
+  const cursosIni = await cursosDe(aulaIni); const algunIni = cursosIni[0] && cursosIni[0].id;
+  ok(!algunIni || nItems(algunIni) === 0, '3b· un aula NO elegible (inicial) no recibe contenido automático');
+  const estIni = await must('aula-contenido?aula=' + aulaIni, null, TOK);
+  ok(estIni.elegible === false, '3b· el panel marca el aula de inicial como NO elegible');
+  ok(mod.topUp(aulaIni) === 0, '3b· el trabajo diario no agrega nada a un aula no elegible');
 
   // ───────── 4) 2/DÍA SIN DUPLICAR y sin inventar al agotarse ─────────
   nuevoDia(aula); const d2 = mod.topUp(aula); ok(nItems(mate) === 4 && d2 >= 2, '4· al día siguiente agrega 2 más por curso → Mate ' + nItems(mate));

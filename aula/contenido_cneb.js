@@ -104,6 +104,93 @@ const BANCO = {
       ],
     },
   },
+  secundaria: {
+    '1': {
+      matematica: [
+        M('Enteros', '¿Cuánto es (−5) + 8?', ['3', '−3', '13', '−13'], 0, 'En la recta, de −5 avanzamos 8: llegamos a 3.', 2),
+        M('Operaciones combinadas', '¿Cuánto es 2 + 3 × 4?', ['14', '20', '24', '11'], 0, 'Primero la multiplicación: 3 × 4 = 12; luego 2 + 12 = 14.', 2),
+        M('Potencias', '¿Cuánto es 2⁴?', ['16', '8', '6', '12'], 0, '2⁴ = 2 × 2 × 2 × 2 = 16.', 2),
+        M('Fracciones', '¿Cuánto es 2/3 de 9?', ['6', '3', '5', '9'], 0, '2/3 × 9 = 18/3 = 6.', 2),
+        C('Porcentajes', 'El 20% de 50 es ____', '10|diez', '20% = 20/100 × 50 = 10.', 2),
+        VF('Enteros', '(−3) × (−4) = 12.', 1, 'Menos por menos da más: 3 × 4 = 12.', 2),
+      ],
+      comunicacion: [
+        M('Tipos de texto', 'Un texto que cuenta hechos en orden es…', ['narrativo', 'argumentativo', 'descriptivo', 'instructivo'], 0, 'El texto narrativo relata hechos o acciones en una secuencia.', 2),
+        M('Conectores', '«Por lo tanto» es un conector de…', ['consecuencia', 'oposición', 'adición', 'tiempo'], 0, 'Indica la consecuencia o conclusión de algo.', 2),
+        M('Sustantivos', '¿Cuál es un sustantivo abstracto?', ['libertad', 'mesa', 'perro', 'árbol'], 0, 'El abstracto no se percibe con los sentidos: «libertad».', 2),
+        VF('Tilde diacrítica', '«él» (pronombre) lleva tilde para diferenciarse de «el» (artículo).', 1, 'Sí: la tilde diacrítica separa «él» (pronombre) de «el» (artículo).', 2),
+        C('Sílaba tónica', 'En «árbol», la sílaba que suena más fuerte es ____', 'ar|ár', 'La sílaba tónica de «ár-bol» es «ár».', 2),
+      ],
+    },
+    '2': {
+      matematica: [
+        M('Ecuaciones', 'Si x + 7 = 12, ¿cuánto vale x?', ['5', '19', '7', '4'], 0, 'x = 12 − 7 = 5.', 2),
+        M('Ecuaciones', 'Si 3x = 21, ¿cuánto vale x?', ['7', '18', '24', '3'], 0, 'x = 21 ÷ 3 = 7.', 2),
+        M('Raíces', '¿Cuánto es √81?', ['9', '8', '18', '81'], 0, '√81 = 9 porque 9 × 9 = 81.', 2),
+        M('Potencias', '¿Cuánto es 10³?', ['1000', '100', '30', '300'], 0, '10³ = 10 × 10 × 10 = 1000.', 2),
+        C('Proporcionalidad', 'Si 3 kg cuestan S/12, 1 kg cuesta S/____', '4|cuatro', '12 ÷ 3 = 4 soles por kilo.', 2),
+        VF('Estadística', 'El promedio de 4, 6 y 8 es 6.', 1, '(4 + 6 + 8) ÷ 3 = 18 ÷ 3 = 6.', 2),
+      ],
+      comunicacion: [
+        M('Figuras literarias', '«Sus ojos son dos luceros» es una…', ['metáfora', 'hipérbole', 'símil', 'anáfora'], 0, 'La metáfora identifica una cosa con otra sin usar «como».', 2),
+        M('Figuras literarias', '«Te lo dije mil veces» es una…', ['hipérbole', 'metáfora', 'símil', 'personificación'], 0, 'La hipérbole exagera para dar fuerza a la idea.', 2),
+        M('Clases de palabras', '«Rápidamente» es un…', ['adverbio', 'adjetivo', 'verbo', 'sustantivo'], 0, 'Los terminados en «-mente» indican modo: adverbio.', 2),
+        VF('Comparación', 'El símil compara dos cosas usando «como».', 1, 'Sí: «fuerte como un roble» es un símil.', 2),
+        C('Acentuación', 'Las palabras agudas llevan tilde si terminan en n, s o ____', 'vocal', 'Agudas con tilde: terminadas en n, s o vocal (ej. «sofá»).', 2),
+      ],
+    },
+    '3': {
+      matematica: [
+        M('Productos notables', '(x + 3)² es igual a…', ['x² + 6x + 9', 'x² + 9', 'x² + 3x + 9', 'x² + 6x + 6'], 0, '(a+b)² = a² + 2ab + b² = x² + 6x + 9.', 3),
+        M('Teorema de Pitágoras', 'Si los catetos miden 3 y 4, la hipotenusa mide…', ['5', '7', '6', '12'], 0, '3² + 4² = 9 + 16 = 25; √25 = 5.', 3),
+        M('Ecuaciones', 'Si 2x − 4 = 10, ¿cuánto vale x?', ['7', '3', '6', '14'], 0, '2x = 14, entonces x = 7.', 2),
+        M('Porcentajes', '¿Cuánto es el 15% de 200?', ['30', '15', '45', '20'], 0, '15/100 × 200 = 30.', 3),
+        C('Funciones', 'En y = 2x, si x = 5 entonces y = ____', '10|diez', 'y = 2 × 5 = 10.', 2),
+        VF('Probabilidad', 'La probabilidad de que salga cara al lanzar una moneda es 1/2.', 1, 'Hay 2 resultados posibles y 1 favorable: 1/2.', 2),
+      ],
+      comunicacion: [
+        M('Texto argumentativo', 'La postura que defiende el autor se llama…', ['tesis', 'argumento', 'conclusión', 'ejemplo'], 0, 'La tesis es la idea o postura central que se defiende.', 3),
+        M('Significado', 'El significado figurado o subjetivo de una palabra es…', ['connotativo', 'denotativo', 'literal', 'gramatical'], 0, 'La connotación es el sentido figurado o emocional.', 3),
+        M('Géneros literarios', 'Un poema pertenece al género…', ['lírico', 'narrativo', 'dramático', 'periodístico'], 0, 'El género lírico expresa sentimientos, como en la poesía.', 2),
+        VF('Sinónimos', 'Un sinónimo es una palabra de significado parecido.', 1, 'Sí: «alegre» y «contento» son sinónimos.', 2),
+        C('Conectores', 'Completa: «No estudió; ____ embargo, aprobó»', 'sin', '«Sin embargo» es un conector de contraste.', 2),
+      ],
+    },
+    '4': {
+      matematica: [
+        M('Factorización', 'x² − 9 es igual a…', ['(x + 3)(x − 3)', '(x − 3)²', '(x + 9)(x − 1)', '(x + 3)²'], 0, 'Diferencia de cuadrados: a² − b² = (a+b)(a−b).', 3),
+        M('Sistemas de ecuaciones', 'Si x + y = 10 y x − y = 2, ¿cuánto vale x?', ['6', '4', '8', '5'], 0, 'Sumando ambas: 2x = 12, x = 6.', 3),
+        M('Progresiones', 'En la secuencia 2, 5, 8, 11, … el siguiente número es…', ['14', '13', '15', '12'], 0, 'Se suma 3 cada vez: 11 + 3 = 14.', 2),
+        M('Geometría', 'El área de un círculo de radio 10 (π ≈ 3,14) es…', ['314', '31,4', '100', '628'], 0, 'Área = π r² = 3,14 × 10² = 314.', 3),
+        C('Trigonometría', 'El seno de 30° es ____ (escribe la fracción)', '1/2', 'sen 30° = 1/2 (valor notable).', 3),
+        VF('Progresiones', 'En una progresión aritmética la diferencia entre términos es constante.', 1, 'Sí: siempre se suma el mismo número (la razón).', 2),
+      ],
+      comunicacion: [
+        M('Texto expositivo', 'El propósito principal de un texto expositivo es…', ['informar o explicar', 'entretener', 'convencer', 'dar órdenes'], 0, 'El texto expositivo presenta información de forma clara y objetiva.', 3),
+        M('Figuras literarias', 'La repetición de sonidos («el ruido con que rueda la ronca tempestad») es…', ['aliteración', 'metáfora', 'hipérbole', 'elipsis'], 0, 'La aliteración repite sonidos para crear musicalidad.', 3),
+        M('Cohesión', 'Que las ideas de un texto estén bien conectadas se llama…', ['cohesión', 'ortografía', 'caligrafía', 'dicción'], 0, 'La cohesión enlaza las ideas con conectores y referencias.', 3),
+        VF('Ortografía', 'La letra «h» no se pronuncia en español.', 1, 'Sí: es muda, como en «hora» o «hueso».', 2),
+        C('Sintaxis', 'El núcleo del sujeto suele ser un ____', 'sustantivo', 'El núcleo del sujeto es normalmente un sustantivo o pronombre.', 3),
+      ],
+    },
+    '5': {
+      matematica: [
+        M('Ecuación cuadrática', 'Las soluciones de x² − 5x + 6 = 0 son…', ['2 y 3', '1 y 6', '−2 y −3', '5 y 6'], 0, 'Factoriza (x − 2)(x − 3) = 0 → x = 2 o x = 3.', 3),
+        M('Logaritmos', '¿Cuánto es log₂ 8?', ['3', '4', '2', '8'], 0, 'log₂ 8 = 3 porque 2³ = 8.', 3),
+        M('Progresión geométrica', 'En 3, 6, 12, 24, … el siguiente número es…', ['48', '36', '30', '60'], 0, 'Cada término se multiplica por 2: 24 × 2 = 48.', 3),
+        M('Probabilidad', 'Al lanzar un dado, la probabilidad de un número par es…', ['1/2', '1/3', '1/6', '2/3'], 0, 'Pares: 2, 4, 6 → 3 de 6 = 1/2.', 3),
+        C('Interés simple', 'El interés simple de S/1000 al 10% anual en 1 año es S/____', '100|cien', 'I = 1000 × 10% × 1 = 100.', 3),
+        VF('Funciones', 'La gráfica de una función cuadrática es una parábola.', 1, 'Sí: y = ax² + bx + c dibuja una parábola.', 2),
+      ],
+      comunicacion: [
+        M('Texto argumentativo', 'Los datos y razones que sostienen la tesis son los…', ['argumentos', 'títulos', 'gráficos', 'conectores'], 0, 'Los argumentos respaldan y justifican la tesis.', 3),
+        M('Figuras literarias', '«La luna me sonreía» es una…', ['personificación', 'metáfora', 'hipérbole', 'símil'], 0, 'La personificación da cualidades humanas a algo no humano.', 3),
+        M('Intención del texto', 'Un aviso publicitario busca sobre todo…', ['persuadir', 'narrar un cuento', 'dar la hora', 'describir un paisaje'], 0, 'La publicidad persuade para convencer o vender.', 3),
+        VF('Tipos de texto', 'En un ensayo el autor expone y defiende su punto de vista.', 1, 'Sí: el ensayo argumenta una postura personal.', 2),
+        C('Tilde diacrítica', 'En la pregunta «¿Por ____ llegaste tarde?», se escribe', 'que|qué', '«¿Por qué?» lleva tilde por ser interrogativo.', 3),
+      ],
+    },
+  },
 };
 
 function crear({ db, q, q1, run, veAlumno, alumnosVisibles }) {

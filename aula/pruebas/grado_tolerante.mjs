@@ -24,5 +24,15 @@ ok(m.curadosDe('primaria', '3°', 'Comunicación').length > 0, 'hay banco de Com
 // (se valida indirectamente: ambos formatos resuelven al mismo banco de 3.°)
 ok(m.curadosDe('primaria', '3', 'Matemática').length === m.curadosDe('primaria', '3.°', 'Matemática').length, '"3" y "3.°" resuelven el mismo banco');
 
+// Secundaria 1.°–5.° con banco de Matemática y Comunicación (sin cruce de grados).
+for (const g of ['1', '2', '3', '4', '5']) {
+  ok(m.elegible('secundaria', g + '.°'), `aula secundaria "${g}.°" es elegible`);
+  ok(m.curadosDe('secundaria', g + '.°', 'Matemática').length > 0, `hay banco de Matemática para ${g}.° de secundaria`);
+  ok(m.curadosDe('secundaria', g + '.°', 'Comunicación').length > 0, `hay banco de Comunicación para ${g}.° de secundaria`);
+}
+ok(!m.elegible('secundaria', '6'), 'secundaria 6.° (no existe) NO es elegible');
+// Aislamiento de nivel: 1.° de secundaria ≠ 1.° de primaria.
+ok(m.curadosDe('secundaria', '1.°', 'Matemática')[0].enunciado !== m.curadosDe('primaria', '1.°', 'Matemática')[0].enunciado, 'secundaria 1.° no trae contenido de primaria 1.°');
+
 if (fallos) { console.log(`\n❌ ${fallos} fallo(s)`); process.exit(1); }
 console.log('\n✅ TODO BIEN (grado tolerante: el contenido automático llega aunque el grado se escriba "3.°", "tercero", "III"…)');

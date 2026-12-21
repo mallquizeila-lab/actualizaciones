@@ -42,8 +42,10 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
   // Grado tolerante: "3", "3.°", "3°", "tercero", "III" → 3 (igual criterio que el contenido automático).
   const PALG = { primero: 1, segundo: 2, tercero: 3, cuarto: 4, quinto: 5, sexto: 6, i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6 };
   const gradoNum = grado => { const s = norm(grado); const d = s.match(/[1-6]/); if (d) return +d[0]; for (const k of Object.keys(PALG)) if (new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(s)) return PALG[k]; return 3; };
-  const opGrado = grado => {
-    const g = gradoNum(grado); let a, b, res, texto;
+  // Dificultad EFECTIVA: en secundaria subimos 6 niveles, así "1.° de secundaria" es más difícil que "6.° de primaria".
+  const gradoEfectivo = (nivel, grado) => gradoNum(grado) + (/secundaria/.test(norm(nivel)) ? 6 : 0);
+  const opGrado = (nivel, grado) => {
+    const g = gradoEfectivo(nivel, grado); let a, b, c, res, texto;
     if (g <= 2) {
       if (Math.random() < 0.5) { a = rnd(1, 12); b = rnd(1, 12); res = a + b; texto = `${a} + ${b}`; }
       else { a = rnd(5, 20); b = rnd(1, a); res = a - b; texto = `${a} − ${b}`; }
@@ -52,12 +54,21 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
       if (r < 0.4) { a = rnd(10, 60); b = rnd(5, 40); res = a + b; texto = `${a} + ${b}`; }
       else if (r < 0.7) { a = rnd(20, 90); b = rnd(1, a); res = a - b; texto = `${a} − ${b}`; }
       else { a = rnd(2, 9); b = rnd(2, 9); res = a * b; texto = `${a} × ${b}`; }
-    } else {
+    } else if (g <= 6) {
       const r = Math.random();
       if (r < 0.3) { a = rnd(20, 99); b = rnd(20, 99); res = a + b; texto = `${a} + ${b}`; }
       else if (r < 0.55) { a = rnd(2, 12); b = rnd(2, 12); res = a * b; texto = `${a} × ${b}`; }
       else if (r < 0.8) { b = rnd(2, 12); res = rnd(2, 12); a = b * res; texto = `${a} ÷ ${b}`; }
       else { a = rnd(50, 150); b = rnd(1, a); res = a - b; texto = `${a} − ${b}`; }
+    } else {
+      // Secundaria: cálculo mental más exigente (producto de 2 cifras, división exacta, cuadrados, jerarquía de operaciones, %).
+      const r = Math.random();
+      if (r < 0.25) { a = rnd(12, 30); b = rnd(3, 12); res = a * b; texto = `${a} × ${b}`; }
+      else if (r < 0.45) { b = rnd(3, 12); res = rnd(4, 15); a = b * res; texto = `${a} ÷ ${b}`; }
+      else if (r < 0.60) { a = rnd(4, 15); res = a * a; texto = `${a}²`; }
+      else if (r < 0.78) { a = rnd(100, 500); b = rnd(50, 400); res = a + b; texto = `${a} + ${b}`; }
+      else if (r < 0.90) { a = rnd(2, 20); b = rnd(2, 9); c = rnd(2, 9); res = a + b * c; texto = `${a} + ${b} × ${c}`; }
+      else { a = rnd(5, 90) * 10; res = a / 10; texto = `10% de ${a}`; }
     }
     return { texto, res };
   };
@@ -87,7 +98,7 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
   API['POST /api/juego/carrera-inicio'] = async ({ u, b }) => {
     const aid = quien(u, b); const al = datosAlumno(aid); if (!al) throw 404;
     const n = 24; const problemas = [], ans = [];
-    for (let i = 0; i < n; i++) { const o = opGrado(al.grado); problemas.push({ i, texto: o.texto }); ans.push(o.res); }
+    for (let i = 0; i < n; i++) { const o = opGrado(al.nivel, al.grado); problemas.push({ i, texto: o.texto }); ans.push(o.res); }
     let id; try { id = require('crypto').randomUUID(); } catch (e) { id = 'r' + Date.now() + Math.random().toString(36).slice(2); }
     run('insert into juego_ronda(id, alumno_id, juego, datos) values(?,?,?,?)', id, aid, 'carrera', JSON.stringify({ ans }));
     try { run("delete from juego_ronda where ts < datetime('now','-1 day')"); } catch (e) {}
@@ -111,7 +122,7 @@ function crear({ db, q, q1, run, veAlumno, alumnosVisibles, esStaff }) {
   API['GET /api/juego/memoria'] = async ({ u, url }) => {
     const aid = quien(u, null, url); const al = datosAlumno(aid); if (!al) throw 404;
     const pares = [], vistos = new Set(); let guard = 0;
-    while (pares.length < 6 && guard++ < 200) { const o = opGrado(al.grado); if (vistos.has(o.res) || vistos.has('t' + o.texto)) continue; vistos.add(o.res); vistos.add('t' + o.texto); pares.push({ a: o.texto, b: String(o.res) }); }
+    while (pares.length < 6 && guard++ < 200) { const o = opGrado(al.nivel, al.grado); if (vistos.has(o.res) || vistos.has('t' + o.texto)) continue; vistos.add(o.res); vistos.add('t' + o.texto); pares.push({ a: o.texto, b: String(o.res) }); }
     return { pares, parejas: pares.length };
   };
   API['POST /api/juego/memoria-fin'] = async ({ u, b }) => {
