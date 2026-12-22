@@ -1472,7 +1472,7 @@ http.createServer(async (req, res) => {
 <h2>🧩 ¿Tienes una web o un blog?</h2><p>Pon nuestros juegos gratis en tu página: <a href="/para-tu-web">códigos para tu web</a>.</p>
 <h2>📩 Contacto</h2><p>${correo ? `Escríbenos a <b>${esc(correo)}</b> (asunto: "Prensa" o "Creador").` : 'Escríbenos desde la página de <a href="/contacto.html">Contacto</a>.'}</p>` + PIE_NEON, { 'cache-control': 'public, max-age=900' });
     }
-    { const me = /^\/(en|pt|fr|de|it|id)(?:\/(games|game)(?:\/([a-z0-9-]{1,90}))?)?\/?$/.exec(u.pathname); if (me && proOn()) { // 🌍 Yupitok en otros idiomas (para todo el mundo)
+    { const me = /^\/(en|pt|fr|de|it|id)(?:\/(games|game)(?:\/([a-z0-9-]{1,90}))?)?\/?$/.exec(u.pathname); if (me && !proOn()) { res.writeHead(302, { location: '/' }); return res.end(); } if (me && proOn()) { // 🌍 Yupitok en otros idiomas (para todo el mundo)
       const L = me[1], T = TXT[L], todos = await proVisibles(), cats = await catsPro(), J7 = jugadas7(), sitio = getS('marca', null)?.nombre || 'Yupitok';
       const tile = g => `<a class="t" href="/${L}/game/${esc(g.s)}">${g.img ? `<img src="${esc(g.img)}" alt="${esc(g.t)}" loading="lazy">` : ''}<span>${esc(g.t)}</span></a>`;
       const cn = c => catL(c, L), cs = c => slugDe(catEn(c)), lc = c => T.lc ? cn(c).toLowerCase() : cn(c);
