@@ -1,3 +1,8 @@
+9.192.0 · 👩‍💼 Secretaria: al crear el aula ya queda conectada al docente (y nunca a su propio nombre por error)
+- Arreglo clave: cuando la secretaria crea un aula y elige al docente en «Docente a cargo», el aula y sus alumnos aparecen correctamente en el panel de ESE docente (probado de punta a punta en colegio y en instituto). Antes, si la secretaria NO elegía docente, el aula quedaba pegada a su propia cuenta y no aparecía en el panel de ningún docente; ahora queda «sin docente» (lista para asignar después), nunca a nombre de la secretaria.
+- La lista «Mis aulas» ahora muestra el docente a cargo también para la secretaria, y marca con «⚠️ sin docente» las aulas sin asignar, para que no se queden olvidadas.
+- Funciona igual para colegio e instituto (misma lógica, sin ramas distintas). Costo S/ 0. Probado: flujo completo secretaria→docente→panel en ambos tipos + prueba de humo 16/16 en verde.
+
 9.191.0 · 🌐 Yupitok listo para AdSense: sin enlaces rotos (404) y +10 guías de contenido propio
 - Arreglo clave para la aprobación de AdSense: las rutas de idioma (/en /pt /fr /de /it /id) daban 404 durante el modo revisión, pero la portada y el pie las seguían enlazando, así que el robot de Google caía en enlaces rotos. Ahora redirigen (302) a la portada, igual que /juegos. Rastreo completo del sitio: 148 páginas, 0 errores 404.
 - Contenido propio: 10 guías nuevas (de 25 a 35), de 360 a 490 palabras cada una, enlazadas a los cursos reales de la Academia: juegos de matemáticas para primaria, aprender inglés jugando, finanzas personales para jóvenes, crear tu página web, programación para principiantes, beneficios de los rompecabezas, juegos cristianos en familia, jugar en familia sin instalar, tests de personalidad y tiempo de pantalla saludable.
