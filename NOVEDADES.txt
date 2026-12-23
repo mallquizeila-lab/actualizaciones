@@ -1,3 +1,8 @@
+9.204.0 · 🧩 ProfeCrea Studio: biblioteca de recursos (dibujos y stickers) con buscador (Fase 2)
+- Nuevo panel «🧩 Recursos» con 20 dibujos propios (sin licencias de terceros) en 4 categorías: Útiles (lápiz, libro, regla, idea, globo, mochila), Naturaleza (sol, nube, árbol, flor, hoja, gota), Formas (flecha, visto, corazón, rayo) y Estímulo (estrella, carita, medalla, banderín).
+- Buscador por nombre o palabra clave; se insertan con un clic, se mueven, escalan y giran como cualquier objeto.
+- Son vectoriales: se ven nítidos a cualquier tamaño y se exportan limpios a SVG y PDF (no se pixelan).
+
 9.203.0 · 🎨 ProfeCrea Studio: efectos de texto, texto curvo, filtros de imagen y alineación (Fase 1)
 - Efectos de texto: sombra, contorno (con color), resaltado (con color), MAYÚSCULAS y espaciado entre letras. Botón «✨ Texto».
 - Texto curvo: dobla cualquier texto en arco (tipo arcoíris) con un control deslizante de −100 a 100.

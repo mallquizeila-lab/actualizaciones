@@ -90,6 +90,36 @@
     }
     g.textAlign = 'left';
   }
+  // ---------- Biblioteca de recursos SVG (dibujos propios, sin licencias de terceros) ----------
+  const _c = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+  const _pl = a => 'M' + a.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
+  const _rc = (x, y, w, h, r = 0) => r ? `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z` : `M${x} ${y}h${w}v${h}h${-w}Z`;
+  const _star = (cx, cy, ro, ri, n = 5) => { const a = []; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? ri : ro, ang = -Math.PI / 2 + i * Math.PI / n; a.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]); } return _pl(a); };
+  const _sunRays = () => { const o = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r1 = 27, r2 = 42, w = .13; o.push({ d: _pl([[50 + Math.cos(a - w) * r1, 50 + Math.sin(a - w) * r1], [50 + Math.cos(a) * r2, 50 + Math.sin(a) * r2], [50 + Math.cos(a + w) * r1, 50 + Math.sin(a + w) * r1]]), fill: '#f59e0b' }); } return o; };
+  const _flor = () => { const o = []; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; o.push({ d: _c(50 + Math.cos(a) * 16, 44 + Math.sin(a) * 16, 12), fill: '#f472b6' }); } o.push({ d: _rc(47, 54, 6, 30), fill: '#16a34a' }); o.push({ d: _c(50, 44, 10), fill: '#fde047' }); return o; };
+  const RECURSOS = [
+    { c: 'Útiles', n: 'Lápiz', kw: 'lapiz escribir utiles', p: [{ d: _rc(37, 14, 26, 8, 3), fill: '#f9a8d4' }, { d: _rc(37, 21, 26, 8), fill: '#9ca3af' }, { d: _rc(37, 29, 26, 39), fill: '#fbbf24' }, { d: _pl([[37, 68], [63, 68], [50, 86]]), fill: '#d9a066' }, { d: _pl([[45, 79], [55, 79], [50, 86]]), fill: '#374151' }] },
+    { c: 'Útiles', n: 'Libro', kw: 'libro leer lectura', p: [{ d: _pl([[12, 22], [50, 28], [88, 22], [88, 80], [50, 84], [12, 80]]), fill: '#2563eb' }, { d: _pl([[50, 32], [18, 27], [18, 74], [50, 79]]), fill: '#ffffff' }, { d: _pl([[50, 32], [82, 27], [82, 74], [50, 79]]), fill: '#eff6ff' }] },
+    { c: 'Útiles', n: 'Regla', kw: 'regla medir centimetros', p: [{ d: _rc(16, 40, 68, 20, 3), fill: '#34d399' }, { d: _rc(26, 40, 2.5, 9), fill: '#065f46' }, { d: _rc(38, 40, 2.5, 9), fill: '#065f46' }, { d: _rc(50, 40, 2.5, 9), fill: '#065f46' }, { d: _rc(62, 40, 2.5, 9), fill: '#065f46' }, { d: _rc(74, 40, 2.5, 9), fill: '#065f46' }] },
+    { c: 'Útiles', n: 'Idea', kw: 'bombilla idea foco luz', p: [..._sunRays().slice(0, 0), { d: _c(50, 42, 22), fill: '#fde68a' }, { d: _rc(42, 60, 16, 9, 2), fill: '#9ca3af' }, { d: _rc(44, 69, 12, 6, 2), fill: '#6b7280' }] },
+    { c: 'Útiles', n: 'Globo', kw: 'globo mundo mapa geografia tierra', p: [{ d: _c(50, 50, 30), fill: '#38bdf8' }, { d: _pl([[40, 34], [56, 31], [61, 46], [47, 51]]), fill: '#22c55e' }, { d: _pl([[55, 58], [69, 55], [66, 71], [51, 69]]), fill: '#22c55e' }] },
+    { c: 'Útiles', n: 'Mochila', kw: 'mochila escolar', p: [{ d: _rc(34, 20, 8, 18, 4), fill: '#db2777' }, { d: _rc(58, 20, 8, 18, 4), fill: '#db2777' }, { d: _rc(28, 34, 44, 50, 12), fill: '#f472b6' }, { d: _rc(28, 34, 44, 22, 12), fill: '#ec4899' }, { d: _rc(38, 58, 24, 22, 6), fill: '#fbcfe8' }] },
+    { c: 'Naturaleza', n: 'Sol', kw: 'sol dia clima verano', p: [..._sunRays(), { d: _c(50, 50, 22), fill: '#fbbf24' }] },
+    { c: 'Naturaleza', n: 'Nube', kw: 'nube clima cielo', p: [{ d: _rc(30, 56, 48, 18, 9), fill: '#bae6fd' }, { d: _c(40, 56, 16), fill: '#bae6fd' }, { d: _c(58, 52, 20), fill: '#bae6fd' }, { d: _c(70, 58, 13), fill: '#bae6fd' }] },
+    { c: 'Naturaleza', n: 'Árbol', kw: 'arbol planta bosque naturaleza', p: [{ d: _rc(45, 60, 10, 26), fill: '#92400e' }, { d: _c(50, 42, 24), fill: '#22c55e' }, { d: _c(36, 52, 15), fill: '#16a34a' }, { d: _c(64, 52, 15), fill: '#16a34a' }] },
+    { c: 'Naturaleza', n: 'Flor', kw: 'flor primavera naturaleza', p: _flor() },
+    { c: 'Naturaleza', n: 'Hoja', kw: 'hoja planta', p: [{ d: 'M50 16C72 28 72 62 50 84C28 62 28 28 50 16Z', fill: '#22c55e' }, { d: 'M50 24L50 76', fill: 'none', stroke: '#15803d', sw: 3 }] },
+    { c: 'Naturaleza', n: 'Gota', kw: 'gota agua lluvia', p: [{ d: 'M50 16C66 40 72 52 72 62a22 22 0 1 1 -44 0C28 52 34 40 50 16Z', fill: '#38bdf8' }] },
+    { c: 'Formas', n: 'Flecha', kw: 'flecha direccion derecha', p: [{ d: _pl([[20, 42], [58, 42], [58, 30], [82, 50], [58, 70], [58, 58], [20, 58]]), fill: '#6366f1' }] },
+    { c: 'Formas', n: 'Visto', kw: 'check visto correcto bien ok', p: [{ d: 'M24 52L44 72L80 28', fill: 'none', stroke: '#22c55e', sw: 12 }] },
+    { c: 'Formas', n: 'Corazón', kw: 'corazon amor', p: [{ d: 'M50 82C18 58 20 28 40 28C48 28 50 38 50 40C50 38 52 28 60 28C80 28 82 58 50 82Z', fill: '#ef4444' }] },
+    { c: 'Formas', n: 'Rayo', kw: 'rayo energia idea', p: [{ d: _pl([[54, 14], [30, 56], [46, 56], [42, 86], [72, 40], [54, 40]]), fill: '#f59e0b' }] },
+    { c: 'Estímulo', n: 'Estrella', kw: 'estrella premio excelente', p: [{ d: _star(50, 50, 32, 14), fill: '#fbbf24' }, { d: _star(50, 50, 16, 7), fill: '#fde68a' }] },
+    { c: 'Estímulo', n: 'Carita', kw: 'carita feliz sonrisa emoji', p: [{ d: _c(50, 50, 32), fill: '#fde047' }, { d: _c(40, 44, 4), fill: '#1f2937' }, { d: _c(60, 44, 4), fill: '#1f2937' }, { d: 'M36 58Q50 74 64 58', fill: 'none', stroke: '#1f2937', sw: 5 }] },
+    { c: 'Estímulo', n: 'Medalla', kw: 'medalla ganador logro premio', p: [{ d: _pl([[38, 18], [50, 46], [44, 48], [32, 22]]), fill: '#ef4444' }, { d: _pl([[62, 18], [68, 22], [56, 48], [50, 46]]), fill: '#3b82f6' }, { d: _c(50, 60, 22), fill: '#fbbf24' }, { d: _c(50, 60, 14), fill: '#fde68a' }, { d: _star(50, 60, 9, 4), fill: '#f59e0b' }] },
+    { c: 'Estímulo', n: 'Banderín', kw: 'banderin banner cartel excelente aviso', p: [{ d: _pl([[20, 40], [12, 51], [20, 62]]), fill: '#7c3aed' }, { d: _pl([[80, 40], [88, 51], [80, 62]]), fill: '#7c3aed' }, { d: _rc(20, 38, 60, 26, 6), fill: '#8b5cf6' }] }
+  ];
+  const svgThumb = (r, px = 46) => { let s = `<svg viewBox="0 0 100 100" width="${px}" height="${px}" xmlns="http://www.w3.org/2000/svg">`; for (const pa of r.p) s += `<path d="${pa.d}" fill="${pa.fill || 'none'}"${pa.stroke ? ` stroke="${pa.stroke}" stroke-width="${pa.sw || 2}" stroke-linecap="round" stroke-linejoin="round"` : ''}/>`; return s + '</svg>'; };
   function objPaint(g, o) {
     g.save(); g.globalAlpha = o.alpha != null ? o.alpha : 1; g.strokeStyle = o.color || '#000'; g.fillStyle = o.color || '#000'; g.lineWidth = o.width || 2; g.lineCap = 'round'; g.lineJoin = 'round';
     if (o.t === 'path') {
@@ -109,6 +139,7 @@
     else if (o.t === 'bubble') { bubblePath(g, o.x, o.y, o.w, o.h); if (o.fill) g.fill(); g.stroke(); }
     else if (o.t === 'text') { pintaTexto(g, o); }
     else if (o.t === 'note') { g.fillStyle = o.color || '#fde68a'; g.shadowColor = 'rgba(0,0,0,.15)'; g.shadowBlur = 8; g.shadowOffsetY = 3; rrr(g, o.x, o.y, o.w, o.h, 10); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#1f2937'; g.font = '16px Arial, sans-serif'; g.textBaseline = 'top'; wrapTxt(g, o.text || '', o.x + 10, o.y + 10, o.w - 20, 20); }
+    else if (o.t === 'svg' && o.paths) { const vb = o.vb || [0, 0, 100, 100]; g.translate(o.x, o.y); g.scale(o.w / vb[2], o.h / vb[3]); g.translate(-vb[0], -vb[1]); for (const pa of o.paths) { const p2 = new Path2D(pa.d); if (pa.fill && pa.fill !== 'none') { g.fillStyle = pa.fill; g.fill(p2); } if (pa.stroke) { g.strokeStyle = pa.stroke; g.lineWidth = pa.sw || 2; g.stroke(p2); } } }
     else if (o.t === 'image' && o._img) { try { if (o.filtro) { g.filter = filtroCss(o.filtro); g.drawImage(o._img, o.x, o.y, o.w, o.h); g.filter = 'none'; } else g.drawImage(o._img, o.x, o.y, o.w, o.h); } catch (e) {} }
     g.restore();
   }
@@ -317,6 +348,7 @@
     bar.appendChild(btn2('🎨 Fondos', () => togglePanel('fondos')));
     bar.appendChild(btn2('📑 Plantillas', () => togglePanel('plantillas')));
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
+    bar.appendChild(btn2('🧩 Recursos', () => togglePanel('recursos'), 'Dibujos y stickers (se exportan a SVG/PDF)'));
     if (diseno) bar.appendChild(btn2('🗂️ Capas', () => togglePanel('capas'), 'Capas'));
     if (diseno) bar.appendChild(btn2('⬄ Alinear', () => togglePanel('alinear'), 'Alinear al lienzo'));
     if (diseno) bar.appendChild(btn2('✨ Texto', () => togglePanel('texto'), 'Efectos de texto y texto curvo'));
@@ -507,12 +539,12 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', formas: '🔷 Formas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA', alinear: '⬄ Alinear', texto: '✨ Efectos de texto', filtros: '🎞️ Filtros de imagen' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', formas: '🔷 Formas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA', alinear: '⬄ Alinear', texto: '✨ Efectos de texto', filtros: '🎞️ Filtros de imagen', recursos: '🧩 Recursos' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'formas' ? panelFormas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : which === 'alinear' ? panelAlinear : which === 'texto' ? panelTexto : which === 'filtros' ? panelFiltros : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'formas' ? panelFormas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : which === 'alinear' ? panelAlinear : which === 'texto' ? panelTexto : which === 'filtros' ? panelFiltros : which === 'recursos' ? panelRecursos : panelAsistente)(side);
     }
     // ---------- panel: Formas (inserción de un clic) ----------
     function panelFormas(c) {
@@ -592,6 +624,26 @@
       grid.appendChild(tog('bn', '◼ Blanco y negro')); grid.appendChild(tog('sepia', '🟫 Sepia'));
       c.appendChild(grid);
       const reset = el('button', { className: 'btn2', textContent: '↺ Restablecer', style: 'margin-top:10px' }); reset.onclick = () => { o.filtro = { brillo: 100, contraste: 100, saturacion: 100, blur: 0 }; draw(); togglePanel('filtros'); togglePanel('filtros'); }; c.appendChild(reset);
+    }
+    // ---------- panel: Recursos (dibujos SVG propios con buscador) ----------
+    function panelRecursos(c) {
+      const buscar = el('input', { type: 'search', placeholder: '🔎 Buscar recurso…', style: 'width:100%;padding:7px 10px;border:1px solid #e2e8f0;border-radius:9px;font-size:13px;box-sizing:border-box' });
+      c.appendChild(buscar);
+      const cont = el('div', { style: 'margin-top:8px' }); c.appendChild(cont);
+      const insertar = r => { snap(); const T = 160; S.objs.push({ t: 'svg', x: Math.round((S.W - T) / 2), y: Math.round((S.H - T) / 2), w: T, h: T, vb: [0, 0, 100, 100], paths: r.p.map(pa => ({ ...pa })) }); S.sel = S.objs.length - 1; S.dirty = true; draw(); toast('➕ ' + r.n); };
+      const pinta = q => {
+        cont.innerHTML = ''; const ql = (q || '').trim().toLowerCase(); const cats = {};
+        for (const r of RECURSOS) { if (ql && !(r.n + ' ' + r.kw).toLowerCase().includes(ql)) continue; (cats[r.c] = cats[r.c] || []).push(r); }
+        const keys = Object.keys(cats);
+        if (!keys.length) { cont.appendChild(el('p', { className: 'small muted', textContent: 'Sin resultados.' })); return; }
+        for (const k of keys) {
+          cont.appendChild(el('div', { className: 'small muted', style: 'margin:8px 0 4px;font-weight:700', textContent: k }));
+          const grid = el('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px' });
+          for (const r of cats[k]) { const b = el('button', { title: r.n, style: 'border:1px solid #eef2f6;border-radius:9px;background:#fff;cursor:pointer;padding:5px;display:flex;align-items:center;justify-content:center' }); b.innerHTML = svgThumb(r, 42); b.onclick = () => insertar(r); grid.appendChild(b); }
+          cont.appendChild(grid);
+        }
+      };
+      buscar.oninput = () => pinta(buscar.value); pinta('');
     }
     function panelFondos(c) {
       const fondos = [['blanco', 'Blanco'], ['negro', 'Pizarrón'], ['cuadriculado', 'Cuadriculado'], ['rayado', 'Rayado'], ['caligrafia', 'Caligrafía'], ['cartesiano', 'Plano cartesiano'], ['matematica', 'Cuadrícula mat.'], ['bgcolor', 'Color…'], ['grad1', '🌊 Océano'], ['grad2', '🌅 Atardecer'], ['grad3', '🌿 Menta'], ['grad4', '🍬 Dulce'], ['grad5', '🔥 Fuego'], ['grad6', '🌲 Bosque']];
@@ -938,6 +990,7 @@
         else if (o.t === 'path') { const pts = (o.pts || []).map(p => p.x + ',' + p.y).join(' '); if (pts) body += '<polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="' + (o.width || 3) + '" stroke-linecap="round" stroke-linejoin="round"' + A(o) + '/>'; }
         else if (o.t === 'text') { const sz = o.size || 28, lines = String(o.text || '').split('\n'); body += '<text x="' + o.x + '" y="' + (o.y + sz * 0.85) + '" font-family="' + esc(o.font || 'Arial, sans-serif') + '" font-size="' + sz + '" font-weight="' + (o.bold ? '700' : '400') + '" fill="' + col + '"' + A(o) + '>' + lines.map((ln, i) => '<tspan x="' + o.x + '" dy="' + (i ? sz * 1.25 : 0) + '">' + esc(ln) + '</tspan>').join('') + '</text>'; }
         else if (o.t === 'note') { const n = norm(o); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" rx="10" fill="' + (o.color || '#fde68a') + '"' + A(o) + '/>'; const cpl = Math.max(6, Math.floor((n.w - 20) / 9)), ws = String(o.text || '').split(/\s+/); let ln = '', yy = n.y + 26; for (const w of ws) { if ((ln + ' ' + w).length > cpl && ln) { body += '<text x="' + (n.x + 10) + '" y="' + yy + '" font-family="Arial" font-size="16" fill="#1f2937">' + esc(ln) + '</text>'; ln = w; yy += 20; } else ln = ln ? ln + ' ' + w : w; } if (ln) body += '<text x="' + (n.x + 10) + '" y="' + yy + '" font-family="Arial" font-size="16" fill="#1f2937">' + esc(ln) + '</text>'; }
+        else if (o.t === 'svg' && o.paths) { const vb = o.vb || [0, 0, 100, 100], sx = o.w / vb[2], sy = o.h / vb[3]; let inner = ''; for (const pa of o.paths) inner += '<path d="' + pa.d + '" fill="' + (pa.fill || 'none') + '"' + (pa.stroke ? ' stroke="' + pa.stroke + '" stroke-width="' + (pa.sw || 2) + '" stroke-linecap="round" stroke-linejoin="round"' : '') + '/>'; body += '<g transform="translate(' + o.x + ' ' + o.y + ') scale(' + sx.toFixed(4) + ' ' + sy.toFixed(4) + ') translate(' + (-vb[0]) + ' ' + (-vb[1]) + ')"' + A(o) + '>' + inner + '</g>'; }
         else if (o.t === 'image' && o.src) { const n = norm(o); body += '<image x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" href="' + o.src + '"' + A(o) + '/>'; }
       }
       body += marcaSVG();
