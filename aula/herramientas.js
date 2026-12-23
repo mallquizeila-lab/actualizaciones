@@ -70,7 +70,7 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     { id: 'rutinas', grupo: 'moderno', nombre: 'Rutinas de pensamiento', lema: 'Veo, pienso, me pregunto' },
     { id: 'cooperativo', grupo: 'moderno', nombre: 'Cooperativo', lema: 'Roles y metas compartidas' }
   ];
-  const AREA_NOMBRE = { mat: 'Matemática', cyt: 'Ciencia y Tecnología', ps: 'Personal Social', com: 'Comunicación', art: 'Arte y Cultura', ef: 'Educación Física', rel: 'Educación Religiosa' };
+  const AREA_NOMBRE = { mat: 'Matemática', cyt: 'Ciencia y Tecnología', ps: 'Personal Social', com: 'Comunicación', art: 'Arte y Cultura', ef: 'Educación Física', rel: 'Educación Religiosa', dpcc: 'Desarrollo Personal, Ciudadanía y Cívica', cs: 'Ciencias Sociales', ept: 'Educación para el Trabajo', ing: 'Inglés como lengua extranjera' };
   const COMPETENCIAS = {
     mat: ['Resuelve problemas de cantidad', 'Resuelve problemas de regularidad, equivalencia y cambio', 'Resuelve problemas de forma, movimiento y localización', 'Resuelve problemas de gestión de datos e incertidumbre'],
     cyt: ['Indaga mediante métodos científicos para construir sus conocimientos', 'Explica el mundo natural y artificial en base a conocimientos sobre seres vivos; materia y energía; biodiversidad, Tierra y universo', 'Diseña y construye soluciones tecnológicas para resolver problemas de su entorno'],
@@ -78,7 +78,11 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     com: ['Se comunica oralmente en su lengua materna', 'Lee diversos tipos de textos escritos en su lengua materna', 'Escribe diversos tipos de textos en su lengua materna'],
     art: ['Aprecia de manera crítica manifestaciones artístico-culturales', 'Crea proyectos desde los lenguajes artísticos'],
     ef: ['Se desenvuelve de manera autónoma a través de su motricidad', 'Asume una vida saludable', 'Interactúa a través de sus habilidades sociomotrices'],
-    rel: ['Construye su identidad como persona humana, amada por Dios, digna, libre y trascendente', 'Asume la experiencia del encuentro personal y comunitario con Dios']
+    rel: ['Construye su identidad como persona humana, amada por Dios, digna, libre y trascendente', 'Asume la experiencia del encuentro personal y comunitario con Dios'],
+    dpcc: ['Construye su identidad', 'Convive y participa democráticamente en la búsqueda del bien común'],
+    cs: ['Construye interpretaciones históricas', 'Gestiona responsablemente el espacio y el ambiente', 'Gestiona responsablemente los recursos económicos'],
+    ept: ['Gestiona proyectos de emprendimiento económico o social'],
+    ing: ['Se comunica oralmente en inglés como lengua extranjera', 'Lee diversos tipos de textos escritos en inglés como lengua extranjera', 'Escribe diversos tipos de textos en inglés como lengua extranjera']
   };
   function normalizar(s, meta) {
     s = s && typeof s === 'object' ? s : {}; const g = s.guia || {}, v = s.visual || {}, l = s.libro || {}, o = v.organizador || {};
@@ -115,7 +119,9 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     const dur = Math.max(30, Math.min(180, parseInt(b.duracion, 10) || 90));
     const [m1, m2, m3] = reparto(dur);
     const ctx = limpio(b.contexto, 400);
-    const sistema = `Eres «Libretín», especialista en planificación curricular de Educación Primaria del Perú (currículo nacional vigente: Currículo Nacional de la Educación Básica y Programa Curricular de Educación Primaria del MINEDU, en su versión vigente y sus modificatorias más recientes). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo. Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
+    const esSec = /secundaria/i.test(grado);
+    const nivelTxt = esSec ? 'Secundaria' : 'Primaria';
+    const sistema = `Eres «Libretín», especialista en planificación curricular de Educación ${nivelTxt} del Perú (currículo nacional vigente: Currículo Nacional de la Educación Básica y Programa Curricular de Educación ${nivelTxt} del MINEDU, en su versión vigente y sus modificatorias más recientes). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo.${esSec ? ' Ajusta el lenguaje, la exigencia cognitiva y los ejemplos a adolescentes de Secundaria.' : ''} Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
     const envio = fotos.length
       ? `Te envío ${fotos.length} imagen(es), en orden, de páginas del libro o cuaderno de trabajo del MINEDU para esta clase.`
       : `No te envío imágenes; trabaja con el contenido en texto de los documentos que te paso.`;

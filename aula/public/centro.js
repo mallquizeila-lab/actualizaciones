@@ -70,8 +70,14 @@
   const byId = id => TOOLS.find(t => t.id === id);
 
   // Datos para la herramienta «Sesión desde el libro» (deben coincidir con herramientas.js del servidor)
-  const SE_AREAS = [['mat', 'Matemática'], ['com', 'Comunicación'], ['cyt', 'Ciencia y Tecnología'], ['ps', 'Personal Social'], ['art', 'Arte y Cultura'], ['ef', 'Educación Física'], ['rel', 'Educación Religiosa']];
-  const SE_GRADOS = ['1.er grado', '2.° grado', '3.er grado', '4.° grado', '5.° grado', '6.° grado'];
+  const SE_AREAS = {
+    'Áreas comunes': [['mat', 'Matemática'], ['com', 'Comunicación'], ['cyt', 'Ciencia y Tecnología'], ['ps', 'Personal Social'], ['art', 'Arte y Cultura'], ['ef', 'Educación Física'], ['rel', 'Educación Religiosa']],
+    'Secundaria (adicionales)': [['dpcc', 'Desarrollo Personal, Ciudadanía y Cívica'], ['cs', 'Ciencias Sociales'], ['ept', 'Educación para el Trabajo'], ['ing', 'Inglés']]
+  };
+  const SE_GRADOS = {
+    'Primaria': ['1.er grado', '2.° grado', '3.er grado', '4.° grado', '5.° grado', '6.° grado'],
+    'Secundaria': ['1.° secundaria', '2.° secundaria', '3.° secundaria', '4.° secundaria', '5.° secundaria']
+  };
   const SE_ESTILOS = [
     { id: 'ludico', g: 'clasico', n: 'Lúdico', l: 'Aprende jugando' },
     { id: 'directo', g: 'clasico', n: 'Paso a paso', l: 'Simple y directo' },
@@ -260,8 +266,8 @@
         <input type="file" id="seFile" accept="image/*,application/pdf,.pdf,.docx,.doc,.txt,.md,.csv,.rtf" multiple hidden>
         <div class="se-fotos" id="seGrid"></div>
         <div class="se-docs" id="seDocs"></div>
-        <div class="grid g2" style="margin-top:10px"><div><label>Grado</label><select name="grado">${SE_GRADOS.map((g, i) => `<option${i === 2 ? ' selected' : ''}>${g}</option>`).join('')}</select></div>
-          <div><label>Área</label><select name="area">${SE_AREAS.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</select></div></div>
+        <div class="grid g2" style="margin-top:10px"><div><label>Grado</label><select name="grado">${Object.entries(SE_GRADOS).map(([grupo, arr]) => `<optgroup label="${grupo}">${arr.map(g => `<option${g === '3.er grado' ? ' selected' : ''}>${g}</option>`).join('')}</optgroup>`).join('')}</select></div>
+          <div><label>Área</label><select name="area">${Object.entries(SE_AREAS).map(([grupo, arr]) => `<optgroup label="${grupo}">${arr.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</optgroup>`).join('')}</select></div></div>
         <div class="grid g2"><div><label>Duración (minutos)</label><select name="duracion"><option>45</option><option>60</option><option selected>90</option><option>120</option></select></div>
           <div><label>Contexto del aula <small class="muted">(opcional)</small></label><input name="contexto" placeholder="Ej: aula multigrado, pocos materiales"></div></div>
         <label style="margin-top:4px">Estilo de enseñanza</label>${estilosHTML}
@@ -467,7 +473,7 @@
       <div id="puenteBox" style="margin-top:10px"></div>`;
     out.appendChild(pan);
     pan.querySelector('[data-pficha]').onclick = () => {
-      const areaF = { com: 'comunicacion', mat: 'matematica', cyt: 'ciencia', ps: 'historia', art: 'practica', ef: 'practica', rel: 'practica' };
+      const areaF = { com: 'comunicacion', mat: 'matematica', cyt: 'ciencia', ps: 'historia', art: 'practica', ef: 'practica', rel: 'practica', dpcc: 'historia', cs: 'historia', ept: 'practica', ing: 'comunicacion' };
       herrForm('fichas', { tema: s.tema || s.titulo || '', grado: s._grado || '', tipo: areaF[s._area] || 'lectura' });
     };
     pan.querySelector('[data-peval]').onclick = () => pintarEval(pan.querySelector('#puenteBox'), s, crit);

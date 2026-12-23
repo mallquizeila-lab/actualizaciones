@@ -1,3 +1,9 @@
+9.202.0 · 🏫 «Sesión desde el libro» ahora también para Secundaria
+- El selector de Grado ahora tiene Primaria (1.°–6.°) y Secundaria (1.°–5.°), agrupados.
+- Se agregaron las áreas de secundaria: Desarrollo Personal Ciudadanía y Cívica, Ciencias Sociales, Educación para el Trabajo e Inglés.
+- Libretín adapta la sesión al nivel elegido (lenguaje y exigencia de Primaria o de Secundaria, con las competencias oficiales del área).
+- El Planificador y el Generador de fichas ya admitían secundaria.
+
 9.201.0 · 🪪 Tu rol siempre visible en el encabezado (Dirección / Secretaría / Docente)
 - Ahora, en todos los paneles, debajo del nombre de tu institución aparece tu rol y tu nombre: «Dirección · Rosa Pérez», «Secretaría · Eva», «Docente · Juan». Así se sabe al instante con qué tipo de cuenta estás entrando.
 
