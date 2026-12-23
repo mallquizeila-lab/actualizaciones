@@ -829,6 +829,10 @@ for (const [k, f] of Object.entries(refuerzoM.API)) API[k] = f;
 const perfilM = require('./perfil').crear({ q, q1, veAlumno, fichaAlumno, riesgo, logros });
 for (const [k, f] of Object.entries(perfilM.API)) API[k] = f;
 
+// 🎓 Multi-especialidad (CETPRO / institutos): Especialidad → Módulo → Curso + avance por alumno (ver especialidades.js)
+const especialidadesM = require('./especialidades').crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff });
+for (const [k, f] of Object.entries(especialidadesM.API)) API[k] = f;
+
 // 🗂️ Expediente integral + seguimiento socioemocional cifrado (ver expediente.js) — Ley 29733
 const expedienteM = require('./expediente').crear({ db, q, q1, run, limpio, veAlumno, audit, getS, E, riesgo });
 for (const [k, f] of Object.entries(expedienteM.API)) API[k] = f;

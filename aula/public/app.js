@@ -624,13 +624,13 @@ ${docenteHTML}
 
   async function aula(id, tab) {
     const sec = YO.usuario.rol === 'secretaria', ocultar = sec ? ['dictar', 'corregir', 'notas', 'practica'] : [];
-    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
+    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ...(esInst() ? [['avance', '🎓 Avance']] : []), ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
     if (ocultar.includes(tab)) tab = 'alumnos';
     app.innerHTML = marco(menuStaff(), `#/aula/${id}/alumnos`); const M = $('#main');
     let D; try { D = await api('aula?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">${esc(D.aula.nombre)}</h2><small class="muted">${esc([D.aula.nivel, D.aula.grado, D.aula.seccion].filter(Boolean).join(' · '))} · ${D.alumnos.length} alumnos</small></div>${D.aula.meet ? `<a class="btn verde sm" href="${esc(D.aula.meet)}" target="_blank" rel="noopener">🎥 Abrir clase en Meet</a>` : ''}</div>
 <div class="fila" style="margin:12px 0;overflow-x:auto;flex-wrap:nowrap">${TABS.map(([k, t]) => `<a class="btn ${k === tab ? '' : 'sec'} sm" href="#/aula/${id}/${k}">${t}</a>`).join('')}</div><div id="tab"></div>`;
-    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
+    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, avance: tAvance, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
   }
   // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura
   const PROV_R = { youtube: ['▶️', 'YouTube'], tiktok: ['🎵', 'TikTok'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
@@ -1011,6 +1011,70 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
     T.onclick = async e => { const m = e.target.closest('[data-m]'); if (m) { const al = m.closest('[data-al]').dataset.al; marcas[al] = m.dataset.m; m.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === m)); }
       if (e.target.closest('[data-todos]')) { D.alumnos.forEach(a => { if (!marcas[a.id]) marcas[a.id] = 'P'; }); T.querySelectorAll('[data-al]').forEach(g => { const k = marcas[g.dataset.al]; g.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === k)); }); }
       const g = e.target.closest('[data-guardar]'); if (g) conBoton(g, async () => { const modo = await OFF.guardar('asistencia', { aula_id: D.aula.id, fecha, marcas }, 'asistencia'); toast(modo === 'online' ? '✅ Asistencia guardada' : '📥 Guardada sin conexión: se sincroniza sola cuando vuelva la señal'); }); };
+    pintar();
+  }
+  // 🎓 Avance por especialidad (CETPRO / institutos): Especialidad → Módulo → Curso, estado por alumno.
+  async function tAvance(T, D) {
+    const puedeGestionar = ['docente', 'director'].includes(YO.usuario.rol);
+    const sel = { esp: 0, modulo: 0, estado: '', q: '' };
+    const EST = { completado: ['✅', '#16a34a', '#dcfce7'], en_proceso: ['🟡', '#b45309', '#fef9c3'], pendiente: ['⬜', '#64748b', '#f1f5f9'] };
+    const SIG = { pendiente: 'en_proceso', en_proceso: 'completado', completado: 'pendiente' };
+
+    async function gestionar() {
+      let data; try { data = await api('especialidades'); } catch (e) { return toast('⚠️ ' + e.message); }
+      const dibCur = c => `<span class="chip" style="cursor:pointer" data-ecur="${c.id}" data-nom="${esc(c.nombre)}" title="Editar">${esc(c.nombre)} ✏️</span>`;
+      const dibMod = m => `<div style="margin:6px 0 6px 6px;border-left:2px solid #e2e8f0;padding-left:8px"><div class="fila entre"><b class="small">📦 ${esc(m.nombre)}</b><span class="fila" style="gap:4px"><button class="btn sec sm" data-emod="${m.id}" data-nom="${esc(m.nombre)}">✏️</button><button class="btn sec sm" data-amod="${m.id}" title="Archivar">🗑</button></span></div><div class="fila" style="flex-wrap:wrap;gap:4px;margin:4px 0">${m.cursos.map(dibCur).join('') || '<span class="muted small">sin cursos</span>'} <button class="btn sec sm" data-ncur="${m.id}">➕ curso</button></div></div>`;
+      const dibEsp = e => `<div class="card" style="padding:10px;margin:8px 0"><div class="fila entre"><b>🎓 ${esc(e.nombre)}</b><span class="fila" style="gap:4px"><button class="btn sec sm" data-eesp="${e.id}" data-nom="${esc(e.nombre)}">✏️</button><button class="btn sec sm" data-aesp="${e.id}" title="Archivar">🗑</button></span></div>${e.modulos.map(dibMod).join('')}<button class="btn sec sm" data-nmod="${e.id}">➕ módulo</button></div>`;
+      const d = modal(`<h2>⚙️ Especialidades, módulos y cursos</h2><p class="small muted" style="margin-top:-6px">Organiza aquí tu catálogo. Archivar conserva el historial de los alumnos.</p>${data.especialidades.length ? data.especialidades.map(dibEsp).join('') : '<p class="muted">Aún no tienes especialidades.</p>'}<div class="fila" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-nesp>➕ Nueva especialidad</button>${data.especialidades.length ? '' : '<button class="btn sec" data-seed>🌱 Sembrar ejemplo (Computación)</button>'}<button class="btn sec" type="button" data-cerrar>Cerrar</button></div>`);
+      const recar = async () => { d.remove(); await gestionar(); };
+      const con = (btn, fn) => conBoton(btn, async () => { try { await fn(); } catch (e) { toast('⚠️ ' + e.message); return; } });
+      d.onclick = async e => {
+        if (e.target.closest('[data-cerrar]')) return;
+        const t = e.target.closest('button,[data-ecur]'); if (!t || !d.contains(t)) return;
+        const ds = t.dataset;
+        if ('seed' in ds) return con(t, async () => { await api('esp-seed', {}); toast('🌱 Sembrado'); await recar(); });
+        if ('nesp' in ds) { const n = prompt('Nombre de la especialidad (ej. Computación):'); if (n && n.trim()) con(t, async () => { await api('especialidad', { nombre: n.trim() }); await recar(); }); return; }
+        if (ds.eesp) { const n = prompt('Nuevo nombre:', ds.nom); if (n && n.trim()) con(t, async () => { await api('especialidad', { id: +ds.eesp, nombre: n.trim() }); await recar(); }); return; }
+        if (ds.aesp) { if (confirm('¿Archivar esta especialidad? No se borra el historial.')) con(t, async () => { await api('especialidad', { id: +ds.aesp, archivar: 1 }); await recar(); }); return; }
+        if (ds.nmod) { const n = prompt('Nombre del módulo:'); if (n && n.trim()) con(t, async () => { await api('modulo', { especialidad_id: +ds.nmod, nombre: n.trim() }); await recar(); }); return; }
+        if (ds.emod) { const n = prompt('Nuevo nombre del módulo:', ds.nom); if (n && n.trim()) con(t, async () => { await api('modulo', { id: +ds.emod, nombre: n.trim() }); await recar(); }); return; }
+        if (ds.amod) { if (confirm('¿Archivar este módulo?')) con(t, async () => { await api('modulo', { id: +ds.amod, archivar: 1 }); await recar(); }); return; }
+        if (ds.ncur) { const n = prompt('Nombre del curso:'); if (n && n.trim()) con(t, async () => { await api('curso-esp', { modulo_id: +ds.ncur, nombre: n.trim() }); await recar(); }); return; }
+        if (ds.ecur) { const n = prompt('Nuevo nombre del curso:', ds.nom); if (n && n.trim()) con(t, async () => { await api('curso-esp', { id: +ds.ecur, nombre: n.trim() }); await recar(); }); return; }
+      };
+    }
+
+    async function pintar() {
+      let data; try { data = await api('esp-avance?aula=' + D.aula.id + (sel.esp ? '&especialidad=' + sel.esp : '')); } catch (e) { T.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; }
+      sel.esp = data.especialidad?.id || 0;
+      if (!data.especialidades.length) {
+        T.innerHTML = `<div class="card vacio"><b>🎓 Avance por especialidad</b><p class="muted">Organiza tus cursos en <b>Especialidad → Módulo → Curso</b> y lleva el avance de cada alumno: ⬜ pendiente, 🟡 en proceso, ✅ completado. Ideal para CETPRO e institutos.</p>${puedeGestionar ? '<div class="fila" style="gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn" data-seed>🌱 Sembrar ejemplo (Computación)</button><button class="btn sec" data-gest>⚙️ Crear la mía</button></div>' : '<p class="muted small">Pídele a tu docente o director que configure las especialidades.</p>'}</div>`;
+        T.querySelector('[data-seed]')?.addEventListener('click', e => conBoton(e.target, async () => { try { await api('esp-seed', {}); toast('🌱 Listo'); pintar(); } catch (er) { toast('⚠️ ' + er.message); } }));
+        T.querySelector('[data-gest]')?.addEventListener('click', () => gestionar());
+        return;
+      }
+      const esp = data.especialidad;
+      const mods = (esp?.modulos || []).filter(m => !sel.modulo || m.id === sel.modulo);
+      const matchEstado = est => !sel.estado || (est || 'pendiente') === sel.estado;
+      const q = sel.q.trim().toLowerCase();
+      const inscritos = data.alumnos.filter(a => a.especialidad_id === esp.id && (!q || (a.apellidos + ' ' + a.nombre).toLowerCase().includes(q)));
+      const otros = data.alumnos.filter(a => a.especialidad_id !== esp.id);
+      const chip = (al, c) => { const est = al.progreso[c.id] || 'pendiente'; const [ic, col, bg] = EST[est]; return `<button class="chip" data-al="${al.id}" data-cur="${c.id}" data-est="${est}" data-nom="${esc(c.nombre)}" ${puedeGestionar ? '' : 'disabled'} style="cursor:${puedeGestionar ? 'pointer' : 'default'};background:${bg};color:${col};border:1px solid ${col}55;margin:2px">${ic} ${esc(c.nombre)}</button>`; };
+      const prog = al => { const cs = esp.modulos.flatMap(m => m.cursos); const comp = cs.filter(c => al.progreso[c.id] === 'completado').length; return `${comp}/${cs.length}`; };
+      const card = al => `<div class="card" style="margin:8px 0"><div class="fila entre"><b>${esc(al.apellidos + ', ' + al.nombre)}</b><span class="chip" style="background:#ecfeff">✅ ${prog(al)}</span></div>${mods.map(m => { const cs = m.cursos.filter(c => matchEstado(al.progreso[c.id])); return cs.length ? `<div style="margin-top:6px"><div class="muted small" style="font-weight:700">📦 ${esc(m.nombre)}</div><div class="fila" style="flex-wrap:wrap">${cs.map(c => chip(al, c)).join('')}</div></div>` : ''; }).join('') || '<div class="muted small" style="margin-top:6px">— sin cursos en este filtro —</div>'}</div>`;
+      const espOpts = data.especialidades.map(e => `<option value="${e.id}" ${e.id === esp.id ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('');
+      const modOpts = ['<option value="0">Todos los módulos</option>'].concat((esp.modulos || []).map(m => `<option value="${m.id}" ${m.id === sel.modulo ? 'selected' : ''}>${esc(m.nombre)}</option>`)).join('');
+      T.innerHTML = `<div class="fila entre" style="flex-wrap:wrap;gap:8px;margin-bottom:8px"><div class="fila" style="gap:6px;flex-wrap:wrap"><select id="avEsp">${espOpts}</select><select id="avMod">${modOpts}</select></div>${puedeGestionar ? '<button class="btn sec sm" id="avGest">⚙️ Gestionar</button>' : ''}</div><div class="fila" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><input id="avQ" placeholder="🔎 Buscar alumno" value="${esc(sel.q)}" style="flex:1;min-width:140px">${['', 'pendiente', 'en_proceso', 'completado'].map(s => `<button class="btn ${sel.estado === s ? '' : 'sec'} sm" data-fe="${s}">${s === '' ? 'Todos' : EST[s][0]}</button>`).join('')}</div>${inscritos.length ? inscritos.map(card).join('') : '<div class="card vacio">Ningún alumno inscrito en esta especialidad todavía. Inscríbelos abajo. 👇</div>'}${otros.length ? `<details style="margin-top:10px"><summary style="cursor:pointer"><b>➕ Inscribir alumnos en ${esc(esp.nombre)}</b> <span class="muted small">(${otros.length})</span></summary><div class="card" style="margin-top:6px">${otros.map(a => `<div class="fila entre" style="padding:4px 0"><span>${esc(a.apellidos + ', ' + a.nombre)}${a.especialidad_id ? ' <span class="muted small">(en otra especialidad)</span>' : ''}</span><button class="btn sec sm" data-insc="${a.id}">Inscribir</button></div>`).join('')}</div></details>` : ''}`;
+      T.querySelector('#avEsp').onchange = e => { sel.esp = +e.target.value; sel.modulo = 0; pintar(); };
+      T.querySelector('#avMod').onchange = e => { sel.modulo = +e.target.value; pintar(); };
+      T.querySelector('#avGest')?.addEventListener('click', () => gestionar());
+      const qi = T.querySelector('#avQ'); qi.oninput = () => { sel.q = qi.value; }; qi.onchange = () => pintar(); qi.onkeyup = e => { if (e.key === 'Enter') pintar(); };
+      T.onclick = async e => {
+        const fe = e.target.closest('[data-fe]'); if (fe) { sel.estado = fe.dataset.fe; return pintar(); }
+        const ins = e.target.closest('[data-insc]'); if (ins) return conBoton(ins, async () => { try { await api('alumno-especialidad', { alumno_id: +ins.dataset.insc, especialidad_id: esp.id }); toast('✅ Inscrito'); pintar(); } catch (er) { toast('⚠️ ' + er.message); } });
+        const ch = e.target.closest('[data-al][data-cur]'); if (ch && puedeGestionar) { const nuevo = SIG[ch.dataset.est] || 'en_proceso'; return conBoton(ch, async () => { try { const r = await api('progreso', { alumno_id: +ch.dataset.al, curso_id: +ch.dataset.cur, estado: nuevo }); const [ic, col, bg] = EST[r.estado]; ch.dataset.est = r.estado; ch.style.background = bg; ch.style.color = col; ch.style.borderColor = col + '55'; ch.innerHTML = ic + ' ' + esc(ch.dataset.nom); } catch (er) { toast('⚠️ ' + er.message); } }); }
+      };
+    }
     pintar();
   }
   async function tNotas(T, D) {
