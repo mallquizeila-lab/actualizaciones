@@ -1,3 +1,12 @@
+9.203.0 · 🎨 ProfeCrea Studio: efectos de texto, texto curvo, filtros de imagen y alineación (Fase 1)
+- Efectos de texto: sombra, contorno (con color), resaltado (con color), MAYÚSCULAS y espaciado entre letras. Botón «✨ Texto».
+- Texto curvo: dobla cualquier texto en arco (tipo arcoíris) con un control deslizante de −100 a 100.
+- Filtros de imagen: brillo, contraste, saturación, blanco y negro, sepia y desenfoque. Botón «🎞️ Filtros».
+- Alineación al lienzo (izquierda/centro/derecha, arriba/medio/abajo) con el botón «⬄ Alinear».
+- Guías de ajuste (snap): al arrastrar, los objetos se enganchan solos a bordes y centros de los demás y del lienzo (líneas rosadas).
+- Atajos de teclado: flechas para mover (Mayús = 10 px), Escape para deseleccionar, Supr para borrar.
+- Más tipografías (Verdana, Tahoma, Palatino, Garamond, Script…). Todo sale igual en pantalla, PNG, SVG y PDF.
+
 9.202.0 · 🏫 «Sesión desde el libro» ahora también para Secundaria
 - El selector de Grado ahora tiene Primaria (1.°–6.°) y Secundaria (1.°–5.°), agrupados.
 - Se agregaron las áreas de secundaria: Desarrollo Personal Ciudadanía y Cívica, Ciencias Sociales, Educación para el Trabajo e Inglés.

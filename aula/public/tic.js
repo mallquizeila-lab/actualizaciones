@@ -41,6 +41,55 @@
   function heartPath(g, x, y, w, h) { const cx = x + w / 2; g.beginPath(); g.moveTo(cx, y + h * .32); g.bezierCurveTo(x + w * .5, y + h * .06, x, y + h * .06, x, y + h * .36); g.bezierCurveTo(x, y + h * .62, cx, y + h * .78, cx, y + h); g.bezierCurveTo(cx, y + h * .78, x + w, y + h * .62, x + w, y + h * .36); g.bezierCurveTo(x + w, y + h * .06, x + w * .5, y + h * .06, cx, y + h * .32); g.closePath(); }
   function bubblePath(g, x, y, w, h) { const r = Math.min(26, w / 4, h / 4), bh = Math.max(1, h - h * .22); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + bh, r); g.arcTo(x + w, y + bh, x, y + bh, r); g.lineTo(x + w * .34, y + bh); g.lineTo(x + w * .20, y + h); g.lineTo(x + w * .24, y + bh); g.arcTo(x, y + bh, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function wrapTxt(g, txt, x, y, maxW, lh) { const words = String(txt).split(/\s+/); let line = '', yy = y; for (const w of words) { const test = line ? line + ' ' + w : w; if (g.measureText(test).width > maxW && line) { g.fillText(line, x, yy); line = w; yy += lh; } else line = test; } if (line) g.fillText(line, x, yy); }
+  // Filtros CSS para imágenes (se aplican con g.filter; salen igual en pantalla/PNG/PDF).
+  function filtroCss(f) {
+    if (!f) return 'none';
+    const p = [];
+    if (f.brillo != null && +f.brillo !== 100) p.push('brightness(' + (+f.brillo) + '%)');
+    if (f.contraste != null && +f.contraste !== 100) p.push('contrast(' + (+f.contraste) + '%)');
+    if (f.saturacion != null && +f.saturacion !== 100) p.push('saturate(' + (+f.saturacion) + '%)');
+    if (f.bn) p.push('grayscale(100%)');
+    if (f.sepia) p.push('sepia(80%)');
+    if (f.blur) p.push('blur(' + (+f.blur) + 'px)');
+    return p.length ? p.join(' ') : 'none';
+  }
+  // Pinta un objeto de texto con efectos (sombra, contorno, resaltado, MAYÚS, espaciado) y curva.
+  function pintaTexto(g, o) {
+    const sz = o.size || 28, fam = o.font || 'Arial, sans-serif', ef = o.efecto || {};
+    g.font = `${o.bold ? '700 ' : ''}${sz}px ${fam}`;
+    let txt = String(o.text || ''); if (ef.mayus) txt = txt.toUpperCase();
+    const lh = sz * 1.25, esp = +o.espaciado || 0, col = o.color || '#000';
+    const lineW = ln => { if (!esp) return g.measureText(ln).width; let w = 0; for (const ch of ln) w += g.measureText(ch).width + esp; return Math.max(0, w - esp); };
+    const putLine = (ln, x, y) => {
+      g.textBaseline = 'top';
+      if (esp) { let cx = x; for (const ch of ln) { if (ef.contorno) { g.lineWidth = Math.max(2, sz * 0.09); g.strokeStyle = ef.contornoCol || '#ffffff'; g.lineJoin = 'round'; g.strokeText(ch, cx, y); } g.fillStyle = col; g.fillText(ch, cx, y); cx += g.measureText(ch).width + esp; } }
+      else { if (ef.contorno) { g.lineWidth = Math.max(2, sz * 0.09); g.strokeStyle = ef.contornoCol || '#ffffff'; g.lineJoin = 'round'; g.strokeText(ln, x, y); } g.fillStyle = col; g.fillText(ln, x, y); }
+    };
+    const lines = txt.split('\n');
+    if (ef.resalte) { g.save(); g.fillStyle = ef.resalteCol || '#fde68a'; for (let i = 0; i < lines.length; i++) { const w = lineW(lines[i]); if (w > 0) { rrr(g, o.x - 6, o.y + i * lh - 2, w + 12, sz + 8, 8); g.fill(); } } g.restore(); }
+    if (ef.sombra) { g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = sz * 0.16; g.shadowOffsetX = sz * 0.04; g.shadowOffsetY = sz * 0.09; }
+    if (o.curva) { pintaTextoCurva(g, o, txt.replace(/\n/g, ' '), sz, esp, ef, col); return; }
+    for (let i = 0; i < lines.length; i++) putLine(lines[i], o.x, o.y + i * lh);
+  }
+  // Texto sobre un arco (curva > 0 = arco hacia arriba tipo arcoíris; < 0 = valle).
+  function pintaTextoCurva(g, o, txt, sz, esp, ef, col) {
+    const chars = [...txt]; const widths = chars.map(c => g.measureText(c).width + esp);
+    const total = widths.reduce((a, b) => a + b, 0) || 1;
+    const bend = Math.max(-100, Math.min(100, o.curva)) / 100;
+    const ang = bend * Math.PI * 0.9; const R = total / Math.max(0.0001, Math.abs(ang));
+    const up = bend > 0, sgn = up ? 1 : -1;
+    const cx = o.x + total / 2, cy = o.y + sz / 2 + sgn * R;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    let a = sgn * (-total / R / 2);
+    for (let i = 0; i < chars.length; i++) {
+      a += sgn * (widths[i] / 2) / R;
+      g.save(); g.translate(cx, cy); g.rotate(a); g.translate(0, -sgn * R);
+      if (ef.contorno) { g.lineWidth = Math.max(2, sz * 0.09); g.strokeStyle = ef.contornoCol || '#ffffff'; g.lineJoin = 'round'; g.strokeText(chars[i], 0, 0); }
+      g.fillStyle = col; g.fillText(chars[i], 0, 0); g.restore();
+      a += sgn * (widths[i] / 2) / R;
+    }
+    g.textAlign = 'left';
+  }
   function objPaint(g, o) {
     g.save(); g.globalAlpha = o.alpha != null ? o.alpha : 1; g.strokeStyle = o.color || '#000'; g.fillStyle = o.color || '#000'; g.lineWidth = o.width || 2; g.lineCap = 'round'; g.lineJoin = 'round';
     if (o.t === 'path') {
@@ -58,9 +107,9 @@
     else if (o.t === 'star') { starPath(g, o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, o.picos || 5); if (o.fill) g.fill(); g.stroke(); }
     else if (o.t === 'heart') { heartPath(g, o.x, o.y, o.w, o.h); if (o.fill) g.fill(); g.stroke(); }
     else if (o.t === 'bubble') { bubblePath(g, o.x, o.y, o.w, o.h); if (o.fill) g.fill(); g.stroke(); }
-    else if (o.t === 'text') { g.font = `${o.bold ? '700 ' : ''}${o.size || 28}px ${o.font || 'Arial, sans-serif'}`; g.textBaseline = 'top'; (o.text || '').split('\n').forEach((ln, i) => g.fillText(ln, o.x, o.y + i * (o.size || 28) * 1.25)); }
+    else if (o.t === 'text') { pintaTexto(g, o); }
     else if (o.t === 'note') { g.fillStyle = o.color || '#fde68a'; g.shadowColor = 'rgba(0,0,0,.15)'; g.shadowBlur = 8; g.shadowOffsetY = 3; rrr(g, o.x, o.y, o.w, o.h, 10); g.fill(); g.shadowColor = 'transparent'; g.fillStyle = '#1f2937'; g.font = '16px Arial, sans-serif'; g.textBaseline = 'top'; wrapTxt(g, o.text || '', o.x + 10, o.y + 10, o.w - 20, 20); }
-    else if (o.t === 'image' && o._img) { try { g.drawImage(o._img, o.x, o.y, o.w, o.h); } catch (e) {} }
+    else if (o.t === 'image' && o._img) { try { if (o.filtro) { g.filter = filtroCss(o.filtro); g.drawImage(o._img, o.x, o.y, o.w, o.h); g.filter = 'none'; } else g.drawImage(o._img, o.x, o.y, o.w, o.h); } catch (e) {} }
     g.restore();
   }
 
@@ -255,7 +304,7 @@
     const widthIn = el('input', { type: 'range', min: 1, max: 40, value: S.width, title: 'Grosor', style: 'width:90px' }); widthIn.oninput = () => { S.width = +widthIn.value; applySel('width'); }; bar.appendChild(widthIn);
     const fillBtn = el('button', { className: 'tic-tool', title: 'Relleno', textContent: '🩹' }); fillBtn.onclick = () => { S.fill = !S.fill; fillBtn.classList.toggle('on', S.fill); applySel('fill'); }; bar.appendChild(fillBtn);
     const boldBtn = el('button', { className: 'tic-tool', title: 'Negrita', textContent: 'B', style: 'font-weight:800' }); boldBtn.onclick = () => { S.bold = !S.bold; boldBtn.classList.toggle('on', S.bold); applySel('bold'); }; bar.appendChild(boldBtn);
-    const fontSel = el('select', { className: 'tic-font', title: 'Tipo de letra' }); for (const [v, n] of [['Arial, sans-serif', 'Arial'], ['Georgia, serif', 'Georgia'], ['Trebuchet MS, sans-serif', 'Trebuchet'], ['Comic Sans MS, cursive', 'Comic'], ['Impact, sans-serif', 'Impact'], ['Courier New, monospace', 'Mono']]) fontSel.appendChild(el('option', { value: v, textContent: n })); fontSel.onchange = () => { S.font = fontSel.value; applySel('font'); }; bar.appendChild(fontSel);
+    const fontSel = el('select', { className: 'tic-font', title: 'Tipo de letra' }); for (const [v, n] of [['Arial, sans-serif', 'Arial'], ['Verdana, sans-serif', 'Verdana'], ['Tahoma, sans-serif', 'Tahoma'], ['Trebuchet MS, sans-serif', 'Trebuchet'], ['Georgia, serif', 'Georgia'], ['Palatino Linotype, Palatino, serif', 'Palatino'], ['Garamond, serif', 'Garamond'], ['Comic Sans MS, cursive', 'Comic'], ['Brush Script MT, cursive', 'Script'], ['Impact, sans-serif', 'Impact'], ['Courier New, monospace', 'Mono']]) fontSel.appendChild(el('option', { value: v, textContent: n })); fontSel.onchange = () => { S.font = fontSel.value; applySel('font'); }; bar.appendChild(fontSel);
     if (diseno) { const opacIn = el('input', { type: 'range', min: 10, max: 100, value: 100, title: 'Opacidad del objeto', style: 'width:80px' }); opacIn.oninput = () => { S.alpha = +opacIn.value / 100; applySel('alpha'); }; bar.appendChild(opacIn); }
     bar.appendChild(sep());
     bar.appendChild(btn2('↶', () => undo(), 'Deshacer'));
@@ -269,6 +318,9 @@
     bar.appendChild(btn2('📑 Plantillas', () => togglePanel('plantillas')));
     bar.appendChild(btn2('😀 Clipart', () => togglePanel('clipart')));
     if (diseno) bar.appendChild(btn2('🗂️ Capas', () => togglePanel('capas'), 'Capas'));
+    if (diseno) bar.appendChild(btn2('⬄ Alinear', () => togglePanel('alinear'), 'Alinear al lienzo'));
+    if (diseno) bar.appendChild(btn2('✨ Texto', () => togglePanel('texto'), 'Efectos de texto y texto curvo'));
+    if (diseno) bar.appendChild(btn2('🎞️ Filtros', () => togglePanel('filtros'), 'Filtros de imagen'));
     if (diseno) bar.appendChild(btn2('🏷️ Marca', () => togglePanel('marca'), 'Marca de agua PROFETOK'));
     if (diseno && !esInvitado) bar.appendChild(btn2('💬 Edita hablando', () => togglePanel('chat'), 'Dile a la IA qué cambiar'));
     if (diseno && !esInvitado) bar.appendChild(btn2('🎨 Mi marca', () => togglePanel('kit'), 'Tu Brand Kit: colores, fuentes y logo'));
@@ -342,6 +394,7 @@
       for (const o of S.objs) if (!o.oculto) drawObj(o);
       if (tempObj) drawObj(tempObj, true);
       dibujarMarca(g, S);
+      if (snapGuides.length) { g.save(); g.strokeStyle = '#ec4899'; g.lineWidth = 1 / S.view.s; g.setLineDash([6 / S.view.s, 4 / S.view.s]); for (const gd of snapGuides) { g.beginPath(); if (gd.v != null) { g.moveTo(gd.v, 0); g.lineTo(gd.v, S.H); } else { g.moveTo(0, gd.h); g.lineTo(S.W, gd.h); } g.stroke(); } g.setLineDash([]); g.restore(); }
       g.strokeStyle = '#cbd5e1'; g.lineWidth = 1 / S.view.s; g.strokeRect(0, 0, S.W, S.H);
       g.restore();
     }
@@ -357,7 +410,21 @@
     function onHandle(p) { if (S.sel < 0) return false; const b = bbox(S.objs[S.sel]); return Math.abs(p.x - (b.x + b.w)) < 14 / S.view.s && Math.abs(p.y - (b.y + b.h)) < 14 / S.view.s; }
 
     // ---------- interacción ----------
-    let drawing = false, tempObj = null, start = null, panStart = null, moving = null, resizing = false;
+    let drawing = false, tempObj = null, start = null, panStart = null, moving = null, resizing = false, snapGuides = [];
+    // Engancha el objeto que se mueve a bordes/centros de los demás y del lienzo (umbral ~7px). Devuelve dx/dy ajustados.
+    function snapMove(orig, dx, dy) {
+      const th = 7 / S.view.s, b = bbox(orig);
+      const mX = [b.x + dx, b.x + b.w / 2 + dx, b.x + b.w + dx], mY = [b.y + dy, b.y + b.h / 2 + dy, b.y + b.h + dy];
+      const vt = [0, S.W / 2, S.W], ht = [0, S.H / 2, S.H];
+      for (let i = 0; i < S.objs.length; i++) { if (i === moving.i || S.objs[i].oculto) continue; const bb = bbox(S.objs[i]); vt.push(bb.x, bb.x + bb.w / 2, bb.x + bb.w); ht.push(bb.y, bb.y + bb.h / 2, bb.y + bb.h); }
+      let bX = null, dX = th, bY = null, dY = th;
+      for (const m of mX) for (const t of vt) { const d = Math.abs(m - t); if (d < dX) { dX = d; bX = { t, adj: t - m }; } }
+      for (const m of mY) for (const t of ht) { const d = Math.abs(m - t); if (d < dY) { dY = d; bY = { t, adj: t - m }; } }
+      snapGuides = [];
+      if (bX) { dx += bX.adj; snapGuides.push({ v: bX.t }); }
+      if (bY) { dy += bY.adj; snapGuides.push({ h: bY.t }); }
+      return { dx, dy };
+    }
     function snap() { S.undo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); if (S.undo.length > 40) S.undo.shift(); S.redo = []; S.dirty = true; }
     function undo() { if (!S.undo.length) return; S.redo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); const st = S.undo.pop(); restore(st); }
     function redo() { if (!S.redo.length) return; S.undo.push(clone({ a: S.objs, bg: S.bg, bgColor: S.bgColor })); const st = S.redo.pop(); restore(st); }
@@ -381,7 +448,7 @@
       const p = toLocal(e.clientX, e.clientY);
       if (panStart) { S.view.x = e.clientX - panStart.x; S.view.y = e.clientY - panStart.y; draw(); return; }
       if (resizing && S.sel >= 0) { const o = S.objs[S.sel], b = bbox(o); resizeObj(o, p, b); draw(); return; }
-      if (moving && S.tool === 'select') { const o = S.objs[moving.i], dx = p.x - moving.dx, dy = p.y - moving.dy; moveObj(o, moving.o, dx, dy); draw(); return; }
+      if (moving && S.tool === 'select') { const o = S.objs[moving.i]; const s = snapMove(moving.o, p.x - moving.dx, p.y - moving.dy); moveObj(o, moving.o, s.dx, s.dy); draw(); return; }
       if (!drawing) return;
       if (drawing === 'erase') { const i = hit(p); if (i >= 0) { S.objs.splice(i, 1); draw(); } return; }
       if (tempObj.t === 'path') { tempObj.pts.push(p); } else updateShape(tempObj, start, p);
@@ -390,7 +457,7 @@
     canvas.addEventListener('pointerup', () => {
       if (panStart) { panStart = null; canvas.style.cursor = 'grab'; }
       if (resizing) { resizing = false; }
-      if (moving) { moving = null; }
+      if (moving) { moving = null; snapGuides = []; draw(); }
       if (drawing && drawing !== 'erase' && tempObj) { if (valido(tempObj)) S.objs.push(tempObj); }
       drawing = false; tempObj = null; draw();
     });
@@ -440,12 +507,12 @@
     function togglePanel(which) {
       if (panel === which && side) { side.remove(); side = null; panel = ''; return; }
       if (side) side.remove(); panel = which; side = el('div', { className: 'tic-side' });
-      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', formas: '🔷 Formas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA' };
+      const TIT = { fondos: '🎨 Fondos', plantillas: '📑 Plantillas', formas: '🔷 Formas', clipart: '😀 Clipart', asistente: diseno ? '✨ Diseña con IA' : '🤖 Asistente', capas: '🗂️ Capas', marca: '🏷️ Marca de agua', chat: '💬 Edita hablando', kit: '🎨 Mi marca', imagen: '🖼️ Imagen con IA', alinear: '⬄ Alinear', texto: '✨ Efectos de texto', filtros: '🎞️ Filtros de imagen' };
       const cab = el('div', { className: 'tic-side-cab' }, '<b>' + (TIT[which] || '') + '</b>');
       const x = el('button', { className: 'tic-side-x', textContent: '✕', title: 'Cerrar' }); x.onclick = () => togglePanel(which);
       cab.appendChild(x); side.appendChild(cab);
       stage.appendChild(side);
-      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'formas' ? panelFormas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : panelAsistente)(side);
+      (which === 'fondos' ? panelFondos : which === 'plantillas' ? panelPlantillas : which === 'formas' ? panelFormas : which === 'clipart' ? panelClipart : which === 'capas' ? panelCapas : which === 'marca' ? panelMarca : which === 'chat' ? panelChat : which === 'kit' ? panelKit : which === 'imagen' ? panelImagen : which === 'alinear' ? panelAlinear : which === 'texto' ? panelTexto : which === 'filtros' ? panelFiltros : panelAsistente)(side);
     }
     // ---------- panel: Formas (inserción de un clic) ----------
     function panelFormas(c) {
@@ -475,6 +542,56 @@
       const grid = el('div', { style: 'display:grid;grid-template-columns:repeat(6,1fr);gap:4px' });
       for (const e of CLIPART) { const b = el('button', { textContent: e, style: 'font-size:24px;border:1px solid #eef2f6;border-radius:9px;background:#fff;cursor:pointer;padding:6px 0' }); b.onclick = () => { snap(); S.objs.push({ t: 'text', x: S.W / 2 - 50, y: S.H / 2 - 50, text: e, size: 100, color: '#000', font: 'Arial, sans-serif' }); S.sel = S.objs.length - 1; draw(); }; grid.appendChild(b); }
       c.appendChild(grid);
+    }
+    // ---------- panel: Alinear al lienzo ----------
+    function panelAlinear(c) {
+      c.innerHTML = '<p class="small muted" style="margin:0 0 8px">Selecciona un objeto y alinéalo al lienzo.</p>';
+      const grid = el('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:6px' });
+      const al = (fx, fy) => { if (S.sel < 0) { toast('Selecciona un objeto primero'); return; } const o = S.objs[S.sel]; if (o.bloq) return; snap(); const b = bbox(o), orig = clone(o); moveObj(o, orig, fx ? fx(b) : 0, fy ? fy(b) : 0); S.dirty = true; snapGuides = []; draw(); };
+      const mk = (ic, t, fn) => { const b = el('button', { className: 'tic-chip', title: t, textContent: ic, style: 'font-size:18px;padding:10px 0' }); b.onclick = fn; return b; };
+      grid.appendChild(mk('⬅', 'Izquierda', () => al(b => -b.x, null)));
+      grid.appendChild(mk('⬌', 'Centro horizontal', () => al(b => (S.W - b.w) / 2 - b.x, null)));
+      grid.appendChild(mk('➡', 'Derecha', () => al(b => S.W - b.w - b.x, null)));
+      grid.appendChild(mk('⬆', 'Arriba', () => al(null, b => -b.y)));
+      grid.appendChild(mk('⬍', 'Centro vertical', () => al(null, b => (S.H - b.h) / 2 - b.y)));
+      grid.appendChild(mk('⬇', 'Abajo', () => al(null, b => S.H - b.h - b.y)));
+      c.appendChild(grid);
+      c.appendChild(el('p', { className: 'small muted', style: 'margin:10px 0 0', textContent: 'Tip: al arrastrar, los objetos se enganchan solos (guías rosadas) a bordes y centros.' }));
+    }
+    // ---------- panel: Efectos de texto / texto curvo ----------
+    function panelTexto(c) {
+      const o = S.sel >= 0 ? S.objs[S.sel] : null;
+      if (!o || o.t !== 'text') { c.innerHTML = '<p class="small muted">Selecciona un texto para darle sombra, contorno, resaltado, MAYÚSCULAS, espaciado o curva.</p>'; return; }
+      o.efecto = o.efecto || {};
+      c.innerHTML = '<p class="small muted" style="margin:0 0 8px">Efectos del texto seleccionado.</p>';
+      const grid = el('div', { className: 'tic-grid' });
+      const tog = (k, label) => { const b = el('button', { className: 'tic-chip' + (o.efecto[k] ? ' on' : ''), textContent: label }); b.onclick = () => { snap(); o.efecto[k] = !o.efecto[k]; b.classList.toggle('on', o.efecto[k]); draw(); }; return b; };
+      grid.appendChild(tog('sombra', '🌑 Sombra')); grid.appendChild(tog('contorno', '⬜ Contorno')); grid.appendChild(tog('resalte', '🖍️ Resaltado')); grid.appendChild(tog('mayus', 'AA MAYÚS'));
+      c.appendChild(grid);
+      const row = el('div', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap' });
+      const cc = el('input', { type: 'color', value: o.efecto.contornoCol || '#ffffff', title: 'Color del contorno' }); cc.oninput = () => { o.efecto.contornoCol = cc.value; draw(); };
+      const rc = el('input', { type: 'color', value: o.efecto.resalteCol || '#fde68a', title: 'Color del resaltado' }); rc.oninput = () => { o.efecto.resalteCol = rc.value; draw(); };
+      row.appendChild(el('span', { className: 'small muted', textContent: 'Contorno' })); row.appendChild(cc);
+      row.appendChild(el('span', { className: 'small muted', textContent: 'Resalte' })); row.appendChild(rc);
+      c.appendChild(row);
+      const sld = (label, min, max, val, fn) => { const w = el('div', { style: 'margin-top:10px' }); w.appendChild(el('div', { className: 'small muted', textContent: label })); const r = el('input', { type: 'range', min, max, value: val, style: 'width:100%' }); r.oninput = () => fn(+r.value); w.appendChild(r); return w; };
+      c.appendChild(sld('Curva (−100 a 100)', -100, 100, o.curva || 0, v => { o.curva = v; S.dirty = true; draw(); }));
+      c.appendChild(sld('Espaciado entre letras', 0, 40, o.espaciado || 0, v => { o.espaciado = v; S.dirty = true; draw(); }));
+      const reset = el('button', { className: 'btn2', textContent: '↺ Quitar efectos', style: 'margin-top:10px' }); reset.onclick = () => { snap(); o.efecto = {}; o.curva = 0; o.espaciado = 0; draw(); togglePanel('texto'); togglePanel('texto'); }; c.appendChild(reset);
+    }
+    // ---------- panel: Filtros de imagen ----------
+    function panelFiltros(c) {
+      const o = S.sel >= 0 ? S.objs[S.sel] : null;
+      if (!o || o.t !== 'image') { c.innerHTML = '<p class="small muted">Selecciona una imagen para ajustar brillo, contraste, saturación, blanco y negro, sepia o desenfoque.</p>'; return; }
+      o.filtro = o.filtro || { brillo: 100, contraste: 100, saturacion: 100, blur: 0 };
+      c.innerHTML = '<p class="small muted" style="margin:0 0 8px">Filtros de la imagen seleccionada.</p>';
+      const sld = (label, key, min, max) => { const w = el('div', { style: 'margin-top:8px' }); w.appendChild(el('div', { className: 'small muted', textContent: label })); const r = el('input', { type: 'range', min, max, value: (o.filtro[key] != null ? o.filtro[key] : (key === 'blur' ? 0 : 100)), style: 'width:100%' }); r.oninput = () => { o.filtro[key] = +r.value; S.dirty = true; draw(); }; w.appendChild(r); return w; };
+      c.appendChild(sld('Brillo', 'brillo', 50, 150)); c.appendChild(sld('Contraste', 'contraste', 50, 150)); c.appendChild(sld('Saturación', 'saturacion', 0, 200)); c.appendChild(sld('Desenfoque', 'blur', 0, 8));
+      const grid = el('div', { className: 'tic-grid', style: 'margin-top:10px' });
+      const tog = (k, label) => { const b = el('button', { className: 'tic-chip' + (o.filtro[k] ? ' on' : ''), textContent: label }); b.onclick = () => { o.filtro[k] = !o.filtro[k]; b.classList.toggle('on', o.filtro[k]); S.dirty = true; draw(); }; return b; };
+      grid.appendChild(tog('bn', '◼ Blanco y negro')); grid.appendChild(tog('sepia', '🟫 Sepia'));
+      c.appendChild(grid);
+      const reset = el('button', { className: 'btn2', textContent: '↺ Restablecer', style: 'margin-top:10px' }); reset.onclick = () => { o.filtro = { brillo: 100, contraste: 100, saturacion: 100, blur: 0 }; draw(); togglePanel('filtros'); togglePanel('filtros'); }; c.appendChild(reset);
     }
     function panelFondos(c) {
       const fondos = [['blanco', 'Blanco'], ['negro', 'Pizarrón'], ['cuadriculado', 'Cuadriculado'], ['rayado', 'Rayado'], ['caligrafia', 'Caligrafía'], ['cartesiano', 'Plano cartesiano'], ['matematica', 'Cuadrícula mat.'], ['bgcolor', 'Color…'], ['grad1', '🌊 Océano'], ['grad2', '🌅 Atardecer'], ['grad3', '🌿 Menta'], ['grad4', '🍬 Dulce'], ['grad5', '🔥 Fuego'], ['grad6', '🌲 Bosque']];
@@ -804,8 +921,11 @@
       if (GRAD[S.bg]) { defs += '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + GRAD[S.bg][0] + '"/><stop offset="1" stop-color="' + GRAD[S.bg][1] + '"/></linearGradient>'; body += '<rect width="' + W + '" height="' + H + '" fill="url(#bg)"/>'; }
       else body += '<rect width="' + W + '" height="' + H + '" fill="' + (S.bg === 'negro' ? '#0f2419' : S.bg === 'bgcolor' ? S.bgColor : '#ffffff') + '"/>';
       const norm = o => ({ x: Math.min(o.x, o.x + o.w), y: Math.min(o.y, o.y + o.h), w: Math.abs(o.w), h: Math.abs(o.h) });
+      const rasterObj = o => { const cc = el('canvas', { width: S.W, height: S.H }); objPaint(cc.getContext('2d'), o); return '<image x="0" y="0" width="' + S.W + '" height="' + S.H + '" href="' + cc.toDataURL('image/png') + '"/>'; };
       for (const o of S.objs) {
         if (o.oculto) continue;
+        // Texto con efectos/curva o imagen con filtro: se rasteriza para que el SVG salga idéntico.
+        if ((o.t === 'text' && (o.curva || (o.efecto && Object.keys(o.efecto).length) || o.espaciado)) || (o.t === 'image' && o.filtro)) { body += rasterObj(o); continue; }
         const col = o.color || '#000', wd = o.width || 2, sf = o.fill ? col : 'none';
         if (o.t === 'rect') { const n = norm(o); body += '<rect x="' + n.x + '" y="' + n.y + '" width="' + n.w + '" height="' + n.h + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
         else if (o.t === 'ellipse') { const n = norm(o); body += '<ellipse cx="' + (n.x + n.w / 2) + '" cy="' + (n.y + n.h / 2) + '" rx="' + (n.w / 2) + '" ry="' + (n.h / 2) + '" fill="' + sf + '" stroke="' + col + '" stroke-width="' + wd + '"' + A(o) + '/>'; }
@@ -887,7 +1007,19 @@
 
     // ---------- cerrar ----------
     function cerrar() { if (COL && COL.timer) clearInterval(COL.timer); if (autosaveT) clearInterval(autosaveT); ro.disconnect(); window.removeEventListener('keydown', onKey); root.remove(); document.body.style.overflow = ''; const list = document.querySelector('#ticList'); if (list) cargarLista(list); }
-    function onKey(e) { if (e.key === 'Delete' && S.sel >= 0) { snap(); S.objs.splice(S.sel, 1); S.sel = -1; draw(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D') && S.sel >= 0) { e.preventDefault(); duplicarSel(); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); guardar(); } }
+    function onKey(e) {
+      const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); return undo(); }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); return redo(); }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D') && S.sel >= 0) { e.preventDefault(); return duplicarSel(); }
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); return guardar(); }
+      if (S.sel < 0) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); snap(); S.objs.splice(S.sel, 1); S.sel = -1; return draw(); }
+      if (e.key === 'Escape') { S.sel = -1; return draw(); }
+      const step = e.shiftKey ? 10 : 1; let dx = 0, dy = 0;
+      if (e.key === 'ArrowLeft') dx = -step; else if (e.key === 'ArrowRight') dx = step; else if (e.key === 'ArrowUp') dy = -step; else if (e.key === 'ArrowDown') dy = step; else return;
+      e.preventDefault(); const o = S.objs[S.sel], orig = clone(o); moveObj(o, orig, dx, dy); S.dirty = true; draw();
+    }
     window.addEventListener('keydown', onKey);
     if (diseno && !esInvitado) autosaveT = setInterval(() => { if (S.dirty && S.objs.length) { setGuardo('Guardando…'); guardar(true); } }, 6000);
     canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
