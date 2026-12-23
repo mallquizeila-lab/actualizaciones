@@ -1,3 +1,6 @@
+9.201.0 · 🪪 Tu rol siempre visible en el encabezado (Dirección / Secretaría / Docente)
+- Ahora, en todos los paneles, debajo del nombre de tu institución aparece tu rol y tu nombre: «Dirección · Rosa Pérez», «Secretaría · Eva», «Docente · Juan». Así se sabe al instante con qué tipo de cuenta estás entrando.
+
 9.200.0 · 🎁 Todo gratis hasta el 31 de enero de 2027 — y sin tope de aulas en el periodo gratis
 - Se extendió el periodo 100% gratis hasta el 31 de enero de 2027 (antes vencía en enero de 2026). Asistencia, notas, Libretín, Herramientas TIC y todo, sin pagar.
 - Arreglado: durante el periodo gratis ya NO aparece «Tu plan permite 2 aulas». Puedes crear todos los grupos/aulas que necesites (colegios e institutos). El tope normal vuelve recién cuando termine la promoción.
