@@ -1,3 +1,7 @@
+9.199.1 · ✖️ El botón de cerrar (✕) ahora va en la esquina de la ventana, bien visible
+- Antes el ✕ quedaba pegado a la esquina de la pantalla (lejos de la ventana) y en algunas ventanas sin botón «Cancelar» (como «Invitar a la familia») no se veía dónde cerrar.
+- Ahora cada ventana tiene su ✕ redondo en su propia esquina superior derecha, junto al título. Sigue funcionando Escape y tocar fuera. Probado en navegador real (10/10, incluido que el ✕ cae en la esquina de la tarjeta).
+
 9.199.0 · ✨ Pulido de experiencia: ventanas más fáciles de cerrar y la IA que no se cuelga
 - Ahora TODAS las ventanas (modales) se cierran de tres formas: con la tecla Escape, con el botón ✕ de la esquina, o tocando fuera. Antes a veces había que buscar el botón «Cancelar».
 - El asistente Libretín (IA): si tarda demasiado (más de 90 s) ya no se queda «pensando» para siempre; avisa con un mensaje claro y un botón «↻ Reintentar», y te devuelve tu texto y tu foto para que no pierdas nada. Igual al crear imágenes.

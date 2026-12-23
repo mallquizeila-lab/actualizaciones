@@ -83,7 +83,7 @@
   const achicar = (file, max = 512) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => no(new Error('No es una imagen')); im.src = r.result; }; r.readAsDataURL(file); });
   const modal = (h, alCerrar) => {
     const d = document.createElement('div'); d.className = 'modal';
-    d.innerHTML = `<div class="card">${h}</div><button class="mx noprint" data-cerrar type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button>`;
+    d.innerHTML = `<div class="card">${h}<button class="mx noprint" data-cerrar type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button></div>`;
     d.onclick = e => { if (e.target === d || e.target.closest('[data-cerrar]')) { d.remove(); alCerrar?.(); } };
     // ⎋ Escape cierra el modal de arriba (reusa el mismo cierre que los botones), y no deja el listener suelto
     const onEsc = e => { if (e.key !== 'Escape') return; const ms = document.querySelectorAll('.modal'); if (ms[ms.length - 1] !== d) return; const b = d.querySelector('[data-cerrar]'); if (b) b.click(); else { d.remove(); alCerrar?.(); } };
@@ -692,7 +692,7 @@ ${docenteHTML}
   function abrirRecurso(r) {
     if (!r.embed) { window.open(r.url, '_blank', 'noopener'); return; }
     const tk = r.proveedor === 'tiktok', box = tk ? 'margin:10px auto 0;position:relative;width:100%;max-width:340px;aspect-ratio:9/16;background:#000;border-radius:12px;overflow:hidden' : 'margin-top:10px;position:relative;width:100%;aspect-ratio:16/10;background:#000;border-radius:12px;overflow:hidden';
-    const d = modal(`<div class="fila entre"><h3 style="margin:0">${(PROV_R[r.proveedor] || ['🔗'])[0]} ${esc(r.titulo)}</h3><button class="btn sec sm" data-cerrar>✕ Cerrar</button></div>
+    const d = modal(`<div class="fila entre" style="padding-right:34px"><h3 style="margin:0">${(PROV_R[r.proveedor] || ['🔗'])[0]} ${esc(r.titulo)}</h3></div>
 <div style="${box}"><iframe src="${esc(r.embed)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media" referrerpolicy="no-referrer" loading="lazy"></iframe></div>
 <p class="small muted" style="margin:8px 0 0">¿No carga? <a href="${esc(r.url)}" target="_blank" rel="noopener">Ábrelo en una pestaña nueva</a>.</p>`);
     d.querySelector('.card').style.maxWidth = '820px'; d.querySelector('.card').style.width = '94vw';
