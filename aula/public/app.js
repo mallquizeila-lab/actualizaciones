@@ -9,8 +9,17 @@
   const perInfo = n => PERIODOS[n] || PERIODOS[4];
   const perLista = n => Array.from({ length: PERIODOS[n] ? n : 4 }, (_, i) => i + 1);
   const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('ver'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('ver'), 3200); };
-  async function api(r, body) {
-    const res = await fetch('/api/' + r, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(TOK ? { authorization: 'Bearer ' + TOK } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  async function api(r, body, opts) {
+    const o = opts || {};
+    const ctrl = (o.timeout && typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const tid = ctrl ? setTimeout(() => ctrl.abort(), o.timeout) : null;
+    let res;
+    try {
+      res = await fetch('/api/' + r, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(TOK ? { authorization: 'Bearer ' + TOK } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctrl ? ctrl.signal : undefined });
+    } catch (e) {
+      if (ctrl && e && e.name === 'AbortError') throw new Error('Tardó demasiado en responder. Revisa tu internet e inténtalo otra vez.');
+      throw e;
+    } finally { if (tid) clearTimeout(tid); }
     const j = await res.json().catch(() => ({ error: 'No se pudo conectar' }));
     if (res.status === 401 && TOK) { guardarTok(null); location.hash = ''; render(); }
     if (j.error) throw new Error(j.error); return j;
@@ -72,7 +81,16 @@
   const colorNota = n => n == null ? '#cbd5e1' : n >= 3.5 ? '#16a34a' : n >= 2.5 ? '#0ea5e9' : n >= 1.75 ? '#f59e0b' : '#dc2626';
   const ASIS = { P: ['Presente', '#16a34a'], T: ['Tardanza', '#f59e0b'], F: ['Falta', '#dc2626'], J: ['Justificada', '#0ea5e9'] };
   const achicar = (file, max = 512) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .85)); }; im.onerror = () => no(new Error('No es una imagen')); im.src = r.result; }; r.readAsDataURL(file); });
-  const modal = (h, alCerrar) => { const d = document.createElement('div'); d.className = 'modal'; d.innerHTML = `<div class="card">${h}</div>`; d.onclick = e => { if (e.target === d || e.target.closest('[data-cerrar]')) { d.remove(); alCerrar?.(); } }; document.body.append(d); return d; };
+  const modal = (h, alCerrar) => {
+    const d = document.createElement('div'); d.className = 'modal';
+    d.innerHTML = `<div class="card">${h}</div><button class="mx noprint" data-cerrar type="button" aria-label="Cerrar" title="Cerrar (Esc)">✕</button>`;
+    d.onclick = e => { if (e.target === d || e.target.closest('[data-cerrar]')) { d.remove(); alCerrar?.(); } };
+    // ⎋ Escape cierra el modal de arriba (reusa el mismo cierre que los botones), y no deja el listener suelto
+    const onEsc = e => { if (e.key !== 'Escape') return; const ms = document.querySelectorAll('.modal'); if (ms[ms.length - 1] !== d) return; const b = d.querySelector('[data-cerrar]'); if (b) b.click(); else { d.remove(); alCerrar?.(); } };
+    document.addEventListener('keydown', onEsc);
+    const rm = d.remove.bind(d); d.remove = () => { document.removeEventListener('keydown', onEsc); rm(); };
+    document.body.append(d); return d;
+  };
   const form = el => Object.fromEntries([...el.querySelectorAll('[name]')].map(i => [i.name, i.type === 'checkbox' ? i.checked : i.value]));
   const conBoton = async (btn, fn) => { btn.disabled = true; const f = btn.closest('form, .card'); f?.querySelector('.err')?.remove(); try { await fn(); } catch (e) { toast('⚠️ ' + e.message); if (f && f.isConnected) { const p = document.createElement('p'); p.className = 'err'; p.textContent = '⚠️ ' + e.message; p.style.cssText = 'background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 12px;font-weight:700;margin:10px 0 0'; (btn.closest('.fila') || btn).after(p); p.scrollIntoView({ block: 'nearest' }); } } finally { btn.disabled = false; } }; // el error se ve en rojo dentro del formulario
 
@@ -1410,9 +1428,14 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       if (p.length < 3) return toast('Describe la imagen, profe');
       ta.value = ''; autoGrow(); chat.querySelector('.vacio')?.remove(); chat.querySelector('.seg-row')?.remove();
       chat.insertAdjacentHTML('beforeend', burbuja({ rol: 'user', texto: '🖼️ ' + p }) + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está dibujando…</div>'); $('#pensando').scrollIntoView({ block: 'end' });
-      try { const r = await api('tic/imagen-ia', { prompt: p, w: 1024, h: 1024 }); $('#pensando')?.remove();
+      try { const r = await api('tic/imagen-ia', { prompt: p, w: 1024, h: 1024 }, { timeout: 90000 }); $('#pensando')?.remove();
         if (r.img) { chat.insertAdjacentHTML('beforeend', `<div class="card" style="align-self:flex-start;max-width:100%;border-radius:16px 16px 16px 4px"><div class="fila" style="margin-bottom:4px"><img src="/libretin.svg" alt="" style="width:30px"><b>Libretín</b></div><img src="${r.img}" alt="imagen" style="max-width:100%;border-radius:12px"><div class="fila noprint" style="margin-top:8px;gap:6px"><a class="btn sec sm" href="${r.img}" download="imagen-profetok.png">⬇️ Descargar</a></div></div>`); chat.lastElementChild.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-        else toast(r.aviso || 'No se pudo generar la imagen'); } catch (e) { $('#pensando')?.remove(); toast(e.message || 'No se pudo generar la imagen'); }
+        else toast(r.aviso || 'No se pudo generar la imagen'); } catch (e) {
+        $('#pensando')?.remove(); chat.querySelector('#imgErr')?.remove();
+        chat.insertAdjacentHTML('beforeend', `<div class="card" id="imgErr" style="align-self:flex-start;border-color:#fecaca;background:#fef2f2"><b>⚠️ No pude crear la imagen.</b> <span class="small muted">${esc(e.message || '')}</span><div style="margin-top:8px"><button class="btn sec sm" id="imgReint">↻ Reintentar</button></div></div>`);
+        const rb = $('#imgReint'); if (rb) rb.onclick = () => { $('#imgErr')?.remove(); ta.value = p; generarImagenChat(); };
+        chat.lastElementChild.scrollIntoView({ block: 'end' });
+      }
     };
     pintarSeg(); pintarAviso(A.uso, A.limite);
     setTimeout(() => chat.lastElementChild?.scrollIntoView({ block: 'end' }), 50);
@@ -1439,7 +1462,14 @@ ${FAM.sinFamilia.length ? `<p class="small" style="margin-top:10px">⏳ Aún sin
       else { if (/\[[^\]]+\]/.test(t) && !confirm('Todavía hay partes entre [corchetes]. ¿Enviar así?')) return; userHTML = burbuja({ rol: 'user', texto: t }); }
       const pendPrev = pend; pend = null; renderAdj();
       chat.querySelector('.vacio')?.remove(); chat.querySelector('.seg-row')?.remove(); chat.insertAdjacentHTML('beforeend', userHTML + '<div class="card" id="pensando" style="align-self:flex-start"><img src="/libretin.svg" alt="" style="width:30px;vertical-align:middle;animation:flota 1s ease-in-out infinite alternate"> Libretín está ' + (envio.imagen ? 'mirando la foto…' : 'escribiendo…') + '</div>'); F.mensaje.value = ''; autoGrow(); $('#pensando').scrollIntoView({ block: 'end' });
-      await conBoton(F.querySelector('.send'), async () => { try { const r = await api('asistente', envio); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; pintarAviso(r.uso, r.limite); if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); const bot = chat.lastElementChild; pintarSeg(); bot.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) { $('#pensando')?.remove(); F.mensaje.value = t; pend = pendPrev; renderAdj(); throw er; } }); };
+      await conBoton(F.querySelector('.send'), async () => { try { const r = await api('asistente', envio, { timeout: 90000 }); textos[r.id] = r.texto; $('#pensando')?.remove(); chat.insertAdjacentHTML('beforeend', burbuja({ id: r.id, rol: 'bot', texto: r.texto })); M.querySelector('.chip').textContent = r.limite === 0 ? '⚡ Tu IA · sin límite' : `${r.uso}/${r.limite} este mes`; pintarAviso(r.uso, r.limite); if (A.suIA && r.motor === 'profetok') toast('ℹ️ Tu Gemini personal no contestó esta vez (quizá tu cupo del día); te respondí con el Gemini de ProfeTok. Si se repite, toca «Probar» en «Conecta tu IA».'); const bot = chat.lastElementChild; pintarSeg(); bot.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (er) {
+        // ⚠️ Falló (o tardó demasiado): devuelvo el texto/adjunto al cuadro y ofrezco Reintentar, sin perder nada.
+        $('#pensando')?.remove(); F.mensaje.value = t; pend = pendPrev; renderAdj();
+        chat.querySelector('#asErr')?.remove();
+        chat.insertAdjacentHTML('beforeend', `<div class="card" id="asErr" style="align-self:flex-start;border-color:#fecaca;background:#fef2f2"><b>⚠️ No pude responder.</b> <span class="small muted">${esc(er.message)}</span><div style="margin-top:8px"><button class="btn sec sm" id="asReint">↻ Reintentar</button></div></div>`);
+        const rb = $('#asReint'); if (rb) rb.onclick = () => { $('#asErr')?.remove(); if (F.requestSubmit) F.requestSubmit(); else F.dispatchEvent(new Event('submit', { cancelable: true })); };
+        chat.lastElementChild.scrollIntoView({ block: 'end' });
+      } }); };
   }
   // ⚡ Conectar mi IA (Gemini): el docente pega su clave gratis y Libretín usa su cupo (sin costo para ProfeTok).
   async function montarMiIA() {

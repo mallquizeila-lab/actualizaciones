@@ -1,3 +1,8 @@
+9.199.0 · ✨ Pulido de experiencia: ventanas más fáciles de cerrar y la IA que no se cuelga
+- Ahora TODAS las ventanas (modales) se cierran de tres formas: con la tecla Escape, con el botón ✕ de la esquina, o tocando fuera. Antes a veces había que buscar el botón «Cancelar».
+- El asistente Libretín (IA): si tarda demasiado (más de 90 s) ya no se queda «pensando» para siempre; avisa con un mensaje claro y un botón «↻ Reintentar», y te devuelve tu texto y tu foto para que no pierdas nada. Igual al crear imágenes.
+- Sin cambios para colegios ni institutos en sus datos; es solo comodidad. Probado en navegador real (9/9 de cierres + 4/4 de reintento) + humo 16/16 y todas las regresiones OK.
+
 9.198.0 · 🔔 Avisos automáticos al docente (y a la dirección) cuando la secretaría mueve o cambia algo
 - Nuevo: cuando la secretaria (o el director) matricula o mueve a un alumno a otro grupo, le llega un aviso al celular (y a Recados) al DOCENTE de ese grupo, con copia a la dirección. Así el profesor se entera al instante de quién entra a su clase.
 - Igual al cambiar el HORARIO de un grupo: el docente de ese grupo y la dirección reciben el aviso. Si el propio docente edita su horario, no se autoavisa (pero la dirección sí queda al tanto).
