@@ -1,3 +1,8 @@
+9.195.0 · 📊 Barras de progreso y la vista del alumno/familia para el avance por especialidad (Fase 2)
+- Nuevo: en la ficha de cada alumno aparece la tarjeta «🎓 (su especialidad)» con una barra de avance global (completados/total y %), una barra por cada módulo y el estado ✅/🟡/⬜ de cada curso. Lo ve la familia y el propio alumno desde su celular, y también el docente/director. Solo se muestra si el alumno tiene una especialidad asignada.
+- En la matriz del docente (pestaña «🎓 Avance») cada alumno ahora trae una barra de progreso y su porcentaje junto al contador, para ver de un vistazo quién va adelantado y quién necesita apoyo.
+- Todo con cálculo local (sin IA, costo S/ 0). Probado de punta a punta: 21/21 en backend y en navegador real. Siguiente fase: certificado por módulo completado.
+
 9.194.0 · 🎓 Avance por especialidad (CETPRO e institutos): Especialidad → Módulo → Curso, con el estado de cada alumno
 - Nuevo (institutos): en cada aula aparece la pestaña «🎓 Avance». Organiza tus cursos en Especialidad → Módulo → Curso y lleva el estado de cada alumno curso por curso: ⬜ pendiente, 🟡 en proceso, ✅ completado. El docente o director toca el curso para cambiar el estado (se guarda al instante) y ve el contador «completados/total» por alumno.
 - Trae un botón «🌱 Sembrar ejemplo (Computación)» que crea de una vez Ofimática (Windows, Word, Excel, Access, PowerPoint), Diseño Gráfico (CorelDRAW, Illustrator, Photoshop, InDesign) y Ensamblaje de PCs (reparación de software/hardware, redes, diagnóstico). También puedes crear tus propias especialidades, módulos y cursos en «⚙️ Gestionar».

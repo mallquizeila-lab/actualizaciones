@@ -168,6 +168,27 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
     return { ok: 1, estado };
   };
 
+  // ---- avance del propio alumno (lo ve la familia, el alumno y el staff) ----
+  // Devuelve su especialidad con módulos → cursos, el estado de cada curso y el % de avance.
+  API['GET /api/mi-avance'] = async ({ u, url }) => {
+    const al = q1('select id, colegio_id, especialidad_id, nombres, apellidos from alumnos where id=?', +url.searchParams.get('alumno'));
+    if (!al) throw 404;
+    if (!veAlumno(u, al.id)) throw 403; // familia/alumno: solo su hijo(a); staff según sus reglas
+    if (!al.especialidad_id) return { especialidad: null };
+    const esp = catalogo(al.colegio_id).find(e => e.id === al.especialidad_id);
+    if (!esp) return { especialidad: null };
+    const cursoIds = esp.modulos.flatMap(m => m.cursos.map(c => c.id));
+    const prog = {};
+    if (cursoIds.length) { const filas = q(`select curso_id, estado from esp_progreso where alumno_id=? and curso_id in (${cursoIds.map(() => '?').join(',')})`, al.id, ...cursoIds); for (const f of filas) prog[f.curso_id] = f.estado; }
+    const modulos = esp.modulos.map(m => {
+      const cursos = m.cursos.map(c => ({ id: c.id, nombre: c.nombre, estado: prog[c.id] || 'pendiente' }));
+      const total = cursos.length, completados = cursos.filter(c => c.estado === 'completado').length, en_proceso = cursos.filter(c => c.estado === 'en_proceso').length;
+      return { id: m.id, nombre: m.nombre, cursos, total, completados, en_proceso, pct: total ? Math.round(completados / total * 100) : 0 };
+    });
+    const total = cursoIds.length, completados = modulos.reduce((s, m) => s + m.completados, 0);
+    return { especialidad: { id: esp.id, nombre: esp.nombre, modulos, total, completados, pct: total ? Math.round(completados / total * 100) : 0 } };
+  };
+
   return { API, catalogo };
 }
 module.exports = { crear };
