@@ -23,7 +23,11 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
     primary key (alumno_id, curso_id));
   create index if not exists esp_mod_esp on esp_modulo(especialidad_id);
   create index if not exists esp_cur_mod on esp_curso(modulo_id);
-  create index if not exists esp_prog_al on esp_progreso(alumno_id);`);
+  create index if not exists esp_prog_al on esp_progreso(alumno_id);
+  create table if not exists horario (
+    id integer primary key, colegio_id integer, aula_id integer, dia integer,
+    ini text, fin text, curso text, nota text, creado text default (datetime('now')));
+  create index if not exists hor_aula on horario(aula_id);`);
   try { db.exec('alter table alumnos add column especialidad_id integer'); } catch (e) {} // 🎓 la especialidad que cursa el alumno
 
   const API = {};
@@ -221,6 +225,33 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
     const t = TURNOS.includes(b.turno) ? b.turno : null;
     run('update alumnos set turno=? where id=?', t, al.id);
     return { ok: 1, turno: t || '' };
+  };
+
+  // ===== Horario de clases por grupo (día → hora → curso) =====
+  // Lo arma la secretaría/docente/director; lo ve el alumno y la familia (solo lectura).
+  const horBloques = aid => q('select id, dia, ini, fin, curso, nota from horario where aula_id=? order by dia, ini', aid);
+
+  API['GET /api/horario'] = async ({ u, url }) => {
+    let aid = +url.searchParams.get('aula') || 0;
+    if (aid) { if (!aulaDe(u, aid)) throw 403; }
+    else { // por alumno: familia/alumno ven el horario del aula de su hijo(a)
+      const al = q1('select id, aula_id from alumnos where id=?', +url.searchParams.get('alumno')); if (!al) throw 404;
+      if (!veAlumno(u, al.id)) throw 403; aid = al.aula_id || 0;
+    }
+    return { aula_id: aid, bloques: aid ? horBloques(aid) : [], gestiona: !!(esStaff(u) && aulaDe(u, aid)) };
+  };
+
+  API['POST /api/horario'] = async ({ u, b }) => {
+    if (!esStaff(u) || !u.colegio_id) throw 403;
+    const a = aulaDe(u, b.aula_id); if (!a) throw 403;
+    if (b.borrar) { run('delete from horario where id=? and aula_id=?', +b.borrar, a.id); return { ok: 1, borrado: true }; }
+    const dia = [1, 2, 3, 4, 5, 6, 7].includes(+b.dia) ? +b.dia : 1;
+    const hhmm = s => /^\d{1,2}:\d{2}$/.test(s || '') ? s : '';
+    const curso = limpio(b.curso, 60); if (!curso) throw 'Escribe el curso o la actividad';
+    const nota = limpio(b.nota, 80);
+    if (b.id) { const h = q1('select id from horario where id=? and aula_id=?', +b.id, a.id); if (!h) throw 404;
+      run('update horario set dia=?, ini=?, fin=?, curso=?, nota=? where id=?', dia, hhmm(b.ini), hhmm(b.fin), curso, nota, h.id); return { id: h.id }; }
+    return { id: run('insert into horario(colegio_id, aula_id, dia, ini, fin, curso, nota) values(?,?,?,?,?,?,?)', u.colegio_id, a.id, dia, hhmm(b.ini), hhmm(b.fin), curso, nota).lastInsertRowid };
   };
 
   return { API, catalogo };

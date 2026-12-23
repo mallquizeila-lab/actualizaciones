@@ -661,13 +661,13 @@ ${docenteHTML}
 
   async function aula(id, tab) {
     const sec = YO.usuario.rol === 'secretaria', ocultar = sec ? ['dictar', 'corregir', 'notas', 'practica'] : [];
-    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ...(esInst() ? [['avance', '🎓 Avance']] : []), ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
+    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ...(esInst() ? [['avance', '🎓 Avance'], ['horario', '🕘 Horario']] : []), ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
     if (ocultar.includes(tab)) tab = 'alumnos';
     app.innerHTML = marco(menuStaff(), `#/aula/${id}/alumnos`); const M = $('#main');
     let D; try { D = await api('aula?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">${esc(D.aula.nombre)}</h2><small class="muted">${esc([D.aula.nivel, D.aula.grado, D.aula.seccion].filter(Boolean).join(' · '))} · ${D.alumnos.length} alumnos</small></div>${D.aula.meet ? `<a class="btn verde sm" href="${esc(D.aula.meet)}" target="_blank" rel="noopener">🎥 Abrir clase en Meet</a>` : ''}</div>
 <div class="fila" style="margin:12px 0;overflow-x:auto;flex-wrap:nowrap">${TABS.map(([k, t]) => `<a class="btn ${k === tab ? '' : 'sec'} sm" href="#/aula/${id}/${k}">${t}</a>`).join('')}</div><div id="tab"></div>`;
-    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, avance: tAvance, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
+    const T = $('#tab'); ({ dictar: tDictar, corregir: tCorregir, alumnos: tAlumnos, avance: tAvance, horario: tHorario, asistencia: tAsistencia, notas: tNotas, tareas: tTareas, practica: tPractica, recursos: tRecursos, bitacora: tBitacora, comunicados: tComunicados, reuniones: tReuniones, correos: tCorreos, ajustes: tAjustes }[tab] || tAlumnos)(T, D);
   }
   // 🎮 Recursos interactivos: incrustar Genially/Wordwall/YouTube/etc. de forma segura
   const PROV_R = { youtube: ['▶️', 'YouTube'], tiktok: ['🎵', 'TikTok'], genially: ['🎨', 'Genially'], wordwall: ['🧩', 'Wordwall'], learningapps: ['🧠', 'LearningApps'], liveworksheets: ['📄', 'Liveworksheets'], educaplay: ['🎲', 'Educaplay'], enlace: ['🔗', 'Enlace'] };
@@ -1115,6 +1115,36 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
     }
     pintar();
   }
+  // 🕘 Horario de clases del grupo (día → hora → curso). Lo edita la secretaría/docente/director.
+  const DIAS_SEM = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  async function tHorario(T, D) {
+    let R;
+    const sug = () => [...new Set((R?.bloques || []).map(b => b.curso))];
+    function editor(b) {
+      b = b || {};
+      const opts = [1, 2, 3, 4, 5, 6, 7].map(x => `<option value="${x}" ${(+b.dia || 1) === x ? 'selected' : ''}>${DIAS_SEM[x]}</option>`).join('');
+      const d = modal(`<h2>${b.id ? '✏️ Editar clase' : '➕ Agregar clase'}</h2><form><label>Día</label><select name="dia">${opts}</select>
+<div class="grid g2"><div><label>Hora inicio</label><input type="time" name="ini" value="${esc(b.ini || '')}"></div><div><label>Hora fin</label><input type="time" name="fin" value="${esc(b.fin || '')}"></div></div>
+<label>Curso o actividad</label><input name="curso" value="${esc(b.curso || '')}" list="horCursos" placeholder="Ej: Windows" required maxlength="60"><datalist id="horCursos">${sug().map(c => `<option>${esc(c)}</option>`).join('')}</datalist>
+<label>Nota: aula/salón, docente… <small class="muted">(opcional)</small></label><input name="nota" value="${esc(b.nota || '')}" maxlength="80">
+<div class="fila" style="margin-top:12px"><button class="btn">Guardar</button><button class="btn sec" type="button" data-cerrar>Cancelar</button></div></form>`);
+      d.querySelector('form').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { try { await api('horario', { ...form(e.target), id: b.id, aula_id: D.aula.id }); d.remove(); toast('✅ Guardado'); pintar(); } catch (er) { toast('⚠️ ' + er.message); } }); };
+    }
+    async function pintar() {
+      try { R = await api('horario?aula=' + D.aula.id); } catch (e) { T.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!T.isConnected) return;
+      const puede = R.gestiona, porDia = {};
+      for (const b of R.bloques) (porDia[b.dia] = porDia[b.dia] || []).push(b);
+      const hora = b => esc((b.ini || '') + (b.fin ? '–' + b.fin : '')) || '🕘';
+      T.innerHTML = `<div class="fila entre"><div><h3 style="margin:0">🕘 Horario de clases</h3><small class="muted">${esc(D.aula.nombre)} · lo ven el alumno y la familia</small></div>${puede ? '<button class="btn sm" data-add>➕ Agregar clase</button>' : ''}</div>
+${R.bloques.length ? [1, 2, 3, 4, 5, 6, 7].filter(dd => porDia[dd]?.length).map(dd => `<div class="card" style="margin:8px 0"><b>${DIAS_SEM[dd]}</b><div class="lista" style="margin-top:6px">${porDia[dd].sort((a, b) => (a.ini || '').localeCompare(b.ini || '')).map(b => `<div><span style="flex:1"><b>${hora(b)}</b> · ${esc(b.curso)}${b.nota ? ` <small class="muted">· ${esc(b.nota)}</small>` : ''}</span>${puede ? `<button class="btn sec sm" data-edit="${b.id}">✏️</button><button class="btn sec sm" data-del="${b.id}">🗑</button>` : ''}</div>`).join('')}</div></div>`).join('') : `<div class="card vacio">Aún no hay horario.${puede ? ' Toca «➕ Agregar clase» para armarlo.' : ''}</div>`}`;
+      T.querySelector('[data-add]')?.addEventListener('click', () => editor());
+      T.onclick = async e => {
+        const ed = e.target.closest('[data-edit]'); if (ed) return editor(R.bloques.find(x => x.id === +ed.dataset.edit));
+        const dl = e.target.closest('[data-del]'); if (dl && confirm('¿Borrar esta clase del horario?')) { try { await api('horario', { aula_id: D.aula.id, borrar: +dl.dataset.del }); toast('🗑 Borrada'); pintar(); } catch (er) { toast('⚠️ ' + er.message); } }
+      };
+    }
+    pintar();
+  }
   async function tNotas(T, D) {
     let curso = D.cursos[0]?.id, turF = '', cohF = ''; if (!curso) { T.innerHTML = '<div class="card vacio">Agrega cursos en ⚙️ Aula.</div>'; return; }
     const turnos = [...new Set(D.alumnos.map(a => a.turno).filter(Boolean))];
@@ -1509,7 +1539,7 @@ ${F.logros ? (L => `<div class="card" style="margin-top:12px;background:linear-g
 <div style="height:10px;background:#e2e8f0;border-radius:999px;margin:10px 0;overflow:hidden"><div style="height:100%;width:${L.progreso}%;background:#f59e0b;border-radius:999px"></div></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${L.insignias.map(b => `<div title="${esc(b.desc)}" style="opacity:${b.logrado ? 1 : .4};filter:${b.logrado ? 'none' : 'grayscale(1)'};text-align:center;width:74px"><div style="font-size:26px">${b.emoji}</div><div class="small" style="font-weight:700;line-height:1.1">${esc(b.nombre)}</div><div class="small muted" style="font-size:10px;line-height:1.1">${b.logrado ? '¡logrado!' : esc(b.desc)}</div></div>`).join('')}</div></div>`)(F.logros) : ''}
 ${califHTML}
-<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div id="fEsp"></div><div id="fPract"></div><div id="fCert"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
+<div id="fFam"></div><div id="fExam"></div><div id="fVoz"></div><div id="fRec"></div><div id="fEsp"></div><div id="fHorario"></div><div id="fPract"></div><div id="fCert"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>📊 Rendimiento por curso</h3><div class="barras">${F.cursos.map(c => `<div class="barra"><span>${esc(c.nombre)}</span><i><u style="width:${c.num == null ? 0 : c.num / 4 * 100}%;background:${colorNota(c.num)}"></u></i><b>${esc(c.promedio)}</b></div>`).join('') || '<p class="muted">Aún no hay notas.</p>'}</div></div>
 <div class="card"><h3>✅ Asistencia</h3><div id="fFaltas"></div>${F.asistencia.length ? `<div id="fAsisRng" class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[[7, '7 días'], [30, '30 días'], [90, '3 meses']].map(([d, n], i) => `<button data-d="${d}" style="border:1px solid #cbd5e1;background:${i === 1 ? '#0284c7' : '#fff'};color:${i === 1 ? '#fff' : '#334155'};border-radius:999px;padding:5px 13px;font-size:13px;font-weight:700;cursor:pointer">${n}</button>`).join('')}</div><div id="fAsisMet"></div>` : '<p class="muted">Aún no hay registros.</p>'}</div>
 <div class="card"><h3>📝 Tareas</h3><div class="lista">${F.tareas.slice(0, 12).map(t => `<div><span>${t.estado === 'entregada' ? '✅' : t.entrega < hoy() ? '⏰' : '📌'}</span><div style="flex:1"><b>${esc(t.titulo)}</b><br><small class="muted">${esc(t.curso || 'General')} · ${fmtF(t.entrega)}</small>${t.descripcion ? `<div class="small">${esc(t.descripcion)}</div>` : ''}</div></div>`).join('') || '<p class="muted">Sin tareas.</p>'}</div></div>
 <div class="card"><h3>📒 Bitácora</h3><div class="lista">${F.incidencias.slice(0, 15).map(i => `<div><span>${{ conducta: '⚠️', 'académica': '📚', salud: '🩺', logro: '🌟' }[i.tipo] || '📌'}</span><div><small class="muted">${fmtF(i.fecha)} · ${esc(i.tipo)}</small><div>${esc(i.descripcion)}</div></div></div>`).join('') || '<p class="muted">Sin registros.</p>'}</div></div>
@@ -1517,7 +1547,7 @@ ${califHTML}
 ${staff ? `<div class="card"><h3>👨‍👩‍👧 Familia vinculada</h3><div class="lista">${(F.familia || []).map(f => `<div><div><b>${esc(f.nombre)}</b> <span class="chip">${esc(f.parentesco)}</span><br><small class="muted">${esc(f.email)} ${esc(f.telefono || '')}</small></div></div>`).join('') || '<p class="muted">Nadie aún. Usa el botón 👨‍👩‍👧 en la lista de alumnos para invitar.</p>'}</div>${F.alumno.notas_salud ? `<p class="small">🩺 ${esc(F.alumno.notas_salud)}</p>` : ''}<p class="small muted">${F.alumno.consentimiento ? '✅ La familia autorizó el uso de datos (Ley 29733).' : '⚠️ Falta la autorización de la familia (se da al crear su cuenta).'}</p></div>` : ''}</div>`;
     const calZ = $('#fCalif'); if (calZ) calZ.addEventListener('change', async e => { const inp = e.target.closest('.califn'); if (!inp) return; inp.disabled = true;
       try { await api('notas', { aula_id: F.aula.id, sinAviso: 1, notas: [{ evaluacion_id: +inp.dataset.ev, alumno_id: id, valor: inp.value }] }); inp.style.background = '#dcfce7'; setTimeout(() => { inp.style.background = ''; }, 800); } catch (er) { toast('⚠️ ' + er.message); } inp.disabled = false; });
-    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); avanceEspAlumno(F); avanceAlumno(F); certsAlumno(F); pagoAlumnoCard(id, staff); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
+    examenesAlumno(id); recursosAlumno(F); notasVozAlumno(F); avanceEspAlumno(F); horarioAlumno(F); avanceAlumno(F); certsAlumno(F); pagoAlumnoCard(id, staff); if (!staff) familiaExtra(id, F); if (F.asistencia.length) pintarAsistencia(F.asistencia);
   }
   // 🎤 Notas de voz: la familia las escucha; el docente las graba y envía
   async function notasVozAlumno(F) {
@@ -1575,6 +1605,15 @@ ${R.notas.length ? `<div class="lista" style="margin-top:8px">${R.notas.map(n =>
 ${bar(E.pct, 12)}
 <div style="margin-top:4px">${E.modulos.map(m => `<div style="margin-top:12px"><div class="fila entre"><b class="small">📦 ${esc(m.nombre)}</b><span class="muted small">${m.completados}/${m.total}${m.pct >= 100 ? ' ✅' : ''}</span></div>${bar(m.pct, 8)}<div class="fila" style="flex-wrap:wrap;gap:4px;margin-top:6px">${m.cursos.map(c => `<span class="chip" style="background:${c.estado === 'completado' ? '#dcfce7' : c.estado === 'en_proceso' ? '#fef9c3' : '#f1f5f9'}">${ICO[c.estado]} ${esc(c.nombre)}</span>`).join('')}</div></div>`).join('')}</div>
 <p class="small muted" style="margin:12px 0 0">${ICO.completado} completado · ${ICO.en_proceso} en proceso · ${ICO.pendiente} pendiente. Lo va marcando tu profesor(a) a medida que avanzas.</p></div>`;
+  }
+  // 🕘 Horario de clases en la ficha (solo lectura): lo ve el alumno y la familia
+  async function horarioAlumno(F) {
+    const Z = $('#fHorario'); if (!Z || !F.alumno?.id) return;
+    let R; try { R = await api('horario?alumno=' + F.alumno.id); } catch (e) { return; }
+    if (!Z.isConnected || !R.bloques.length) return;
+    const porDia = {}; for (const b of R.bloques) (porDia[b.dia] = porDia[b.dia] || []).push(b);
+    const hora = b => esc((b.ini || '') + (b.fin ? '–' + b.fin : '')) || '🕘';
+    Z.innerHTML = `<div class="card" style="margin-top:12px"><h3 style="margin:0 0 4px">🕘 Horario de clases</h3>${[1, 2, 3, 4, 5, 6, 7].filter(dd => porDia[dd]?.length).map(dd => `<div style="margin-top:8px"><b class="small">${DIAS_SEM[dd]}</b><div class="lista" style="margin-top:2px">${porDia[dd].sort((a, b) => (a.ini || '').localeCompare(b.ini || '')).map(b => `<div><span><b>${hora(b)}</b> · ${esc(b.curso)}${b.nota ? ` <small class="muted">· ${esc(b.nota)}</small>` : ''}</span></div>`).join('')}</div></div>`).join('')}</div>`;
   }
   // 🧠 Avance de práctica adaptativa en la ficha: dominio por tema + botón para practicar
   async function avanceAlumno(F) {

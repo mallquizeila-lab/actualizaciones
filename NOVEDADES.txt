@@ -1,3 +1,8 @@
+9.197.0 · 🕘 Horario de clases por día y curso (institutos/CETPRO)
+- Nuevo (institutos): cada grupo tiene la pestaña «🕘 Horario». La secretaria (o el docente/director) arma el horario clase por clase: día, hora de inicio y fin, curso o actividad, y una nota (aula/salón o docente). Se edita y se borra con un toque.
+- El horario se muestra ordenado por día (Lunes a Domingo) y hora, y aparece también en la ficha del alumno, así que el alumno y su familia lo ven desde su celular.
+- Solo institutos/CETPRO. Probado de punta a punta: la secretaria agrega, aparece en el horario y en la ficha de la familia, y se borra (6/6 en navegador real) + humo 16/16 y regresiones OK. Siguiente: avisos automáticos al docente (3D).
+
 9.196.0 · 📚 Panel de Secretaría: Centro de matrícula por carrera (institutos/CETPRO)
 - Nuevo (institutos): la secretaria (y el director) tienen la pestaña «📚 Matrícula». En una sola pantalla ve a los alumnos filtrados por CARRERA (especialidad), agrupados por TURNO (mañana/tarde/noche), y a cada uno le asigna en el acto su carrera, su turno y su docente/grupo. Ya no es una lista global: todo sale ordenado por carrera.
 - Mover un alumno a otro docente, cambiar su turno o su carrera se guarda al instante y se sincroniza con el panel del docente y la ficha de la familia (misma base compartida). Incluye buscador, contadores por carrera y un apartado «⚠️ Sin carrera» para asignar a los que faltan.
