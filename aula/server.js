@@ -111,8 +111,8 @@ PLANES.docente.incluidos = +PLANES.docente.incluidos || 25; PLANES.docente.porAl
 PLANES.colegio.porAlumnoInst = +PLANES.colegio.porAlumnoInst || 1.6; PLANES.colegio.min = +PLANES.colegio.min || 50;
 PLANES.docente.aulas = 2; // plan Docente: 2 aulas (también en cuentas que ya tenían guardado el valor anterior)
 PLANES.colegio.docentes ||= 14; PLANES.colegio.extra ||= 10; // plan Colegio: hasta 14 docentes; cada docente adicional suma S/ 10 al mes
-// 🎁 ProfeTok GRATIS para todos hasta fin de 2026 (Perú). Después de esta fecha vuelve solo a la normalidad.
-const GRATIS_HASTA = +E.AULA_GRATIS_HASTA || new Date('2026-02-01T00:00:00-05:00').getTime(); // gratis para todos hasta el 31 de enero de 2026
+// 🎁 ProfeTok GRATIS para todos hasta fin de enero de 2027 (Perú). Después de esta fecha vuelve solo a la normalidad.
+const GRATIS_HASTA = +E.AULA_GRATIS_HASTA || new Date('2027-02-01T00:00:00-05:00').getTime(); // gratis para todos hasta el 31 de enero de 2027
 const membresia = c => { if (!c) return { activa: false }; const v = c.vence ? new Date(c.vence).getTime() : 0, dias = Math.ceil((v - Date.now()) / DIA); if (Date.now() < GRATIS_HASTA) return { plan: c.plan, vence: c.vence, dias, activa: true, prueba: false, gratis: true }; return { plan: c.plan, vence: c.vence, dias, activa: dias > 0, prueba: c.plan === 'prueba' }; };
 
 // 🏖️ ¿Está activo el ciclo vacacional? Automático de enero a marzo (Perú), salvo que el director lo abra o lo cierre a mano.
@@ -397,7 +397,7 @@ API['POST /api/aula'] = async ({ u, b }) => {
   if (!esStaff(u)) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id); if (!col) throw 'Para crear aulas entra con una cuenta de docente o director'; const m = membresia(col);
   const datos = [limpio(b.nombre, 60), limpio(b.nivel, 20), limpio(b.grado, 20), limpio(b.seccion, 10), b.escala === 'vigesimal' ? 'vigesimal' : 'letras', /^https:\/\/meet\.google\.com\/[a-z0-9-]{6,40}$/i.test(b.meet || '') ? b.meet : null, limpio(b.horario, 200), [2, 3, 4].includes(+b.periodos) ? +b.periodos : 4, limpio(b.docente_nombre, 60) || null];
   if (b.id) { const a = aulaDe(u, b.id); if (!a) throw 403; run('update aulas set nombre=?, nivel=?, grado=?, seccion=?, escala=?, meet=?, horario=?, periodos=?, docente_nombre=? where id=?', ...datos, a.id); if ((u.rol === 'director' || u.rol === 'secretaria') && b.docente_id !== undefined) { const valido = b.docente_id ? q1("select id from usuarios where id=? and colegio_id=? and rol='docente' and activo=1", +b.docente_id, u.colegio_id)?.id : null; run('update aulas set docente_id=? where id=?', valido || (u.rol === 'secretaria' ? null : u.id), a.id); } if (b.vacacional !== undefined) run('update aulas set vacacional=? where id=?', b.vacacional ? 1 : 0, a.id); return { id: a.id }; }
-  const n = q1('select count(*) n from aulas where colegio_id=?', u.colegio_id).n, max = m.prueba ? (u.rol === 'director' ? 10 : PLANES.docente.aulas) : (PLANES[col.plan]?.aulas || 2); if (n >= max) throw `Tu plan permite ${max} aulas. Mejora tu plan para crear más.`;
+  const n = q1('select count(*) n from aulas where colegio_id=?', u.colegio_id).n, max = m.gratis ? (PLANES.colegio.aulas || 200) : m.prueba ? (u.rol === 'director' ? 10 : PLANES.docente.aulas) : (PLANES[col.plan]?.aulas || 2); if (n >= max) throw `Tu plan permite ${max} aulas. Mejora tu plan para crear más.`;
   const docValido = (u.rol === 'director' || u.rol === 'secretaria') && b.docente_id && q1("select id from usuarios where id=? and colegio_id=? and rol='docente' and activo=1", +b.docente_id, u.colegio_id) ? +b.docente_id : null;
   const docente = docValido || (u.rol === 'secretaria' ? null : u.id); // 👩‍💼 una secretaria no es docente: si no eligió uno, el aula queda SIN docente (no a nombre de la secretaria) para asignarlo después
   const id = run('insert into aulas(colegio_id, docente_id, nombre, nivel, grado, seccion, escala, meet, horario, periodos, docente_nombre, vacacional) values(?,?,?,?,?,?,?,?,?,?,?,?)', u.colegio_id, docente, ...datos, b.vacacional ? 1 : 0).lastInsertRowid;
@@ -789,7 +789,7 @@ LO QUE HACE:
 • Aula de Refuerzo para la familia: práctica diaria que se adapta al alumno, biblioteca con clases grabadas, y juegos educativos (Carrera Matemática, Memoria, Desafío Relámpago) con meta diaria, racha y escudos tipo Duolingo que motivan a estudiar.
 • Para colegios/institutos: roles de director y secretaria, semáforo de pagos por alumno, modo vacacional, certificados verificables con firma digital, y expediente integral del alumno.
 
-PRECIOS: ${gratis ? 'AHORA MISMO ES 100% GRATIS para todos hasta el 31 de enero de 2026 (sin tarjeta). Después del 31 de enero quedaría: ' : ''}Plan Docente S/ ${d.precio} al mes (incluye ${d.incluidos} alumnos; cada alumno adicional +S/ ${(+d.porAlumno).toFixed(2)} al mes). Plan Colegio S/ ${(+c.porAlumno).toFixed(2)} por alumno al mes; Instituto S/ ${(+c.porAlumnoInst).toFixed(2)} por alumno al mes; ambos con un mínimo de S/ ${c.min} al mes e incluyen a los docentes y a la secretaria. El precio se calcula por los alumnos registrados y se ve al momento de registrarlos. Sin tarjeta para empezar.
+PRECIOS: ${gratis ? 'AHORA MISMO ES 100% GRATIS para todos hasta el 31 de enero de 2027 (sin tarjeta). Después del 31 de enero quedaría: ' : ''}Plan Docente S/ ${d.precio} al mes (incluye ${d.incluidos} alumnos; cada alumno adicional +S/ ${(+d.porAlumno).toFixed(2)} al mes). Plan Colegio S/ ${(+c.porAlumno).toFixed(2)} por alumno al mes; Instituto S/ ${(+c.porAlumnoInst).toFixed(2)} por alumno al mes; ambos con un mínimo de S/ ${c.min} al mes e incluyen a los docentes y a la secretaria. El precio se calcula por los alumnos registrados y se ve al momento de registrarlos. Sin tarjeta para empezar.
 
 CÓMO EMPEZAR: toca el botón «Probar gratis» para crear la cuenta con tu correo (sin tarjeta). Si ya tienes cuenta, «Entrar».
 ${nov ? `\nNOVEDADES RECIENTES (lo último que agregamos; menciónalas si viene al caso, muestran que ProfeTok mejora cada semana):\n${nov}\n` : ''}
@@ -806,7 +806,7 @@ API['POST /api/consulta'] = async ({ b, req }) => {
   const hist = (Array.isArray(b.historial) ? b.historial : []).slice(-6).filter(x => x && typeof x.content === 'string').map(x => ({ role: x.role === 'assistant' ? 'assistant' : 'user', content: String(x.content).slice(0, 500) }));
   let texto = null, respaldo = false;
   try { texto = await interactivoM.ia([{ role: 'system', content: infoVentas() }, ...hist, { role: 'user', content: msg }], 320, { rapido: true }); } catch (e) { texto = null; }
-  if (!texto) { respaldo = true; texto = `Con gusto te cuento 🙂. ProfeTok ordena tu aula (asistencia, notas, tareas, alertas) y mantiene informadas a las familias, con Libretín y su IA. ${gratis ? 'Ahora es gratis para todos hasta el 31 de enero de 2026.' : `El plan Docente cuesta S/ ${PLANES.docente.precio} al mes e incluye ${PLANES.docente.incluidos} alumnos.`} ¿Quieres que te muestre cómo se ve?`; }
+  if (!texto) { respaldo = true; texto = `Con gusto te cuento 🙂. ProfeTok ordena tu aula (asistencia, notas, tareas, alertas) y mantiene informadas a las familias, con Libretín y su IA. ${gratis ? 'Ahora es gratis para todos hasta el 31 de enero de 2027.' : `El plan Docente cuesta S/ ${PLANES.docente.precio} al mes e incluye ${PLANES.docente.incluidos} alumnos.`} ¿Quieres que te muestre cómo se ve?`; }
   // Imagen real: la clave que eligió Libretín (lista blanca) o, si no eligió, se adivina por la pregunta.
   let media = null, clave = null;
   const mFoto = /(?:^|\n)\s*FOTO:\s*([a-z]+)\s*$/im.exec(texto);

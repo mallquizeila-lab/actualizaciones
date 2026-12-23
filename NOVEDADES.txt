@@ -1,3 +1,8 @@
+9.200.0 · 🎁 Todo gratis hasta el 31 de enero de 2027 — y sin tope de aulas en el periodo gratis
+- Se extendió el periodo 100% gratis hasta el 31 de enero de 2027 (antes vencía en enero de 2026). Asistencia, notas, Libretín, Herramientas TIC y todo, sin pagar.
+- Arreglado: durante el periodo gratis ya NO aparece «Tu plan permite 2 aulas». Puedes crear todos los grupos/aulas que necesites (colegios e institutos). El tope normal vuelve recién cuando termine la promoción.
+- Actualizados todos los textos de la fecha (portada, plan, Libretín). Probado: crear 5 aulas (director) y 4 (docente) en gratis, humo 16/16 y todas las regresiones OK.
+
 9.199.1 · ✖️ El botón de cerrar (✕) ahora va en la esquina de la ventana, bien visible
 - Antes el ✕ quedaba pegado a la esquina de la pantalla (lejos de la ventana) y en algunas ventanas sin botón «Cancelar» (como «Invitar a la familia») no se veía dónde cerrar.
 - Ahora cada ventana tiene su ✕ redondo en su propia esquina superior derecha, junto al título. Sigue funcionando Escape y tocar fuera. Probado en navegador real (10/10, incluido que el ✕ cae en la esquina de la tarjeta).
