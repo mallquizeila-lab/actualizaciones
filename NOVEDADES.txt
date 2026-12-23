@@ -1,3 +1,8 @@
+9.198.0 · 🔔 Avisos automáticos al docente (y a la dirección) cuando la secretaría mueve o cambia algo
+- Nuevo: cuando la secretaria (o el director) matricula o mueve a un alumno a otro grupo, le llega un aviso al celular (y a Recados) al DOCENTE de ese grupo, con copia a la dirección. Así el profesor se entera al instante de quién entra a su clase.
+- Igual al cambiar el HORARIO de un grupo: el docente de ese grupo y la dirección reciben el aviso. Si el propio docente edita su horario, no se autoavisa (pero la dirección sí queda al tanto).
+- Reusa el sistema de Recados que ya existe (con push), sin costo extra. La «cabeza» (dirección) siempre enterada y el equipo sincronizado. Probado: 7/7 de avisos + humo 16/16 y todas las regresiones OK (especialidades 21/21, matrícula y horario en navegador).
+
 9.197.0 · 🕘 Horario de clases por día y curso (institutos/CETPRO)
 - Nuevo (institutos): cada grupo tiene la pestaña «🕘 Horario». La secretaria (o el docente/director) arma el horario clase por clase: día, hora de inicio y fin, curso o actividad, y una nota (aula/salón o docente). Se edita y se borra con un toque.
 - El horario se muestra ordenado por día (Lunes a Domingo) y hora, y aparece también en la ficha del alumno, así que el alumno y su familia lo ven desde su celular.

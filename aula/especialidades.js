@@ -3,7 +3,7 @@
 // Estado por (alumno, curso): 'pendiente' | 'en_proceso' | 'completado' (check verde). Costo S/ 0 (sin IA).
 // La secretaria puede INSCRIBIR (asignar la especialidad del alumno); el contenido pedagógico
 // (catálogo y marcar avance) lo gestiona el docente/director, no la secretaria.
-function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
+function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff, avisar = () => null }) {
   db.exec(`
   create table if not exists esp_especialidad (
     id integer primary key, colegio_id integer, nombre text, descripcion text,
@@ -35,6 +35,16 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
   const ES_STAFF = u => esStaff(u); // incluye secretaria (puede inscribir)
   const ESTADOS = ['pendiente', 'en_proceso', 'completado'];
   const nom = (t, n = 80) => limpio(t, n);
+  // 🔔 avisa al docente del grupo + a la dirección (sin avisar al propio autor de la acción)
+  const avisarGrupo = (u, aula, texto) => {
+    try {
+      const dest = new Set();
+      if (aula && aula.docente_id) dest.add(aula.docente_id);
+      for (const d of q("select id from usuarios where colegio_id=? and rol='director' and activo=1", u.colegio_id)) dest.add(d.id);
+      for (const id of dest) avisar(u.colegio_id, u.id, id, texto);
+    } catch (e) {}
+  };
+  const nombreAlumno = id => { const a = q1('select nombres, apellidos from alumnos where id=?', id); return a ? ((a.apellidos || '') + ' ' + (a.nombres || '')).trim() : 'el alumno'; };
 
   // Catálogo completo del colegio (especialidades → módulos → cursos), solo lo activo.
   const catalogo = cid => {
@@ -212,9 +222,11 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
   // Mover un alumno a otro grupo (aula) = asignarle su docente.
   API['POST /api/matricular'] = async ({ u, b }) => {
     if (!MATRICULA(u) || !u.colegio_id) throw 403;
-    const al = q1('select id, colegio_id from alumnos where id=?', +b.alumno_id); if (!al || al.colegio_id !== u.colegio_id) throw 403;
-    const au = q1('select id from aulas where id=? and colegio_id=?', +b.aula_id, u.colegio_id); if (!au) throw 'Grupo no válido';
+    const al = q1('select id, colegio_id, aula_id from alumnos where id=?', +b.alumno_id); if (!al || al.colegio_id !== u.colegio_id) throw 403;
+    const au = q1('select id, nombre, docente_id from aulas where id=? and colegio_id=?', +b.aula_id, u.colegio_id); if (!au) throw 'Grupo no válido';
+    const previo = al.aula_id || null;
     run('update alumnos set aula_id=? where id=?', au.id, al.id);
+    if (au.id !== previo) avisarGrupo(u, au, `📥 ${u.nombre} matriculó a ${nombreAlumno(al.id)} en el grupo «${au.nombre}».`); // 🔔 aviso al docente + dirección
     return { ok: 1, aula_id: au.id };
   };
 
@@ -244,14 +256,16 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
   API['POST /api/horario'] = async ({ u, b }) => {
     if (!esStaff(u) || !u.colegio_id) throw 403;
     const a = aulaDe(u, b.aula_id); if (!a) throw 403;
-    if (b.borrar) { run('delete from horario where id=? and aula_id=?', +b.borrar, a.id); return { ok: 1, borrado: true }; }
+    if (b.borrar) { run('delete from horario where id=? and aula_id=?', +b.borrar, a.id); avisarGrupo(u, a, `🕘 ${u.nombre} quitó una clase del horario del grupo «${a.nombre}».`); return { ok: 1, borrado: true }; }
     const dia = [1, 2, 3, 4, 5, 6, 7].includes(+b.dia) ? +b.dia : 1;
     const hhmm = s => /^\d{1,2}:\d{2}$/.test(s || '') ? s : '';
     const curso = limpio(b.curso, 60); if (!curso) throw 'Escribe el curso o la actividad';
     const nota = limpio(b.nota, 80);
+    const avisoHor = () => avisarGrupo(u, a, `🕘 ${u.nombre} actualizó el horario del grupo «${a.nombre}».`); // 🔔 docente + dirección
     if (b.id) { const h = q1('select id from horario where id=? and aula_id=?', +b.id, a.id); if (!h) throw 404;
-      run('update horario set dia=?, ini=?, fin=?, curso=?, nota=? where id=?', dia, hhmm(b.ini), hhmm(b.fin), curso, nota, h.id); return { id: h.id }; }
-    return { id: run('insert into horario(colegio_id, aula_id, dia, ini, fin, curso, nota) values(?,?,?,?,?,?,?)', u.colegio_id, a.id, dia, hhmm(b.ini), hhmm(b.fin), curso, nota).lastInsertRowid };
+      run('update horario set dia=?, ini=?, fin=?, curso=?, nota=? where id=?', dia, hhmm(b.ini), hhmm(b.fin), curso, nota, h.id); avisoHor(); return { id: h.id }; }
+    const nuevo = run('insert into horario(colegio_id, aula_id, dia, ini, fin, curso, nota) values(?,?,?,?,?,?,?)', u.colegio_id, a.id, dia, hhmm(b.ini), hhmm(b.fin), curso, nota).lastInsertRowid;
+    avisoHor(); return { id: nuevo };
   };
 
   return { API, catalogo };

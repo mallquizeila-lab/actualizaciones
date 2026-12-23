@@ -101,6 +101,18 @@ function crear({ db, q, q1, run, limpio, esStaff, pushUsuario = () => Promise.re
     return { ok: 1 };
   };
 
+  // 🔔 Aviso automático del sistema: otro módulo (matrícula, horario…) crea un recado DIRIGIDO a un miembro del equipo.
+  // Devuelve el id del recado, o null si no corresponde (sin destinatario, o el destinatario es el propio autor).
+  const avisar = (colegioId, deId, paraId, texto) => {
+    if (!colegioId || !paraId || paraId === deId) return null;
+    const t = String(texto || '').replace(/[<>]/g, '').trim().slice(0, 2000); if (!t) return null;
+    const id = run('insert into recados(colegio_id, hilo, de_id, para_id, texto) values(?,?,?,?,?)', colegioId, 0, deId || 0, paraId, t).lastInsertRowid;
+    run('update recados set hilo=? where id=?', id, id);
+    if (deId) run('insert or ignore into recado_leido(recado_id, usuario_id) values(?,?)', id, deId);
+    pushUsuario(paraId, { title: '📌 Aviso del equipo', body: t.slice(0, 120), url: '/#/recados', icon: '/icono-192.png' }).catch(() => {});
+    return id;
+  };
+
   // contador para la insignia del menú: mensajes de otros, en hilos que veo, que no he leído
   const pendientesDe = (u) => {
     if (!puede(u)) return 0;
@@ -110,6 +122,6 @@ function crear({ db, q, q1, run, limpio, esStaff, pushUsuario = () => Promise.re
     return n;
   };
 
-  return { API, pendientesDe };
+  return { API, pendientesDe, avisar };
 }
 module.exports = { crear };
