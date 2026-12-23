@@ -189,6 +189,40 @@ function crear({ db, q, q1, run, limpio, aulaDe, veAlumno, esStaff }) {
     return { especialidad: { id: esp.id, nombre: esp.nombre, modulos, total, completados, pct: total ? Math.round(completados / total * 100) : 0 } };
   };
 
+  // ===== Centro de matrícula (secretaría/director, institutos): alumnos por carrera → turno → docente =====
+  const MATRICULA = u => ['director', 'secretaria', 'dueno'].includes(u.rol); // quienes matriculan y mueven alumnos
+  const TURNOS = ['mañana', 'tarde', 'noche'];
+
+  // Datos del hub: catálogo de carreras (especialidades), grupos (aulas con su docente) y todos los alumnos del colegio.
+  API['GET /api/matricula'] = async ({ u }) => {
+    if (!MATRICULA(u) || !u.colegio_id) throw 403;
+    const docs = {}; for (const d of q("select id, nombre from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id)) docs[d.id] = d.nombre;
+    const nomDoc = a => (a.docente_nombre && a.docente_nombre.trim()) || docs[a.docente_id] || '';
+    const aulas = q('select id, nombre, docente_id, docente_nombre from aulas where colegio_id=? and (vacacional is null or vacacional=0) order by nombre', u.colegio_id)
+      .map(a => ({ id: a.id, nombre: a.nombre, docente: nomDoc(a) }));
+    const alumnos = q('select al.id, al.nombres, al.apellidos, al.turno, al.especialidad_id, al.codigo_inst, al.aula_id, a.docente_id, a.docente_nombre from alumnos al left join aulas a on a.id=al.aula_id where al.colegio_id=? order by al.apellidos, al.nombres', u.colegio_id)
+      .map(al => ({ id: al.id, nombres: al.nombres, apellidos: al.apellidos || '', turno: al.turno || '', especialidad_id: al.especialidad_id || null, codigo: al.codigo_inst || '', aula_id: al.aula_id || null, docente: nomDoc(al) }));
+    return { especialidades: catalogo(u.colegio_id).map(e => ({ id: e.id, nombre: e.nombre })), aulas, alumnos, turnos: TURNOS };
+  };
+
+  // Mover un alumno a otro grupo (aula) = asignarle su docente.
+  API['POST /api/matricular'] = async ({ u, b }) => {
+    if (!MATRICULA(u) || !u.colegio_id) throw 403;
+    const al = q1('select id, colegio_id from alumnos where id=?', +b.alumno_id); if (!al || al.colegio_id !== u.colegio_id) throw 403;
+    const au = q1('select id from aulas where id=? and colegio_id=?', +b.aula_id, u.colegio_id); if (!au) throw 'Grupo no válido';
+    run('update alumnos set aula_id=? where id=?', au.id, al.id);
+    return { ok: 1, aula_id: au.id };
+  };
+
+  // Cambiar el turno del alumno (mañana/tarde/noche o sin turno).
+  API['POST /api/alumno-turno'] = async ({ u, b }) => {
+    if (!MATRICULA(u) || !u.colegio_id) throw 403;
+    const al = q1('select id, colegio_id from alumnos where id=?', +b.alumno_id); if (!al || al.colegio_id !== u.colegio_id) throw 403;
+    const t = TURNOS.includes(b.turno) ? b.turno : null;
+    run('update alumnos set turno=? where id=?', t, al.id);
+    return { ok: 1, turno: t || '' };
+  };
+
   return { API, catalogo };
 }
 module.exports = { crear };
