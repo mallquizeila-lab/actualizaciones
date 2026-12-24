@@ -446,8 +446,13 @@ async function api(u, q, U, r) {
     const o = await json(q), ok = {};
     for (const k of KEYS) if (o[k] !== undefined) {
       const v = String(o[k]).trim();
-      if (v && !(/^[A-Za-z0-9_\-.:]{16,}$/.test(v) || (/_ID$/.test(k) && /^\d{6,}$/.test(v)))) throw new Error('La clave ' + k + ' no parece válida. Cópiala completa, sin espacios.');
-      ok[k] = v;
+      // Puede traer VARIAS claves separadas por comas (rotación automática, p. ej. Gemini): se valida cada una y se guardan limpias.
+      const partes = v ? v.split(',').map(s => s.trim()).filter(Boolean) : [];
+      for (const p of partes) {
+        if (!(/^[A-Za-z0-9_\-.:]{16,}$/.test(p) || (/_ID$/.test(k) && /^\d{6,}$/.test(p)))) throw new Error('La clave ' + k + ' no parece válida (revisa «' + p.slice(0, 6) + '…»). Cópiala completa, sin espacios.');
+        if (k === 'GEMINI_API_KEY' && !/^AIza/.test(p)) throw new Error('Una clave de Gemini debe empezar con «AIzaSy» (la tuya empieza con «' + p.slice(0, 4) + '…»). En aistudio.google.com/apikey cópiala con el iconito de copiar 📋 de cada fila, no del nombre del proyecto.');
+      }
+      ok[k] = partes.join(',');
     }
     setKeys(ok);
     for (const [k, v] of Object.entries(ok)) if (v) require('./lib/salud').claveGuardada(k); // para avisar antes de que venzan

@@ -1,3 +1,7 @@
+9.208.0 · 🔑 Formulario para pegar VARIAS claves de Gemini (rotación fácil)
+- En ShortForge → Ajustes → Claves, la casilla de Google Gemini ahora es un cuadro grande: pega TODAS tus claves, una por línea (cada proyecto gratis = un cupo extra). El sistema las junta y las rota solas; al guardar te dice cuántas quedaron listas.
+- Valida cada clave: si una no empieza con «AIzaSy» (p. ej. un token temporal «AQ.»), avisa claro y no la guarda, con la pista de copiarla con el iconito 📋 de aistudio.google.com/apikey.
+
 9.207.0 · 🗑️ Botón «Vaciar la cola» en Videos (ShortForge)
 - En ShortForge → Videos aparece un botón rojo «🗑️ Vaciar la cola» que borra de un solo clic todos los videos que NO están publicados (los por revisar, aprobados, en cola y con error), y libera el espacio en disco de esos videos.
 - Conserva intactos los videos ya publicados y los que se están produciendo en ese momento. Pide confirmación antes de borrar.
