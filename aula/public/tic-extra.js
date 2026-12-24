@@ -115,12 +115,14 @@ textarea.tx-in{min-height:62px;line-height:1.4}
     go.onclick = async () => {
       const t = tema.value.trim(); if (!t && !det.value.trim()) { msg.textContent = 'Escribe un tema o sube un archivo, profe.'; return; }
       go.disabled = true; go.textContent = '⏳ Libretín está armando las láminas…'; msg.textContent = '';
+      const prog = window.progresoIA && window.progresoIA(msg.parentNode, { estimado: 12 + (+num.value || 6) * 4 }); // ~4 s por lámina
       try {
         const r = await ctx.api('tic/presentacion', { tema: t || det.value.trim().slice(0, 60), grado: grado.value.trim(), laminas: +num.value, detalle: det.value.trim().slice(0, 8000) });
-        if (r.aviso) { msg.textContent = r.aviso; go.disabled = false; go.textContent = '✨ Crear presentación'; return; }
+        if (r.aviso) { prog && prog.fin(false); msg.textContent = r.aviso; go.disabled = false; go.textContent = '✨ Crear presentación'; return; }
+        prog && prog.fin(true);
         const logo = await logoDataURL(ctx);
         cerrar(); verDeck(r, TEMAS[temaIdx], logo);
-      } catch (e) { msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '✨ Crear presentación'; }
+      } catch (e) { prog && prog.fin(false); msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '✨ Crear presentación'; }
     };
   }
   // Arma el arreglo completo: portada + láminas de contenido
@@ -244,11 +246,13 @@ ${puntos ? `<ul>${puntos}</ul>` : ''}
     go.onclick = async () => {
       const t = tema.value.trim(); if (!t) { msg.textContent = 'Escribe un tema, profe.'; return; }
       go.disabled = true; go.textContent = '⏳ Libretín está componiendo…'; msg.textContent = '';
+      const prog = window.progresoIA && window.progresoIA(msg.parentNode, { estimado: 20 });
       try {
         const r = await ctx.api('tic/cancion', { tema: t, estilo });
-        if (r.aviso) { msg.textContent = r.aviso; go.disabled = false; go.textContent = '🎤 Escribir la canción'; return; }
+        if (r.aviso) { prog && prog.fin(false); msg.textContent = r.aviso; go.disabled = false; go.textContent = '🎤 Escribir la canción'; return; }
+        prog && prog.fin(true);
         mostrarCancion(body, r);
-      } catch (e) { msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '🎤 Escribir la canción'; }
+      } catch (e) { prog && prog.fin(false); msg.textContent = '⚠️ ' + (e.message || e); go.disabled = false; go.textContent = '🎤 Escribir la canción'; }
     };
   }
   function copiar(txt, el) { try { navigator.clipboard.writeText(txt); const t = el.textContent; el.textContent = '✅ Copiado'; setTimeout(() => el.textContent = t, 1400); } catch (e) {} }

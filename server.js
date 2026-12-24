@@ -1,6 +1,14 @@
 // ShortForge: fábrica de videos verticales para varios canales (YouTube Shorts, TikTok y Reels).
 // Abre http://localhost:3200 después de iniciar con start.bat.
 const http = require('http'), fs = require('fs'), path = require('path');
+// 🛡️ Blindaje anticaídas: un error suelto NO debe tumbar el servidor. ProfeTok (el aula) depende de que
+// ShortForge siga vivo porque le da la IA; antes, un error no atrapado o el disco lleno mataban el proceso
+// y se caía todo. Ahora se registra y la plataforma sigue en pie (y si es falta de disco, limpia a fondo).
+process.on('uncaughtException', e => {
+  console.error('[Blindaje] Error no atrapado (el servidor sigue vivo):', e?.stack || e?.message || e);
+  if (/ENOSPC|no space left/i.test(String(e?.message || e))) { try { require('./lib/salud').limpiar({ forzar: true, critico: true }); } catch (_) {} }
+});
+process.on('unhandledRejection', e => console.error('[Blindaje] Promesa rechazada (ignorada):', e?.stack || e?.message || e));
 const { E, setKeys, run, ff, uid, DATA, ROOT, parseJSON, secs } = require('./lib/util');
 const { db, saveAll, channel, job } = require('./lib/store');
 const ai = require('./lib/ai');

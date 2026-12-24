@@ -326,13 +326,15 @@
       if (fotos.reduce((n, f) => n + f.length, 0) + textos.reduce((n, d) => n + d.text.length, 0) > 3600000) { CTX.toast('El contenido pesa demasiado junto. Quita algo o usa menos páginas 🙂'); return; }
       const fd = new FormData(e.target), datos = { fotos, textos, estilo }; fd.forEach((v, k) => datos[k] = v);
       const btn = e.target.querySelector('button[type=submit]'); const t0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Leyendo el libro y armando la sesión…';
+      const prog = window.progresoIA && window.progresoIA(btn.parentNode, { estimado: 45 }); // leer fotos + armar sesión tarda más
       try {
         const r = await CTX.api('herr/sesion', datos);
-        if (r.aviso) { CTX.toast(r.aviso); return; }
-        if (!r.sesion) { CTX.toast('No se pudo generar. Intenta con fotos más nítidas.'); return; }
+        if (r.aviso) { prog && prog.fin(false); CTX.toast(r.aviso); return; }
+        if (!r.sesion) { prog && prog.fin(false); CTX.toast('No se pudo generar. Intenta con fotos más nítidas.'); return; }
+        prog && prog.fin(true);
         const sx = r.sesion; sx._grado = datos.grado || ''; sx._area = datos.area || '';
         herrResultado('sesion', sx.titulo || 'Sesión de aprendizaje', sesionMarkdown(sx), null, sx);
-      } catch (er) { CTX.toast('⚠️ ' + er.message); }
+      } catch (er) { prog && prog.fin(false); CTX.toast('⚠️ ' + er.message); }
       finally { btn.disabled = false; btn.textContent = t0; }
     };
   }
@@ -436,8 +438,9 @@
     M.querySelector('#chForm').onsubmit = async e => {
       e.preventDefault(); const btn = e.target.querySelector('button'); const datos = {}; new FormData(e.target).forEach((v, k) => datos[k] = v);
       const txt0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Libretín está trabajando…';
-      try { const r = await CTX.api(H.api, datos); if (r.aviso) { CTX.toast(r.aviso); } if (r.texto) herrResultado(id, datos.tema || H.nom, r.texto); else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
-      catch (er) { CTX.toast('⚠️ ' + er.message); }
+      const prog = window.progresoIA && window.progresoIA(M.querySelector('#chOut') || btn.parentNode, { estimado: 30 });
+      try { const r = await CTX.api(H.api, datos); prog && prog.fin(!r.aviso); if (r.aviso) { CTX.toast(r.aviso); } if (r.texto) herrResultado(id, datos.tema || H.nom, r.texto); else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
+      catch (er) { prog && prog.fin(false); CTX.toast('⚠️ ' + er.message); }
       finally { btn.disabled = false; btn.textContent = txt0; }
     };
     if (prefill) Object.entries(prefill).forEach(([k, v]) => { const el = M.querySelector('#chForm [name="' + k + '"]'); if (el && v) el.value = v; });

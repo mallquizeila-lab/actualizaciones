@@ -295,8 +295,15 @@
       if (!items.length) { cont.innerHTML = '<div class="muted small">Aún no tienes trabajos. ¡Crea tu primera pizarra! 🪄</div>'; return; }
       cont.innerHTML = '';
       for (const it of items) {
-        const card = el('div', { className: 'tic-mini' }, `<div class="th">${it.tipo === 'diseno' ? '🎨' : '🪄'}</div><div class="bo"><b>${esc(it.titulo)}</b><small>${it.tipo === 'diseno' ? 'Diseño' : 'Pizarra'} · ${fecha(it.actualizado)}</small></div>`);
+        const card = el('div', { className: 'tic-mini' }, `<div class="th">${it.tipo === 'diseno' ? '🎨' : '🪄'}</div><div class="bo"><b>${esc(it.titulo)}</b><small>${it.tipo === 'diseno' ? 'Diseño' : 'Pizarra'} · ${fecha(it.actualizado)}</small></div><button class="tic-mini-del" title="Borrar" aria-label="Borrar" style="position:absolute;top:6px;right:6px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;line-height:1;padding:4px 7px;opacity:.75">🗑</button>`);
+        card.style.position = 'relative';
         card.onclick = () => abrirEditor(it.tipo, it.id);
+        card.querySelector('.tic-mini-del').onclick = async e => {
+          e.stopPropagation(); // no abrir el editor al borrar
+          if (!confirm(`¿Borrar «${it.titulo}»? No se puede deshacer.`)) return;
+          try { await api('tic/borrar', { id: it.id }); card.remove(); toast('🗑 Borrado'); if (!cont.querySelector('.tic-mini')) cont.innerHTML = '<div class="muted small">Aún no tienes trabajos. ¡Crea tu primera pizarra! 🪄</div>'; }
+          catch (err) { toast('⚠️ ' + (err.message || err)); }
+        };
         cont.appendChild(card);
       }
     } catch (e) { if (cont.isConnected) cont.innerHTML = '<div class="muted small">No se pudo cargar.</div>'; }
@@ -692,14 +699,14 @@
       const ta = el('textarea', { placeholder: 'Ej.: el ciclo del agua para 4° de primaria' }); c.appendChild(ta);
       const out = el('div', { style: 'margin-top:8px' });
       const b = el('button', { className: 'btn2', textContent: '✨ Generar' });
-      b.onclick = async () => { const tema = ta.value.trim(); if (!tema) return toast('Escribe un tema'); b.disabled = true; b.textContent = 'Pensando…'; try { const r = await api('tic/asistente', { tema, modo }); if (r.aviso) { out.innerHTML = `<p class="small muted">${esc(r.aviso)}</p>`; } else { out.innerHTML = `<div style="white-space:pre-wrap;font-size:13px;border:1px solid #e5e7eb;border-radius:9px;padding:8px;max-height:200px;overflow:auto">${esc(r.texto)}</div>`; const add = el('button', { className: 'btn2', textContent: '➕ Poner en el lienzo' }); add.onclick = () => { snap(); S.objs.push({ t: 'text', x: 60, y: 60, text: r.texto.slice(0, 1500), color: S.bg === 'negro' ? '#fff' : '#0f172a', size: 24 }); draw(); toast('✅ Agregado'); }; out.appendChild(add); } } catch (e) { toast('⚠️ ' + e.message); } finally { b.disabled = false; b.textContent = '✨ Generar'; } };
+      b.onclick = async () => { const tema = ta.value.trim(); if (!tema) return toast('Escribe un tema'); b.disabled = true; b.textContent = 'Pensando…'; const prog = window.progresoIA && window.progresoIA(out, { estimado: 20 }); try { const r = await api('tic/asistente', { tema, modo }); prog && prog.fin(!r.aviso); if (r.aviso) { out.innerHTML = `<p class="small muted">${esc(r.aviso)}</p>`; } else { out.innerHTML = `<div style="white-space:pre-wrap;font-size:13px;border:1px solid #e5e7eb;border-radius:9px;padding:8px;max-height:200px;overflow:auto">${esc(r.texto)}</div>`; const add = el('button', { className: 'btn2', textContent: '➕ Poner en el lienzo' }); add.onclick = () => { snap(); S.objs.push({ t: 'text', x: 60, y: 60, text: r.texto.slice(0, 1500), color: S.bg === 'negro' ? '#fff' : '#0f172a', size: 24 }); draw(); toast('✅ Agregado'); }; out.appendChild(add); } } catch (e) { prog && prog.fin(false); toast('⚠️ ' + e.message); } finally { b.disabled = false; b.textContent = '✨ Generar'; } };
       c.appendChild(b); c.appendChild(out);
     }
     function seccionDisenoIA(c) {
       const ta = el('textarea', { placeholder: 'Ej.: cartel por el Día de la Bandera' }); c.appendChild(ta);
       const out = el('div', { style: 'margin-top:6px' });
       const b = el('button', { className: 'btn2', textContent: '✨ Crear diseño' });
-      b.onclick = async () => { const tema = ta.value.trim(); if (!tema) return toast('Escribe un tema'); b.disabled = true; b.textContent = 'Diseñando…'; try { const r = await api('tic/diseno-ia', { tema }); if (r.aviso) { out.innerHTML = `<p class="small muted">${esc(r.aviso)}</p>`; } else { construirDisenoIA(r.diseno); toast('✅ Diseño creado. Ajústalo a tu gusto.'); } } catch (e) { toast('⚠️ ' + e.message); } finally { b.disabled = false; b.textContent = '✨ Crear diseño'; } };
+      b.onclick = async () => { const tema = ta.value.trim(); if (!tema) return toast('Escribe un tema'); b.disabled = true; b.textContent = 'Diseñando…'; const prog = window.progresoIA && window.progresoIA(out, { estimado: 25 }); try { const r = await api('tic/diseno-ia', { tema }); prog && prog.fin(!r.aviso); if (r.aviso) { out.innerHTML = `<p class="small muted">${esc(r.aviso)}</p>`; } else { construirDisenoIA(r.diseno); toast('✅ Diseño creado. Ajústalo a tu gusto.'); } } catch (e) { prog && prog.fin(false); toast('⚠️ ' + e.message); } finally { b.disabled = false; b.textContent = '✨ Crear diseño'; } };
       c.appendChild(b); c.appendChild(out);
       c.appendChild(el('hr', { style: 'border:none;border-top:1px solid #eef2f6;margin:12px 0' }));
       c.appendChild(el('p', { className: 'small muted', style: 'margin:0 0 4px', textContent: 'O pídeme ideas y textos:' }));
@@ -851,8 +858,10 @@
       const generar = async () => {
         const prompt = ta.value.trim(); if (!prompt) { toast('Escribe qué imagen quieres'); return; }
         b.disabled = true; b.textContent = 'Creando… (puede tardar)'; estado.textContent = 'La IA está dibujando tu imagen…'; prev.innerHTML = '';
+        const prog = window.progresoIA && window.progresoIA(prev, { estimado: 35 });
         try {
           const r = await api('tic/imagen-ia', { prompt, w: sz[1], h: sz[2] });
+          prog && prog.fin(!r.aviso && !!r.img);
           if (r.aviso) { estado.textContent = '⚠️ ' + r.aviso; }
           else if (r.img) {
             const img = new Image();
@@ -869,7 +878,7 @@
             img.src = r.img;
             estado.textContent = (r.motor === 'gemini' ? '✅ Creada con tu Gemini' : 'Listo ✓') + (typeof r.restantes === 'number' ? ' · te quedan ' + r.restantes + ' hoy' : '');
           } else { estado.textContent = '⚠️ No se pudo generar. Intenta con otra descripción.'; }
-        } catch (e) { estado.textContent = '⚠️ ' + e.message; }
+        } catch (e) { prog && prog.fin(false); estado.textContent = '⚠️ ' + e.message; }
         finally { b.disabled = false; b.textContent = '⚡ Crearla automáticamente'; }
       };
       b.onclick = generar; c.appendChild(b); c.appendChild(estado); c.appendChild(prev);
