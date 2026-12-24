@@ -1,3 +1,7 @@
+9.211.0 · 🔧 Arreglo: las herramientas IA ya no se rompen por un JSON mal formado
+- Cuando la IA devolvía su respuesta con un error de formato (una coma de menos, el texto cortado, cercos ```), la "Sesión desde el libro" y otras herramientas se caían con un error feo ("Algo salió mal: Expected ',' or ']'..."). Ahora ProfeTok REPARA esos errores solo y, si no puede, pide la respuesta de nuevo una vez en lugar de fallar.
+- Afecta a: Sesión desde el libro (automática y con fotos), Corregir con foto, Estudio de diseño (ProfeCrea) y el asistente de TIC.
+
 9.210.0 · 💬 Chat de Libretín más profesional + 📊 progreso + ✨ sesión automática
 - El chat de Libretín (el flotante) ahora muestra las respuestas BIEN FORMATEADAS (negritas, títulos, tablas con bordes y saltos de línea) en vez de salir con **, | y <br> en crudo. Se ve profesional, no "robot". También tiene barra de progreso con % y segundos.
 - "Sesión desde el libro" ahora tiene opción AUTOMÁTICA: si no tienes el libro a la mano, escribes el tema y Libretín arma la sesión completa igual (con tu grado, área y estilo).

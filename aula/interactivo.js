@@ -6,6 +6,7 @@
 // Privacidad (Ley 29733): al asistente solo va el texto del tema que el docente escribe, nunca datos de alumnos.
 const gem = require('./gemini');
 const cripto = require('crypto');
+const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
   // 🔑 Clave de IA propia por docente (Gemini), guardada CIFRADA. Si existe, Libretín usa su cupo gratis.
   db.exec(`create table if not exists int_iakey(
@@ -217,7 +218,7 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, si
 Español del Perú. No inventes datos de personas. No agregues nada fuera del JSON.`;
     const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema }], 500, { rapido: true, u });
     let d = null;
-    try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
+    try { d = extraer(txt); } catch (e) { d = null; }
     if (!d || typeof d !== 'object') d = { tipo: 'cartel', titulo: tema.slice(0, 40).toUpperCase(), subtitulo: '', cuerpo: '', emoji: '📌' };
     const tipos = ['cartel', 'diploma', 'portada', 'frase', 'felicitacion'];
     return {
@@ -257,7 +258,7 @@ Cada op es UNO de:
 Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en hex; textos en español del Perú; no inventes datos de alumnos. Solo el JSON, nada más.`;
     const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: instr }], 1200, { rapido: true, u });
     let out = { ops: [], mensaje: '' };
-    try { const m = String(txt || '').match(/\{[\s\S]*\}/); const j = m ? JSON.parse(m[0]) : null; if (j && Array.isArray(j.ops)) out = { ops: j.ops.slice(0, 40), mensaje: limpio(j.mensaje, 140) }; } catch (e) {}
+    try { const j = extraer(txt); if (j && Array.isArray(j.ops)) out = { ops: j.ops.slice(0, 40), mensaje: limpio(j.mensaje, 140) }; } catch (e) {}
     return out;
   };
 
@@ -525,7 +526,7 @@ Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola 
     const userMsg = 'Tema: ' + tema + (b.grado ? ' · Grado/nivel: ' + limpio(b.grado, 40) : '') + (detalle ? '\n\nUsa ESTE contenido que te da el docente como base principal (resúmelo y organízalo en las láminas, respeta sus datos y no inventes lo que no está):\n"""\n' + detalle + '\n"""' : '');
     const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: userMsg }], 2200, { prefiere: true, u });
     let d = null;
-    try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
+    try { d = extraer(txt); } catch (e) { d = null; }
     if (!d || !Array.isArray(d.laminas) || !d.laminas.length) throw 'No pude armar la presentación esta vez, profe. Intenta de nuevo o cambia un poco el tema.';
     const unEmoji = s => (String(s || '').match(/\p{Extended_Pictographic}/u) || [''])[0];
     const laminas = d.laminas.slice(0, 16).map(l => ({
@@ -552,7 +553,7 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, si
 Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el tema con rima y repetición; coro corto y pegajoso; entre 12 y 28 líneas. Español del Perú. No inventes datos de personas ni menciones alumnos. Nada fuera del JSON.`;
     const txt = await ia([{ role: 'system', content: sistema }, { role: 'user', content: 'Tema: ' + tema + (estilo ? ' · Estilo preferido: ' + estilo : '') }], 1400, { u });
     let d = null;
-    try { const m = String(txt || '').match(/\{[\s\S]*\}/); d = m ? JSON.parse(m[0]) : null; } catch (e) { d = null; }
+    try { d = extraer(txt); } catch (e) { d = null; }
     if (!d || !d.letra) throw 'No pude componer la canción esta vez, profe. Intenta de nuevo o cambia el tema.';
     return { titulo: limpio(d.titulo, 140) || tema.slice(0, 80), estilo: limpio(d.estilo, 160) || (estilo || 'pop alegre, educativo'), letra: String(d.letra || '').slice(0, 4000) };
   };

@@ -5,6 +5,7 @@
 // Con ≥ 90 % de coincidencia se activa el modo rápido (el docente solo revisa lo dudoso). Siempre confirma el docente.
 // Privacidad: la foto se guarda en privado; a la IA no se le da el nombre del alumno (y la franja del nombre puede taparse).
 const fs = require('fs'), path = require('path');
+const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA
 function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARCH, veAlumno, avisar = () => {} }) {
   db.exec(`create table if not exists examenes (id integer primary key, aula_id integer, curso_id integer, docente_id integer, titulo text, clave text, perfil text, calibrar integer default 6, creado text default (datetime('now')));
   create table if not exists correcciones (id integer primary key, examen_id integer, alumno_id integer, fotos text, ia text, final text, puntaje real, total real, nota text, retro text, estado text default 'propuesta', coincidencia real, modo text, creado text default (datetime('now')), confirmado text);
@@ -18,9 +19,16 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
   const notaDe = (a, pts, tot) => { const p = tot ? pts / tot : 0; return a.escala === 'vigesimal' ? String(Math.round(p * 200) / 10) : p >= 0.9 ? 'AD' : p >= 0.7 ? 'A' : p >= 0.55 ? 'B' : 'C'; };
 
   async function ia(messages, max = 4000) {
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) }); // Libretín siempre con Gemini
-    const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
-    const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato. Intenta de nuevo.'); return JSON.parse(m[0]);
+    // Hasta 2 intentos con parseo robusto: si la IA devuelve un JSON con una coma de menos o cortado, lo
+    // reparamos; si aun así no se puede, se pide una vez más en lugar de romper con un error feo.
+    for (let intento = 0; intento < 2; intento++) {
+      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) }); // Libretín siempre con Gemini
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
+      const d = extraer(j.text);
+      if (d) return d;
+    }
+    throw new Error('Libretín se enredó al escribir y no terminó bien. Por favor, vuelve a intentarlo 🙂');
   }
   const foto = id => ({ type: 'image_url', image_url: { url: `data:image/${/\.png$/.test(id) ? 'png' : 'jpeg'};base64,` + fs.readFileSync(path.join(ARCH, id)).toString('base64') } });
   const perfilTxt = p => [`- Procedimiento vs. resultado: ${p.procedimiento >= 70 ? 'el PROCEDIMIENTO vale más que el resultado' : p.procedimiento <= 30 ? 'importa sobre todo el RESULTADO final' : 'procedimiento y resultado valen parecido'}.`,

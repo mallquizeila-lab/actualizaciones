@@ -3,6 +3,7 @@
 // o la IA compartida de ProfeTok, con el mismo tope diario. No se duplica la lógica de IA.
 // Devuelven contenido estructurado del CNEB, listo para guardar (con /api/centro/trabajo) e imprimir.
 // Privacidad (Ley 29733): a la IA solo va el TEMA y parámetros pedagógicos; NUNCA datos de alumnos.
+const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 function crear({ limpio, ia, tope, leerClave, E }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
@@ -101,9 +102,16 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     };
   }
   async function iaFotos(messages, max) {
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
-    const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
-    const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato. Intenta de nuevo.'); return JSON.parse(m[0]);
+    // Hasta 2 intentos: si la IA devuelve un JSON ilegible (una coma de menos, cercos, texto cortado…) lo
+    // reparamos; y si aun así no se puede, pedimos de nuevo UNA vez, en vez de romper con un error feo.
+    for (let intento = 0; intento < 2; intento++) {
+      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
+      const d = extraer(j.text);
+      if (d) return d;
+    }
+    throw new Error('Libretín se enredó al escribir y no terminó bien. Por favor, vuelve a intentarlo 🙂');
   }
 
   API['POST /api/herr/sesion'] = async ({ u, b }) => {
