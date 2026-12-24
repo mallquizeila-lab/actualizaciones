@@ -24,7 +24,12 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
     for (let intento = 0; intento < 2; intento++) {
       const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) }); // Libretín siempre con Gemini
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
+      if (!r.ok || !j.text) {
+        const em = String(j.error || '');
+        if (/l[íi]mite del d[íi]a|sin cupo|cupo del d[íi]a|Ning[úu]n motor|quota|agotad/i.test(em))
+          throw new Error('Por hoy se acabó el cupo de IA compartido de ProfeTok. Conecta tu propia clave GRATIS de Google Gemini en «🤖 Mi asistente» y tendrás tu propio cupo, sin esperas (toma 1 minuto).');
+        throw new Error(em ? 'La IA no respondió: ' + em.slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
+      }
       const d = extraer(j.text);
       if (d) return d;
     }

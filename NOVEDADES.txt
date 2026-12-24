@@ -1,3 +1,7 @@
+9.215.0 · 📖 Apoyo visual con las imágenes del LIBRO (sin gastar IA) + botón «Conecta tu IA gratis»
+- Cuando armas la sesión subiendo las fotos del libro, ahora esas mismas fotos salen en la pestaña «Apoyo visual» para proyectar o imprimir, SIN gastar ni una consulta de IA. Crear ilustraciones nuevas con IA queda como opción, por si quieres.
+- Si se acaba el cupo de IA compartido, en vez de «avísale al administrador» ahora sale un botón «🔌 Conectar mi IA gratis» que te lleva a poner tu propia clave gratis de Gemini (tu propio cupo, sin esperas).
+
 9.214.0 · 🔋 Las sesiones por tema ya no gastan tu cupo de Gemini
 - Cuando generas una sesión automática (solo con el tema, sin fotos del libro), ahora Libretín usa primero Groq/NVIDIA y guarda Gemini para las fotos y las imágenes. Así tu cupo gratis diario rinde mucho más y te alcanza para más sesiones al día.
 - Si un motor se queda sin cupo, el mensaje ahora muestra el estado de todos los motores (no solo de Gemini).

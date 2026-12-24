@@ -172,6 +172,16 @@
     }
     cerrar(); return out.join('\n');
   }
+  // Si la IA se quedó sin cupo COMPARTIDO, mostramos un botón para conectar la clave gratis del docente
+  // (en vez de un toast que se va). Es la clave para que ProfeTok escale: cada docente con su propio cupo.
+  function avisoIA(msg, cont) {
+    const m = String(msg || '');
+    if (!/Mi asistente|cupo de IA compartido/i.test(m)) { CTX.toast('⚠️ ' + m); return; }
+    if (!cont) { CTX.toast('⚡ ' + m); return; }
+    let box = cont.querySelector('#iaAviso'); if (!box) { box = document.createElement('div'); box.id = 'iaAviso'; cont.appendChild(box); }
+    box.innerHTML = '<div class="card" style="border:2px solid #f59e0b;background:#fffbeb;margin-top:10px"><b>⚡ ' + CTX.esc(m) + '</b><div style="margin-top:10px"><a class="btn" href="#/asistente">🔌 Conectar mi IA gratis</a></div><p class="small muted" style="margin:8px 0 0">Google Gemini te da un cupo gratis grande cada día por cada cuenta. Con tu propia clave ya no dependes del cupo compartido.</p></div>';
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 
   const HERR = {
     planificador: {
@@ -337,9 +347,9 @@
         if (r.aviso) { prog && prog.fin(false); CTX.toast(r.aviso); return; }
         if (!r.sesion) { prog && prog.fin(false); CTX.toast('No se pudo generar. Intenta con fotos más nítidas.'); return; }
         prog && prog.fin(true);
-        const sx = r.sesion; sx._grado = datos.grado || ''; sx._area = datos.area || '';
+        const sx = r.sesion; sx._grado = datos.grado || ''; sx._area = datos.area || ''; sx._fotos = (fotos || []).slice(0, 8); // las fotos del libro que subió: se reusan en Apoyo visual sin gastar IA
         herrResultado('sesion', sx.titulo || 'Sesión de aprendizaje', sesionMarkdown(sx), null, sx);
-      } catch (er) { prog && prog.fin(false); CTX.toast('⚠️ ' + er.message); }
+      } catch (er) { prog && prog.fin(false); avisoIA(er.message, M); }
       finally { btn.disabled = false; btn.textContent = t0; }
     };
   }
@@ -408,7 +418,7 @@
     // Solo mostramos una pestaña si tiene contenido real (más que su título); así nunca sale una pestaña vacía.
     const tabs = [{ id: 'sesion', label: '📝 Sesión', md: A.join('\n\n') }];
     if (G.length > 1) tabs.push({ id: 'guia', label: '👩‍🏫 Guía del docente', md: G.join('\n\n') });
-    if (V.length > 1) tabs.push({ id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') });
+    if (V.length > 1 || (s._fotos && s._fotos.length)) tabs.push({ id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') });
     if (fi.actividades && fi.actividades.length) tabs.push({ id: 'ficha', label: '📄 Ficha del alumno', md: D.join('\n\n') });
     if (Vid) tabs.push({ id: 'videos', label: '📺 Videos del tema', md: Vid.join('\n\n') });
     if (s.fuentes && s.fuentes.length) tabs.push({ id: 'fuentes', label: '📚 Fuentes', md: F.join('\n\n') });
@@ -429,11 +439,16 @@
   function montarImagenes(docEl, s) {
     if (docEl.querySelector('#imgWrap')) return; // ya montado en esta pestaña
     const imgs = ((s.visual && s.visual.imagenes) || []).filter(x => x && String(x).trim()).slice(0, 4);
-    if (!imgs.length) return;
+    // 📖 Fotos del libro que el docente subió: se reusan como apoyo visual SIN gastar nada de IA.
+    const fotos = ((s && s._fotos) || []).filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 8);
+    if (!imgs.length && !fotos.length) return;
     const wrap = document.createElement('div'); wrap.id = 'imgWrap'; wrap.style.marginTop = '12px';
-    wrap.innerHTML = `<button class="btn sm" id="imgGen">🖼️ Crear las imágenes con mi Gemini</button><p class="small muted" style="margin:4px 0 0">Usa tu cupo <b>gratis</b> de Gemini. Si no la tienes conectada, hazlo en «🤖 Mi asistente». No se envían datos de alumnos.</p><div id="imgBox" class="se-fotos" style="margin-top:8px"></div>`;
+    const libroHtml = fotos.length ? '<div style="margin-bottom:10px"><b>📖 Imágenes del libro</b> <span class="small" style="color:#16a34a">· gratis, sin gastar IA</span><p class="small muted" style="margin:2px 0 6px">Son las páginas que subiste; úsalas tal cual para proyectar o imprimir.</p><div class="se-fotos">' + fotos.map((f, i) => '<div class="se-foto" style="position:relative;aspect-ratio:3/4"><img src="' + f + '" title="Página del libro ' + (i + 1) + '"><a href="' + f + '" download="pagina-libro-' + (i + 1) + '.jpg" title="Descargar" style="position:absolute;bottom:3px;right:3px;background:rgba(15,23,42,.65);color:#fff;border-radius:999px;width:22px;height:22px;display:grid;place-items:center;text-decoration:none;font-size:12px">⬇</a></div>').join('') + '</div></div>' : '';
+    const genHtml = imgs.length ? '<details ' + (fotos.length ? '' : 'open') + '><summary class="small" style="cursor:pointer;margin-top:4px"><b>🖼️ ¿Quieres además ilustraciones nuevas con IA?</b> <span class="muted">(usa tu cupo gratis de Gemini)</span></summary><button class="btn sm" id="imgGen" style="margin-top:8px">🖼️ Crear las imágenes con mi Gemini</button><p class="small muted" style="margin:4px 0 0">Si no la tienes conectada, hazlo en «🤖 Mi asistente». No se envían datos de alumnos.</p><div id="imgBox" class="se-fotos" style="margin-top:8px"></div></details>' : '';
+    wrap.innerHTML = libroHtml + genHtml;
     docEl.appendChild(wrap);
-    wrap.querySelector('#imgGen').onclick = async () => {
+    const gBtn = wrap.querySelector('#imgGen');
+    if (gBtn) gBtn.onclick = async () => {
       const btn = wrap.querySelector('#imgGen'), box = wrap.querySelector('#imgBox'); btn.disabled = true; box.innerHTML = '';
       for (let i = 0; i < imgs.length; i++) {
         btn.textContent = `⏳ Creando ${i + 1}/${imgs.length}…`;
@@ -467,7 +482,7 @@
       const txt0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Libretín está trabajando…';
       const prog = window.progresoIA && window.progresoIA(M.querySelector('#chOut') || btn.parentNode, { estimado: 30 });
       try { const r = await CTX.api(H.api, datos); prog && prog.fin(!r.aviso); if (r.aviso) { CTX.toast(r.aviso); } if (r.texto) herrResultado(id, datos.tema || H.nom, r.texto); else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
-      catch (er) { prog && prog.fin(false); CTX.toast('⚠️ ' + er.message); }
+      catch (er) { prog && prog.fin(false); avisoIA(er.message, M.querySelector('#chOut')); }
       finally { btn.disabled = false; btn.textContent = txt0; }
     };
     if (prefill) Object.entries(prefill).forEach(([k, v]) => { const el = M.querySelector('#chForm [name="' + k + '"]'); if (el && v) el.value = v; });
