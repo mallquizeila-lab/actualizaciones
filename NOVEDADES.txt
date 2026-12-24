@@ -1,3 +1,6 @@
+9.218.0 · 🛟 Respaldos probados + red de seguridad (FASE 2)
+- Probé el ciclo completo de respaldo→restauración con datos de mentira: el respaldo cifrado se restaura y los datos quedan intactos, y con la clave equivocada NO se puede abrir (5/5). Documenté el procedimiento de recuperación paso a paso (aula/planos/recuperacion-respaldos.md). Ahora «npm test» corre las 3 pruebas (camino del docente + aislamiento + respaldo) como barrera antes de actualizar. Confirmé que ProfeTok no usa ninguna librería externa (sin riesgo de supply-chain).
+
 9.217.0 · 🛡️ Auditoría de aislamiento + prueba automática (FASE 1)
 - Revisé los 230 endpoints y 80 tablas: ninguna institución puede ver ni tocar datos de otra (funciona igual para colegios e institutos). Agregué una prueba automática (aula/pruebas/aislamiento.mjs): crea un colegio y un instituto de mentira e intenta 15 accesos cruzados; todos deben ser rechazados. Hoy pasa 18/18. Queda como barrera de seguridad para cada actualización. No cambia nada que uses a diario.
 
