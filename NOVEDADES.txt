@@ -1,3 +1,7 @@
+9.213.0 · 📺 Videos del tema en la sesión
+- "Sesión desde el libro" ahora trae una pestaña «📺 Videos del tema» con enlaces a YouTube del tema de la sesión (explicación, clase para el grado, documental, para niños). Tocas y se abre YouTube con los videos listos; eliges el que más te guste.
+- Son enlaces de búsqueda REALES (no videos inventados que no existen).
+
 9.212.0 · 📄 Ficha del alumno en la sesión + pestañas completas (ya no salen vacías)
 - "Sesión desde el libro" ahora trae una pestaña nueva «📄 Ficha del alumno»: una hoja de trabajo lista para imprimir, con actividades concretas del tema, para que los chicos SÍ tengan con qué trabajar.
 - Arreglado: antes la sesión se cortaba a la mitad y las pestañas «Guía del docente», «Apoyo visual» y «Fuentes» salían vacías. Ahora la IA tiene más espacio para terminarla completa, y si alguna parte igual queda vacía, esa pestaña ya no se muestra (nada de pestañas en blanco).

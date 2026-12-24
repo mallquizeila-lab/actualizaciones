@@ -164,7 +164,7 @@
     const lineas = t.split('\n'); const out = []; let enLista = false, enTabla = false;
     const cerrar = () => { if (enLista) { out.push('</ul>'); enLista = false; } if (enTabla) { out.push('</table>'); enTabla = false; } };
     for (let ln of lineas) {
-      let l = ln.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      let l = ln.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700">$1 ↗</a>'); // enlaces (solo http/https)
       if (/^\s*#{1,6}\s+/.test(l)) { cerrar(); const n = (l.match(/^\s*#+/)[0].trim().length); out.push(`<h${Math.min(n + 2, 5)}>${l.replace(/^\s*#+\s+/, '')}</h${Math.min(n + 2, 5)}>`); continue; }
       if (/^\s*\|.*\|\s*$/.test(ln)) { if (/^\s*\|[\s:|-]+\|\s*$/.test(ln)) continue; if (!enTabla) { if (enLista) { out.push('</ul>'); enLista = false; } out.push('<table class="ch-tabla">'); enTabla = true; } const cel = l.trim().replace(/^\||\|$/g, '').split('|').map(c => `<td>${c.trim()}</td>`).join(''); out.push('<tr>' + cel + '</tr>'); continue; }
       if (/^\s*[-*]\s+/.test(l)) { if (enTabla) { out.push('</table>'); enTabla = false; } if (!enLista) { out.push('<ul>'); enLista = true; } out.push('<li>' + l.replace(/^\s*[-*]\s+/, '') + '</li>'); continue; }
@@ -390,6 +390,19 @@
     if (fi.actividades && fi.actividades.length) fi.actividades.forEach((a, i) => {
       D.push(`**${i + 1}.** ${a.consigna}${a.ayuda ? '\n\n💡 _' + a.ayuda + '_' : ''}\n\n___________________________________________\n\n___________________________________________`);
     });
+    // 📺 Videos del tema: enlaces de BÚSQUEDA en YouTube (siempre reales; no inventamos videos concretos que no existen).
+    const temaVid = String(s.tema || s.titulo || '').trim();
+    let Vid = null;
+    if (temaVid) {
+      const yt = qq => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(qq);
+      const gr = s.grado ? ' ' + s.grado : '', ar = s.area ? ' ' + s.area : '';
+      Vid = ['## 📺 Videos del tema',
+        '_Toca un enlace y se abre YouTube con videos del tema; elige el que mejor te sirva para la clase._',
+        '- 🎬 [Explicación del tema](' + yt(temaVid + ' explicación') + ')',
+        '- 👩‍🏫 [Clase para ' + (s.grado || 'tu grado') + '](' + yt(temaVid + gr + ar) + ')',
+        '- 🧪 [Documental o resumen](' + yt(temaVid + ' documental resumen') + ')',
+        '- 🎵 [Para niños (dinámico)](' + yt(temaVid + ' para niños') + ')'];
+    }
     const F = ['## 📚 Fuentes (MINEDU)']; // Fuentes
     if (s.fuentes && s.fuentes.length) F.push(s.fuentes.map(f => `- **${f.titulo}**${f.detalle ? ' — ' + f.detalle : ''}`).join('\n')); else F.push('_Sin fuentes citadas._');
     // Solo mostramos una pestaña si tiene contenido real (más que su título); así nunca sale una pestaña vacía.
@@ -397,6 +410,7 @@
     if (G.length > 1) tabs.push({ id: 'guia', label: '👩‍🏫 Guía del docente', md: G.join('\n\n') });
     if (V.length > 1) tabs.push({ id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') });
     if (fi.actividades && fi.actividades.length) tabs.push({ id: 'ficha', label: '📄 Ficha del alumno', md: D.join('\n\n') });
+    if (Vid) tabs.push({ id: 'videos', label: '📺 Videos del tema', md: Vid.join('\n\n') });
     if (s.fuentes && s.fuentes.length) tabs.push({ id: 'fuentes', label: '📚 Fuentes', md: F.join('\n\n') });
     return tabs;
   }
