@@ -383,14 +383,22 @@
     if (o.centro || (o.ramas && o.ramas.length)) { V.push('**Organizador visual' + (o.centro ? ' — ' + o.centro : '') + ':**'); if (o.ramas && o.ramas.length) V.push(o.ramas.map(r => `- **${r.titulo}:** ${r.detalle}`).join('\n')); }
     if (v.imagenes && v.imagenes.length) V.push('**Imágenes para mostrar o dibujar:**\n' + li(v.imagenes));
     if (v.recurso) V.push('**Recurso sugerido:** ' + v.recurso);
+    const fi = s.ficha || {}; const D = ['## 📄 Ficha del alumno']; // Ficha de trabajo para imprimir
+    if (fi.titulo) D.push('### ' + fi.titulo);
+    D.push('**Nombre:** ________________________  **Grado:** ' + (s.grado || '______') + '  **Fecha:** ____________');
+    if (fi.indicaciones) D.push('_' + fi.indicaciones + '_');
+    if (fi.actividades && fi.actividades.length) fi.actividades.forEach((a, i) => {
+      D.push(`**${i + 1}.** ${a.consigna}${a.ayuda ? '\n\n💡 _' + a.ayuda + '_' : ''}\n\n___________________________________________\n\n___________________________________________`);
+    });
     const F = ['## 📚 Fuentes (MINEDU)']; // Fuentes
     if (s.fuentes && s.fuentes.length) F.push(s.fuentes.map(f => `- **${f.titulo}**${f.detalle ? ' — ' + f.detalle : ''}`).join('\n')); else F.push('_Sin fuentes citadas._');
-    return [
-      { id: 'sesion', label: '📝 Sesión', md: A.join('\n\n') },
-      { id: 'guia', label: '👩‍🏫 Guía del docente', md: G.join('\n\n') },
-      { id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') },
-      { id: 'fuentes', label: '📚 Fuentes', md: F.join('\n\n') }
-    ];
+    // Solo mostramos una pestaña si tiene contenido real (más que su título); así nunca sale una pestaña vacía.
+    const tabs = [{ id: 'sesion', label: '📝 Sesión', md: A.join('\n\n') }];
+    if (G.length > 1) tabs.push({ id: 'guia', label: '👩‍🏫 Guía del docente', md: G.join('\n\n') });
+    if (V.length > 1) tabs.push({ id: 'visual', label: '🖼️ Apoyo visual', md: V.join('\n\n') });
+    if (fi.actividades && fi.actividades.length) tabs.push({ id: 'ficha', label: '📄 Ficha del alumno', md: D.join('\n\n') });
+    if (s.fuentes && s.fuentes.length) tabs.push({ id: 'fuentes', label: '📚 Fuentes', md: F.join('\n\n') });
+    return tabs;
   }
   // Documento completo (para guardar, copiar, imprimir y Word): une todas las pestañas.
   function sesionMarkdown(s) { return sesionTabs(s).map(t => t.md).join('\n\n'); }

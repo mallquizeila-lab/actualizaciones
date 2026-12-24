@@ -1,3 +1,7 @@
+9.212.0 · 📄 Ficha del alumno en la sesión + pestañas completas (ya no salen vacías)
+- "Sesión desde el libro" ahora trae una pestaña nueva «📄 Ficha del alumno»: una hoja de trabajo lista para imprimir, con actividades concretas del tema, para que los chicos SÍ tengan con qué trabajar.
+- Arreglado: antes la sesión se cortaba a la mitad y las pestañas «Guía del docente», «Apoyo visual» y «Fuentes» salían vacías. Ahora la IA tiene más espacio para terminarla completa, y si alguna parte igual queda vacía, esa pestaña ya no se muestra (nada de pestañas en blanco).
+
 9.211.0 · 🔧 Arreglo: las herramientas IA ya no se rompen por un JSON mal formado
 - Cuando la IA devolvía su respuesta con un error de formato (una coma de menos, el texto cortado, cercos ```), la "Sesión desde el libro" y otras herramientas se caían con un error feo ("Algo salió mal: Expected ',' or ']'..."). Ahora ProfeTok REPARA esos errores solo y, si no puede, pide la respuesta de nuevo una vez en lugar de fallar.
 - Afecta a: Sesión desde el libro (automática y con fotos), Corregir con foto, Estudio de diseño (ProfeCrea) y el asistente de TIC.
