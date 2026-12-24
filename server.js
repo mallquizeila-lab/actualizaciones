@@ -345,7 +345,8 @@ async function api(u, q, U, r) {
     const soloTexto = fotos === 0;
     // 🎓 Libretín: para texto, poner Gemini primero (rápido y actual). Con rapido=true además "piensa poco"
     // (reasoning bajo) y corta a los 12 s: solo para el chat corto, nunca para láminas/exámenes largos.
-    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido }); return { text: r.text || '' };
+    const tarea = typeof o.tarea === 'string' && o.tarea ? o.tarea.slice(0, 40) : (fotos > 0 ? 'libretin-vision' : 'libretin-texto'); // 💰 etiqueta de módulo para el monitor de consumo
+    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido, tarea }); return { text: r.text || '' };
   }
   // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal multilingüe (Ava/Andrew), humana y clara, nada de voz robot.
   if (u === '/api/libretin-voz' && P) {

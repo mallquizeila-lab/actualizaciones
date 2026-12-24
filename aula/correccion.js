@@ -22,7 +22,7 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
     // Hasta 2 intentos con parseo robusto: si la IA devuelve un JSON con una coma de menos o cortado, lo
     // reparamos; si aun así no se puede, se pide una vez más en lugar de romper con un error feo.
     for (let intento = 0; intento < 2; intento++) {
-      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) }); // Libretín siempre con Gemini
+      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true, tarea: 'correccion' }) }); // Libretín siempre con Gemini
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.text) {
         const em = String(j.error || '');

@@ -1,3 +1,6 @@
+9.216.0 · 📊 Monitor de consumo de IA (tokens y gasto por módulo)
+- ProfeTok ahora registra, por cada herramienta, cuántos tokens y cuánto gasto (estimado) consume la IA. Con el comando «node consumo.js» ves qué módulo gasta más, por modelo, y una recomendación de qué conviene cachear. Es el primer paso para optimizar el costo antes de crecer a muchos docentes.
+
 9.215.0 · 📖 Apoyo visual con las imágenes del LIBRO (sin gastar IA) + botón «Conecta tu IA gratis»
 - Cuando armas la sesión subiendo las fotos del libro, ahora esas mismas fotos salen en la pestaña «Apoyo visual» para proyectar o imprimir, SIN gastar ni una consulta de IA. Crear ilustraciones nuevas con IA queda como opción, por si quieres.
 - Si se acaba el cupo de IA compartido, en vez de «avísale al administrador» ahora sale un botón «🔌 Conectar mi IA gratis» que te lleva a poner tu propia clave gratis de Gemini (tu propio cupo, sin esperas).

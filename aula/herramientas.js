@@ -110,7 +110,7 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     // Hasta 2 intentos: si la IA devuelve un JSON ilegible (una coma de menos, cercos, texto cortado…) lo
     // reparamos; y si aun así no se puede, pedimos de nuevo UNA vez, en vez de romper con un error feo.
     for (let intento = 0; intento < 2; intento++) {
-      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos }) });
+      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos, tarea: 'centro-sesion' }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.text) {
         const em = String(j.error || '');
