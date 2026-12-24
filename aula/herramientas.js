@@ -101,7 +101,7 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     };
   }
   async function iaFotos(messages, max) {
-    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(180000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
     const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato. Intenta de nuevo.'); return JSON.parse(m[0]);
   }

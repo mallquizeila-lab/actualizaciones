@@ -1,3 +1,9 @@
+9.205.0 · 🔑 Rotación automática de claves de IA + las herramientas de ProfeTok ya no se cuelgan
+- Cada motor (Gemini, Groq, NVIDIA…) acepta VARIAS claves: cuando una llega a su límite del día, el sistema salta solo a la siguiente clave fresca y reintenta el mismo pedido. Con 10 claves gratis de Gemini el cupo se multiplica ~10× y es casi imposible quedarse sin IA (clave: lo que lee las fotos del libro).
+- Se escriben separadas por comas en la misma casilla (Ajustes → Motores de IA → Gemini): "clave1,clave2,clave3,…", o en GEMINI_API_KEY2, GEMINI_API_KEY3…
+- Fallo rápido y claro: si de verdad se agotan todas las claves, Libretín avisa en segundos ("sin cupo hoy, se renueva solo") en vez de quedarse "Pensando…" eterno. Las herramientas de ProfeTok cortan la espera a 2 min como red de seguridad.
+- Respaldos de visión más fiables primero (GitHub gpt-4.1-mini, Mistral pixtral) antes que NVIDIA/OpenRouter, que suelen fallar o tardar.
+
 9.204.0 · 🧩 ProfeCrea Studio: biblioteca de recursos (dibujos y stickers) con buscador (Fase 2)
 - Nuevo panel «🧩 Recursos» con 20 dibujos propios (sin licencias de terceros) en 4 categorías: Útiles (lápiz, libro, regla, idea, globo, mochila), Naturaleza (sol, nube, árbol, flor, hoja, gota), Formas (flecha, visto, corazón, rayo) y Estímulo (estrella, carita, medalla, banderín).
 - Buscador por nombre o palabra clave; se insertan con un clic, se mueven, escalan y giran como cualquier objeto.
