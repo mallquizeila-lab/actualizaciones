@@ -261,11 +261,14 @@
     M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">📸 Sesión desde el libro</h2></div>
       <div class="card" style="margin-top:12px"><p class="muted" style="margin:0 0 10px">Sube las páginas del libro o cuaderno de trabajo del MINEDU (fotos, <b>PDF</b> o <b>Word/texto</b>) y Libretín arma la sesión de aprendizaje con tu estilo. <b>Solo se usa el contenido del libro</b> — nunca datos ni fotos de los alumnos — y no se guarda.</p>
       <form id="seForm">
-        <label>Páginas del libro <small class="muted">(fotos, PDF o documentos; hasta ${TOPE} páginas de imagen)</small></label>
+        <label>Páginas del libro <small class="muted">(fotos, PDF o documentos; hasta ${TOPE} páginas de imagen) — opcional si escribes un tema abajo</small></label>
         <div class="se-drop" id="seDrop">📎 <b>Toca para agregar archivos</b><div class="muted" style="font-size:12px">Fotos, PDF o Word/texto. De cada PDF se toman las páginas como imágenes.</div></div>
         <input type="file" id="seFile" accept="image/*,application/pdf,.pdf,.docx,.doc,.txt,.md,.csv,.rtf" multiple hidden>
         <div class="se-fotos" id="seGrid"></div>
         <div class="se-docs" id="seDocs"></div>
+        <div class="muted" style="text-align:center;font-weight:700;margin:12px 0 6px">— o —</div>
+        <label>✨ Genérala automática <small class="muted">(¿sin el libro a la mano? escribe el tema y Libretín la arma solo)</small></label>
+        <input name="tema" id="seTema" placeholder="Ej: La suma de fracciones · El discurso persuasivo · El sistema solar" maxlength="200">
         <div class="grid g2" style="margin-top:10px"><div><label>Grado</label><select name="grado">${Object.entries(SE_GRADOS).map(([grupo, arr]) => `<optgroup label="${grupo}">${arr.map(g => `<option${g === '3.er grado' ? ' selected' : ''}>${g}</option>`).join('')}</optgroup>`).join('')}</select></div>
           <div><label>Área</label><select name="area">${Object.entries(SE_AREAS).map(([grupo, arr]) => `<optgroup label="${grupo}">${arr.map(a => `<option value="${a[0]}">${esc(a[1])}</option>`).join('')}</optgroup>`).join('')}</select></div></div>
         <div class="grid g2"><div><label>Duración (minutos)</label><select name="duracion"><option>45</option><option>60</option><option selected>90</option><option>120</option></select></div>
@@ -322,10 +325,12 @@
     M.querySelectorAll('[data-est]').forEach(el => el.onclick = () => { estilo = el.dataset.est; M.querySelectorAll('[data-est]').forEach(x => x.classList.toggle('on', x.dataset.est === estilo)); });
     M.querySelector('#seForm').onsubmit = async e => {
       e.preventDefault();
-      if (!fotos.length && !textos.length) { CTX.toast('Agrega fotos, un PDF o un documento del libro 🙂'); return; }
+      const tema = (M.querySelector('#seTema')?.value || '').trim();
+      if (!fotos.length && !textos.length && !tema) { CTX.toast('Sube el libro (fotos/PDF) o escribe un tema para generarla automática 🙂'); return; }
       if (fotos.reduce((n, f) => n + f.length, 0) + textos.reduce((n, d) => n + d.text.length, 0) > 3600000) { CTX.toast('El contenido pesa demasiado junto. Quita algo o usa menos páginas 🙂'); return; }
       const fd = new FormData(e.target), datos = { fotos, textos, estilo }; fd.forEach((v, k) => datos[k] = v);
-      const btn = e.target.querySelector('button[type=submit]'); const t0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Leyendo el libro y armando la sesión…';
+      const auto = !fotos.length && !textos.length; // sin libro = modo automático (solo con el tema)
+      const btn = e.target.querySelector('button[type=submit]'); const t0 = btn.textContent; btn.disabled = true; btn.textContent = auto ? '⏳ Libretín está armando la sesión…' : '⏳ Leyendo el libro y armando la sesión…';
       const prog = window.progresoIA && window.progresoIA(btn.parentNode, { estimado: 45 }); // leer fotos + armar sesión tarda más
       try {
         const r = await CTX.api('herr/sesion', datos);

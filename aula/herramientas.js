@@ -112,7 +112,8 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(f => typeof f === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(f)).slice(0, 8);
     const textos = (Array.isArray(b.textos) ? b.textos : []).filter(d => d && typeof d.text === 'string' && d.text.trim()).slice(0, 6).map(d => ({ name: limpio(d.name, 120) || 'documento', text: String(d.text).slice(0, 16000) }));
-    if (!fotos.length && !textos.length) throw 'Agrega fotos, un PDF o un documento de las páginas del libro del MINEDU.';
+    const temaAuto = limpio(b.tema, 200); // modo automático: sin libro, Libretín desarrolla el tema
+    if (!fotos.length && !textos.length && !temaAuto) throw 'Sube fotos/PDF del libro, o escribe un tema para generarla automáticamente.';
     const grado = limpio(b.grado, 30) || '3.er grado';
     const areaKey = AREA_NOMBRE[b.area] ? b.area : 'mat';
     const est = ESTILOS.find(e => e.id === b.estilo) || ESTILOS[0];
@@ -124,13 +125,15 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     const sistema = `Eres «Libretín», especialista en planificación curricular de Educación ${nivelTxt} del Perú (currículo nacional vigente: Currículo Nacional de la Educación Básica y Programa Curricular de Educación ${nivelTxt} del MINEDU, en su versión vigente y sus modificatorias más recientes). Diseñas sesiones de aprendizaje claras, realistas y bien estructuradas, en español de Perú, con ejemplos y materiales del contexto peruano y de bajo costo.${esSec ? ' Ajusta el lenguaje, la exigencia cognitiva y los ejemplos a adolescentes de Secundaria.' : ''} Es una propuesta EDITABLE; no la presentes como documento normativo oficial validado.`;
     const envio = fotos.length
       ? `Te envío ${fotos.length} imagen(es), en orden, de páginas del libro o cuaderno de trabajo del MINEDU para esta clase.`
-      : `No te envío imágenes; trabaja con el contenido en texto de los documentos que te paso.`;
+      : textos.length
+        ? `No te envío imágenes; trabaja con el contenido en texto de los documentos que te paso.`
+        : `No tengo el libro a la mano: NO hay imágenes ni documentos. Genera la sesión completa sobre el TEMA indicado, desarrollando tú mismo el contenido, las actividades, los ejemplos y los recursos apropiados para el grado, según el currículo nacional vigente. Deja libro.resumen y libro.paginas vacíos.`;
     const bloqueTexto = textos.length
       ? '\nAdemás te paso el contenido en texto de ' + textos.length + ' documento(s) del libro o de apoyo:\n' + textos.map((d, i) => `--- Documento ${i + 1}: ${d.name} ---\n${d.text}`).join('\n\n') + '\n'
       : '';
     const pedido = `${envio}${bloqueTexto}
 DATOS
-- Grado: ${grado}
+${temaAuto ? '- Tema de la sesión (desarróllalo tú): ' + temaAuto + '\n' : ''}- Grado: ${grado}
 - Área: ${AREA_NOMBRE[areaKey]}
 - Duración: ${dur} minutos (Inicio ${m1}, Desarrollo ${m2}, Cierre ${m3}; puedes ajustar ±5)
 - Estilo de enseñanza: ${est.nombre} — ${est.lema}${est.grupo === 'moderno' ? ' (método actual: aplícalo con sus rasgos propios y reconocibles)' : ''}

@@ -1,3 +1,7 @@
+9.210.0 · 💬 Chat de Libretín más profesional + 📊 progreso + ✨ sesión automática
+- El chat de Libretín (el flotante) ahora muestra las respuestas BIEN FORMATEADAS (negritas, títulos, tablas con bordes y saltos de línea) en vez de salir con **, | y <br> en crudo. Se ve profesional, no "robot". También tiene barra de progreso con % y segundos.
+- "Sesión desde el libro" ahora tiene opción AUTOMÁTICA: si no tienes el libro a la mano, escribes el tema y Libretín arma la sesión completa igual (con tu grado, área y estilo).
+
 9.209.0 · 🛡️ Blindaje anticaídas + 📊 barra de progreso + 🗑️ borrar tus trabajos
 - Blindaje: ShortForge ya no se cae por un error suelto (se registra y sigue vivo; de él depende la IA de ProfeTok). Si el disco se llena, limpia a fondo solo (vigía cada 30 min) para no caer. Nuevo "blindaje.bat": corrélo UNA vez y el servidor arranca solo cada vez que enciendas o reinicies la PC.
 - Barra de progreso en las herramientas con IA (Mi asistente, Sesión desde el libro, Presentaciones, Música, Planificador, fichas, ProfeCrea, imágenes): muestra el % estimado, los segundos y "casi listo", así sabes cuánto falta en vez de un spinner infinito.

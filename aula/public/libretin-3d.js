@@ -4,7 +4,7 @@
    window.LIBRETIN.svg(opts) -> string SVG ; window.LIBRETIN.asistente(mensaje, opts) -> burbuja flotante. */
 (function () {
   'use strict';
-  var LIB_BUILD = '9.109.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
+  var LIB_BUILD = '9.209.0'; // ← versión visible en el chat para confirmar que cargó lo nuevo
   function estilos() {
     if (document.getElementById('lib-css')) return;
     document.head.appendChild(document.createElement('style')).id = 'lib-css';
@@ -330,6 +330,37 @@
 `;
   }
 
+  // 📝 Formatea la respuesta de Libretín (markdown) a HTML limpio y profesional: negritas, títulos, listas,
+  // tablas con bordes y saltos de línea reales. Antes salía en crudo (**, |, <br>) y "parecía robot".
+  function escLib(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function mdLib(t) {
+    var L = escLib(t).replace(/&lt;br\s*\/?&gt;/gi, '\u0001').split('\n'); // marcamos el <br> del modelo; se vuelve salto real AL FINAL (si no, rompería las filas de la tabla)
+    var h = '', lista = false, tabla = [];
+    function flushT() {
+      if (!tabla.length) return;
+      var filas = tabla.filter(function (r) { return !/^\s*\|?\s*:?-{2,}/.test(r); });
+      h += '<div style="overflow-x:auto;margin:8px 0"><table style="border-collapse:collapse;width:100%;font-size:13px">' + filas.map(function (r, i) {
+        return '<tr>' + r.replace(/^\s*\||\|\s*$/g, '').split('|').map(function (c) {
+          c = c.trim().replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+          return i ? '<td style="border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top">' + c + '</td>'
+            : '<th style="border:1px solid #cbd5e1;padding:6px 8px;background:#eff6ff;text-align:left">' + c + '</th>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div>';
+      tabla = [];
+    }
+    for (var k = 0; k < L.length; k++) {
+      var l = L[k];
+      if (/^\s*\|.*\|\s*$/.test(l)) { if (lista) { h += '</ul>'; lista = false; } tabla.push(l); continue; }
+      flushT();
+      l = l.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      if (/^#{1,4}\s/.test(l)) { if (lista) { h += '</ul>'; lista = false; } h += '<h4 style="margin:12px 0 5px;color:#1d4ed8;font-size:15px">' + l.replace(/^#+\s/, '') + '</h4>'; }
+      else if (/^\s*([-*•]|\d+[.)])\s/.test(l)) { if (!lista) { h += '<ul style="margin:4px 0 8px;padding-left:20px">'; lista = true; } h += '<li style="margin:2px 0">' + l.replace(/^\s*([-*•]|\d+[.)])\s/, '') + '</li>'; }
+      else { if (lista) { h += '</ul>'; lista = false; } h += l.trim() ? '<p style="margin:6px 0">' + l + '</p>' : ''; }
+    }
+    flushT(); if (lista) h += '</ul>';
+    return (h || escLib(t)).replace(/\u0001/g, '<br>'); // ahora sí: el marcador se vuelve salto de línea real
+  }
+
   // 🎤 Conversación por voz con Libretín. ctx = { api, nombre }
   function chat(ctx) {
     estilos(); chatCss();
@@ -372,11 +403,15 @@
       burbuja('user', texto || '📷 Foto', img); hist.push({ rol: 'user', texto: texto || '(envié una foto)' });
       pendingImg = null; prevBox.innerHTML = ''; input.value = '';
       pensando = true; const t = burbuja('bot', '…'); mini.saludar();
+      // Barra de progreso: pedir una sesión/examen completo tarda; mostramos % estimado y segundos (no un "…" infinito).
+      t.textContent = ''; const esLargo = /sesi[oó]n|examen|rúbrica|rubrica|ficha|planific|unidad|proyecto|lista de cotejo/i.test(texto || '');
+      const prog = window.progresoIA && window.progresoIA(t, { estimado: esLargo ? 45 : 18 });
       try { const r = await ctx.api('tic/chat', { mensaje: texto || 'Ayúdame con esta foto, profe.', historial: prev, imagen: img || undefined });
-        if (r.img) { t.innerHTML = ''; const im = document.createElement('img'); im.src = r.img; im.className = 'lc-img'; t.appendChild(im); if (r.texto) { const sp = document.createElement('div'); sp.textContent = r.texto; t.appendChild(sp); } M.scrollTop = M.scrollHeight; }
-        else { t.textContent = r.texto || '…'; accionesBot(r.texto); }
+        prog && prog.fin(true);
+        if (r.img) { t.innerHTML = ''; const im = document.createElement('img'); im.src = r.img; im.className = 'lc-img'; t.appendChild(im); if (r.texto) { const sp = document.createElement('div'); sp.innerHTML = mdLib(r.texto); t.appendChild(sp); } M.scrollTop = M.scrollHeight; }
+        else { t.innerHTML = mdLib(r.texto || '…'); accionesBot(r.texto); }
         hist.push({ rol: 'bot', texto: r.texto }); hablar(r.texto); mini.celebrar(); }
-      catch (e) { t.textContent = '⚠️ ' + e.message; }
+      catch (e) { prog && prog.fin(false); t.textContent = '⚠️ ' + e.message; }
       finally { pensando = false; }
     }
     clipBtn.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const max = 1000, sc = Math.min(1, max / Math.max(im.width, im.height)), cw = Math.round(im.width * sc), ch = Math.round(im.height * sc); const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; cv.getContext('2d').drawImage(im, 0, 0, cw, ch); pendingImg = cv.toDataURL('image/jpeg', 0.72); prevBox.innerHTML = ''; const chip = document.createElement('div'); chip.className = 'lc-pchip'; const pi = document.createElement('img'); pi.src = pendingImg; const qx = document.createElement('button'); qx.textContent = '✕'; qx.title = 'Quitar'; qx.onclick = () => { pendingImg = null; prevBox.innerHTML = ''; }; chip.appendChild(pi); chip.appendChild(document.createTextNode(' Foto lista para enviar ')); chip.appendChild(qx); prevBox.appendChild(chip); input.focus(); }; im.src = rd.result; }; rd.readAsDataURL(f); }; inp.click(); };
