@@ -1,3 +1,6 @@
+9.217.0 · 🛡️ Auditoría de aislamiento + prueba automática (FASE 1)
+- Revisé los 230 endpoints y 80 tablas: ninguna institución puede ver ni tocar datos de otra (funciona igual para colegios e institutos). Agregué una prueba automática (aula/pruebas/aislamiento.mjs): crea un colegio y un instituto de mentira e intenta 15 accesos cruzados; todos deben ser rechazados. Hoy pasa 18/18. Queda como barrera de seguridad para cada actualización. No cambia nada que uses a diario.
+
 9.216.0 · 📊 Monitor de consumo de IA (tokens y gasto por módulo)
 - ProfeTok ahora registra, por cada herramienta, cuántos tokens y cuánto gasto (estimado) consume la IA. Con el comando «node consumo.js» ves qué módulo gasta más, por modelo, y una recomendación de qué conviene cachear. Es el primer paso para optimizar el costo antes de crecer a muchos docentes.
 
