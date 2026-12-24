@@ -1,3 +1,7 @@
+9.214.0 · 🔋 Las sesiones por tema ya no gastan tu cupo de Gemini
+- Cuando generas una sesión automática (solo con el tema, sin fotos del libro), ahora Libretín usa primero Groq/NVIDIA y guarda Gemini para las fotos y las imágenes. Así tu cupo gratis diario rinde mucho más y te alcanza para más sesiones al día.
+- Si un motor se queda sin cupo, el mensaje ahora muestra el estado de todos los motores (no solo de Gemini).
+
 9.213.0 · 📺 Videos del tema en la sesión
 - "Sesión desde el libro" ahora trae una pestaña «📺 Videos del tema» con enlaces a YouTube del tema de la sesión (explicación, clase para el grado, documental, para niños). Tocas y se abre YouTube con los videos listos; eliges el que más te guste.
 - Son enlaces de búsqueda REALES (no videos inventados que no existen).

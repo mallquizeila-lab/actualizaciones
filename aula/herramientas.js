@@ -104,12 +104,15 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     };
   }
   async function iaFotos(messages, max) {
+    // ¿Hay fotos del libro? Si NO (sesión automática por tema, puro texto), NO forzamos Gemini: dejamos que
+    // use Groq/NVIDIA primero y Gemini se reserva para las fotos y las imágenes. Así el cupo gratis rinde más.
+    const tieneFotos = messages.some(m => Array.isArray(m.content) && m.content.some(c => c && c.type === 'image_url'));
     // Hasta 2 intentos: si la IA devuelve un JSON ilegible (una coma de menos, cercos, texto cortado…) lo
     // reparamos; y si aun así no se puede, pedimos de nuevo UNA vez, en vez de romper con un error feo.
     for (let intento = 0; intento < 2; intento++) {
-      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true }) });
+      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 120) : 'La IA no respondió. Intenta de nuevo.');
+      if (!r.ok || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + String(j.error).slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
       const d = extraer(j.text);
       if (d) return d;
     }
