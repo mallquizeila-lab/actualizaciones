@@ -376,6 +376,7 @@ VIEWS.videos = () => {
   const list = S.jobs.filter(j => filter === 'todos' || j.status === filter || (filter === 'cola' && j.status === 'produciendo')).slice().reverse();
   return `<h1>Videos</h1><p class="sub">Revisa, aprueba y copia los textos para cada plataforma.</p>
   <div class="quick">${Object.entries(F).map(([k, v]) => `<button class="b sm ${filter === k ? '' : 'ghost'}" data-act="filter" data-f="${k}">${v} (${k === 'todos' ? S.jobs.length : S.jobs.filter(j => j.status === k || (k === 'cola' && j.status === 'produciendo')).length})</button>`).join('')}</div>
+  ${S.jobs.some(j => j.status !== 'produciendo' && !(j.pub && Object.values(j.pub).some(p => p && p.ok))) ? `<div class="btns" style="margin:4px 0 10px"><button class="b sm" data-act="vaciarCola" style="background:#dc2626;color:#fff" title="Borra todos los videos que no estén publicados y libera espacio en disco">🗑️ Vaciar la cola</button><span class="hint" style="align-self:center">Borra los que NO están publicados (conserva los publicados y los que se están produciendo). Libera disco.</span></div>` : ''}
   ${list.length ? list.slice(0, 40).map(videoCard).join('') : '<div class="card empty">No hay videos aquí.</div>'}`;
 };
 
@@ -1551,6 +1552,14 @@ const ACT = {
   recibir: guard(async el => { const on = el.dataset.on === '1'; await api('/api/channel/recibir', { channelId: el.dataset.id, on }); await refresh(true); toast(on ? 'Canal listo para recibir videos 📡' : 'El canal ya no recibe'); }),
   recopBuild: guard(async el => { toast('Uniendo videos… puede tardar un par de minutos'); const r = await api('/api/recop/build', { channelId: el.dataset.id }); await loadRecop(); toast('🎞️ Recopilación #' + r.n + ' lista (' + fmtS(r.dur) + ') ✓'); }),
   filter: el => { filter = el.dataset.f; store.set('filter', filter); render(); },
+  vaciarCola: guard(async () => {
+    const n = S.jobs.filter(j => j.status !== 'produciendo' && !(j.pub && Object.values(j.pub).some(p => p && p.ok))).length;
+    if (!n) { toast('No hay videos en cola para borrar (solo quedan publicados o en producción).'); return; }
+    if (!confirm(`¿Borrar ${n} video(s) de la cola?\n\nSe eliminan los que NO están publicados (los ya publicados y los que se están produciendo NO se tocan) y se libera espacio en disco. Esto no se puede deshacer.`)) return;
+    const r = await api('/api/jobs/vaciar', {});
+    toast(`🗑️ Borrados ${r.borrados} video(s). Quedan ${r.quedan}.`);
+    await refresh(true);
+  }),
   plan: guard(async el => { const r = await api('/api/plan', { date: el.dataset.date }); toast(r.n ? `${r.n} videos agregados a la cola` : 'Ya hay videos para ese día (o no hay canales activos)'); await refresh(true); }),
   presets: guard(async () => { const r = await api('/api/channel/presets', {}); toast(`${r.n} canales creados. Activé 3 para empezar.`); await refresh(true); }),
   editCh: el => openChannel(el.dataset.id),

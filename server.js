@@ -501,6 +501,20 @@ async function api(u, q, U, r) {
     return { ok: 1, n };
   }
   if (u === '/api/job/action') return jobAction(await json(q));
+  if (u === '/api/jobs/vaciar') { // 🗑️ Vaciar la cola: borra de golpe los videos que NO están publicados (conserva los publicados y los que se están produciendo). Libera disco.
+    const o = await json(q), soloCanal = o.channelId || null;
+    const publicado = j => j.pub && Object.values(j.pub).some(p => p && p.ok);
+    let n = 0;
+    for (const j of db.jobs.slice()) {
+      if (j.status === 'produciendo' || publicado(j)) continue;
+      if (soloCanal && j.channelId !== soloCanal) continue;
+      if (j.result?.dir) try { fs.rmSync(path.join(DATA, 'videos', j.result.dir), { recursive: true, force: true }); } catch (e) {}
+      if (j.kind === 'anim' && j.audio) try { fs.rmSync(path.join(DATA, 'virales', 'audios', j.audio), { force: true }); } catch (e) {}
+      db.jobs.splice(db.jobs.indexOf(j), 1); n++;
+    }
+    saveAll.jobs();
+    return { ok: 1, borrados: n, quedan: db.jobs.length };
+  }
   // 🧭 Centro de Mando (4 agentes, bandeja de links de YouTube, ingresos y reporte diario)
   if (u === '/api/mando/reporte' && P) return await mando.reporte(true);
   // 🎮 Agente del Juego

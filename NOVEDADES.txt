@@ -1,3 +1,7 @@
+9.207.0 · 🗑️ Botón «Vaciar la cola» en Videos (ShortForge)
+- En ShortForge → Videos aparece un botón rojo «🗑️ Vaciar la cola» que borra de un solo clic todos los videos que NO están publicados (los por revisar, aprobados, en cola y con error), y libera el espacio en disco de esos videos.
+- Conserva intactos los videos ya publicados y los que se están produciendo en ese momento. Pide confirmación antes de borrar.
+
 9.206.0 · 🖌️ Canva y 🎬 CapCut integrados en Herramientas TIC
 - Dos tarjetas nuevas en el panel creativo de Herramientas TIC: Canva (diseño gráfico, fichas, infografías y presentaciones) y CapCut (edición de video, reels y material audiovisual para clase).
 - Se abren en una pestaña nueva con la cuenta propia del docente (igual que Suno): mantienen su sesión y proyectos, y el trabajo abierto en ProfeTok no se pierde.
