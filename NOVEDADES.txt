@@ -1,3 +1,7 @@
+9.206.0 · 🖌️ Canva y 🎬 CapCut integrados en Herramientas TIC
+- Dos tarjetas nuevas en el panel creativo de Herramientas TIC: Canva (diseño gráfico, fichas, infografías y presentaciones) y CapCut (edición de video, reels y material audiovisual para clase).
+- Se abren en una pestaña nueva con la cuenta propia del docente (igual que Suno): mantienen su sesión y proyectos, y el trabajo abierto en ProfeTok no se pierde.
+
 9.205.0 · 🔑 Rotación automática de claves de IA + las herramientas de ProfeTok ya no se cuelgan
 - Cada motor (Gemini, Groq, NVIDIA…) acepta VARIAS claves: cuando una llega a su límite del día, el sistema salta solo a la siguiente clave fresca y reintenta el mismo pedido. Con 10 claves gratis de Gemini el cupo se multiplica ~10× y es casi imposible quedarse sin IA (clave: lo que lee las fotos del libro).
 - Se escriben separadas por comas en la misma casilla (Ajustes → Motores de IA → Gemini): "clave1,clave2,clave3,…", o en GEMINI_API_KEY2, GEMINI_API_KEY3…

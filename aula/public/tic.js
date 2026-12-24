@@ -222,6 +222,8 @@
         <div class="tic-card" data-muro><div class="ic">📌</div><b>Muro Digital</b><small>Tablero de tarjetas (como Padlet) con texto, color e imágenes. Compártelo por un enlace.</small></div>
         <div class="tic-card" data-presenta><div class="ic">📊</div><b>Presentaciones</b><small>Dale un tema y Libretín arma las diapositivas listas para proyectar, descargar o imprimir.</small></div>
         <div class="tic-card" data-cancion><div class="ic">🎵</div><b>Música educativa</b><small>Libretín escribe la letra y el estilo de una canción; la creas en Suno con tu cuenta.</small></div>
+        <div class="tic-card" data-ext="https://www.canva.com/"><div class="ic">🖌️</div><b>Canva ↗</b><small>Diseño gráfico avanzado: fichas, infografías y presentaciones. Se abre en una pestaña nueva con tu cuenta de Canva; tu trabajo en ProfeTok no se pierde.</small></div>
+        <div class="tic-card" data-ext="https://www.capcut.com/"><div class="ic">🎬</div><b>CapCut ↗</b><small>Edición de video para clase: reels, tutoriales y material audiovisual. Se abre en una pestaña nueva con tu cuenta de CapCut.</small></div>
       </div>
       <h3 style="margin-top:18px">⏱️ Herramientas de aula</h3>
       <p class="muted" style="margin-top:-6px">Para el día a día en clase. <b>Gratis.</b></p>
@@ -240,6 +242,7 @@
       <div id="ticList" class="tic-list"><div class="muted small">Cargando…</div></div>
     </div>`;
     M.querySelectorAll('[data-abrir]').forEach(c => c.onclick = () => abrirEditor(c.dataset.abrir));
+    M.querySelectorAll('[data-ext]').forEach(c => c.onclick = () => window.open(c.dataset.ext, '_blank', 'noopener')); // Canva, CapCut: apps externas en pestaña nueva con su propia sesión
     M.querySelector('[data-asis]').onclick = () => { if (window.LIBRETIN && window.LIBRETIN.chat) window.LIBRETIN.chat({ api: CTX.api, nombre: (CTX.YO && CTX.YO.usuario && CTX.YO.usuario.nombre) || '' }); else abrirEditor('pizarra', null, true); };
     M.querySelectorAll('[data-aula]').forEach(c => c.onclick = () => { const f = window.HAULA && window.HAULA[c.dataset.aula]; if (f) f({ api: CTX.api }); else toast('Cargando…'); });
     M.querySelector('[data-puntero]').onclick = () => { if (window.PUNTERO) window.PUNTERO.abrir(); else toast('Cargando…'); };
