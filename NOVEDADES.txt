@@ -1,3 +1,6 @@
+9.220.0 · 🧯 Libretín más resistente (FASE 3 offline)
+- Probé que si la IA falla o está sin cupo, Libretín avisa claro y la plataforma NO se cae ni se cuelga (6/6). Confirmé que el chat ya tiene memoria de la conversación y que ya rota entre motores con tiempos de espera. Dejé documentado qué de Libretín queda por verificar en el VPS (conexión viva, velocidad real y streaming), para no darlo por hecho sin probarlo con tu clave.
+
 9.219.0 · 💾 Caché de Libretín con aislamiento (FASE 3, parte 1: ahorro)
 - Cuando dos docentes piden exactamente la misma sesión o actividad genérica (ej. «fracciones 3.° primaria»), Libretín ya no la vuelve a generar: la devuelve de una caché y no gasta IA. Es segura: solo guarda contenido genérico del currículo (nunca exámenes, datos de alumnos ni chat libre) y la clave es el pedido completo, así que nada de una institución llega a otra. El monitor «node consumo.js» ahora muestra el % de aciertos (ahorro).
 
