@@ -81,4 +81,14 @@ if (top) {
   const avgOut = top[1].n ? Math.round(top[1].out / top[1].n) : 0;
   if (avgOut > 2500) console.log('   Además genera respuestas largas (~' + K(avgOut) + ' tok/llamada): revisa si pides más de lo necesario.');
 }
-console.log('\n' + '═'.repeat(64) + '\n');
+// 💾 Ahorro de la caché de Libretín (si hay datos)
+try {
+  const c = JSON.parse(fs.readFileSync(path.join(require('./lib/util').DATA, 'cache-ia.json'), 'utf8'));
+  const h = c.hits || 0, m = c.miss || 0, tot2 = h + m;
+  if (tot2 > 0) {
+    console.log('  💾 CACHÉ DE LIBRETÍN (ahorro):');
+    console.log('   ' + h + ' aciertos de ' + tot2 + ' (' + Math.round(100 * h / tot2) + '%) · ' + (c.items ? c.items.length : 0) + ' respuestas guardadas');
+    console.log('   Cada acierto es una generación que NO gastó IA.');
+    console.log('\n' + '═'.repeat(64) + '\n');
+  } else console.log('\n' + '═'.repeat(64) + '\n');
+} catch (e) { console.log('\n' + '═'.repeat(64) + '\n'); }

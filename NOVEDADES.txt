@@ -1,3 +1,6 @@
+9.219.0 · 💾 Caché de Libretín con aislamiento (FASE 3, parte 1: ahorro)
+- Cuando dos docentes piden exactamente la misma sesión o actividad genérica (ej. «fracciones 3.° primaria»), Libretín ya no la vuelve a generar: la devuelve de una caché y no gasta IA. Es segura: solo guarda contenido genérico del currículo (nunca exámenes, datos de alumnos ni chat libre) y la clave es el pedido completo, así que nada de una institución llega a otra. El monitor «node consumo.js» ahora muestra el % de aciertos (ahorro).
+
 9.218.0 · 🛟 Respaldos probados + red de seguridad (FASE 2)
 - Probé el ciclo completo de respaldo→restauración con datos de mentira: el respaldo cifrado se restaura y los datos quedan intactos, y con la clave equivocada NO se puede abrir (5/5). Documenté el procedimiento de recuperación paso a paso (aula/planos/recuperacion-respaldos.md). Ahora «npm test» corre las 3 pruebas (camino del docente + aislamiento + respaldo) como barrera antes de actualizar. Confirmé que ProfeTok no usa ninguna librería externa (sin riesgo de supply-chain).
 

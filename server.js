@@ -12,6 +12,7 @@ process.on('unhandledRejection', e => console.error('[Blindaje] Promesa rechazad
 const { E, setKeys, run, ff, uid, DATA, ROOT, parseJSON, secs } = require('./lib/util');
 const { db, saveAll, channel, job } = require('./lib/store');
 const ai = require('./lib/ai');
+const cacheIA = require('./lib/cacheia');
 const tts = require('./lib/tts');
 const worker = require('./lib/worker');
 const presets = require('./lib/presets');
@@ -346,7 +347,12 @@ async function api(u, q, U, r) {
     // 🎓 Libretín: para texto, poner Gemini primero (rápido y actual). Con rapido=true además "piensa poco"
     // (reasoning bajo) y corta a los 12 s: solo para el chat corto, nunca para láminas/exámenes largos.
     const tarea = typeof o.tarea === 'string' && o.tarea ? o.tarea.slice(0, 40) : (fotos > 0 ? 'libretin-vision' : 'libretin-texto'); // 💰 etiqueta de módulo para el monitor de consumo
-    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido, tarea }); return { text: r.text || '' };
+    // 💾 Caché con aislamiento: si esta misma petición genérica ya se generó, la devolvemos sin gastar IA.
+    const usarCache = cacheIA.cacheable(tarea, msgs, fotos > 0), ck = usarCache ? cacheIA.clave(tarea, msgs, !!o.json) : '';
+    if (usarCache) { const hit = cacheIA.get(ck); if (hit != null) return { text: hit, cacheado: true }; }
+    const r = await ai.ask(msgs, { max: Math.min(+o.max || 3500, 8000), json: !!o.json, vision: fotos > 0, preferir: soloTexto && (o.rapido || o.prefiere) ? 'gemini' : null, rapido: soloTexto && !!o.rapido, tarea });
+    if (usarCache && r.text) cacheIA.set(ck, r.text);
+    return { text: r.text || '' };
   }
   // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal multilingüe (Ava/Andrew), humana y clara, nada de voz robot.
   if (u === '/api/libretin-voz' && P) {
