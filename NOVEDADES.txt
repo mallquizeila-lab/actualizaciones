@@ -1,3 +1,6 @@
+9.221.0 · 🎓 Motor académico configurable (FASE 4, base)
+- ProfeTok ahora entiende distintos tipos de institución (colegio, instituto, academia, CETPRO, capacitación) con su propia terminología (Aula/Grupo/Taller, Grado/Ciclo/Nivel/Módulo), periodos (bimestre, semestre, modular, mensual) y escalas (vigesimal, literal, porcentaje, aprobado/desaprobado). El backend ya entrega esa configuración; las pantallas la irán adoptando sin romper nada del colegio actual.
+
 9.220.0 · 🧯 Libretín más resistente (FASE 3 offline)
 - Probé que si la IA falla o está sin cupo, Libretín avisa claro y la plataforma NO se cae ni se cuelga (6/6). Confirmé que el chat ya tiene memoria de la conversación y que ya rota entre motores con tiempos de espera. Dejé documentado qué de Libretín queda por verificar en el VPS (conexión viva, velocidad real y streaming), para no darlo por hecho sin probarlo con tu clave.
 

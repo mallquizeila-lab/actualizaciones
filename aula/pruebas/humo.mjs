@@ -74,6 +74,9 @@ const api = async (ruta, body, { raw = false } = {}) => {
     await paso('La sesión funciona (datos del usuario)', async () => {
       const yo = await api('/api/yo'); return !!(yo.usuario && yo.usuario.rol);
     });
+    await paso('Entrega la configuración académica del tipo de institución', async () => {
+      const yo = await api('/api/yo'); return !!(yo.academico && yo.academico.grupo && Array.isArray(yo.academico.escalas) && yo.academico.escalas.length);
+    });
     await paso('Crear un aula (y sus cursos base)', async () => {
       const r = await api('/api/aula', { nombre: '3.° B', nivel: 'primaria', grado: '3', seccion: 'B', escala: 'vigesimal' });
       aulaId = r.id; return !!aulaId;
