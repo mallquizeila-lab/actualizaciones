@@ -1,3 +1,6 @@
+9.222.0 · 🩺 Estado del sistema para el dueño (FASE 9)
+- Nuevo tablero de salud (solo para ti como dueño): cuántos colegios, aulas, alumnos y usuarios por rol hay, el tamaño de la base, el último respaldo local y el de la nube, y la salud del proceso (memoria, tiempo encendido). Sirve para vigilar que todo esté sano al crecer. Ahora «npm test» corre 48 comprobaciones de aula.
+
 9.221.0 · 🎓 Motor académico configurable (FASE 4, base)
 - ProfeTok ahora entiende distintos tipos de institución (colegio, instituto, academia, CETPRO, capacitación) con su propia terminología (Aula/Grupo/Taller, Grado/Ciclo/Nivel/Módulo), periodos (bimestre, semestre, modular, mensual) y escalas (vigesimal, literal, porcentaje, aprobado/desaprobado). El backend ya entrega esa configuración; las pantallas la irán adoptando sin romper nada del colegio actual.
 

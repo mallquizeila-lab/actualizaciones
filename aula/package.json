@@ -4,6 +4,6 @@
   "description": "ProfeTok — plataforma para docentes del Perú. Sin librerías (Node nativo).",
   "scripts": {
     "start": "node server.js",
-    "test": "node pruebas/humo.mjs && node pruebas/aislamiento.mjs && node --experimental-sqlite pruebas/respaldo.mjs"
+    "test": "node pruebas/humo.mjs && node pruebas/aislamiento.mjs && node --experimental-sqlite pruebas/respaldo.mjs && node pruebas/academico.mjs && node pruebas/estado.mjs"
   }
 }

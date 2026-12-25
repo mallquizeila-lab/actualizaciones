@@ -361,6 +361,28 @@ API['GET /api/yo'] = async ({ u }) => {
   return r;
 };
 
+// 🩺 Salud del sistema (solo dueño, solo lectura): para vigilar que todo esté sano al crecer (FASE 9).
+API['GET /api/estado-sistema'] = async ({ u }) => {
+  if (u.rol !== 'dueno') throw 403;
+  const dbFile = path.join(DATA, 'aula.db');
+  const dbKb = (() => { try { return Math.round(fs.statSync(dbFile).size / 1024); } catch (e) { return 0; } })();
+  let locales = []; try { locales = fs.readdirSync(path.join(DATA, 'respaldos')).filter(x => /^aula-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort(); } catch (e) {}
+  const porRol = {}; for (const r of q('select rol, count(*) n from usuarios where activo=1 group by rol')) porRol[r.rol] = r.n;
+  return {
+    colegios: q1('select count(*) n from colegios').n,
+    aulas: q1('select count(*) n from aulas').n,
+    alumnos: q1('select count(*) n from alumnos').n,
+    usuarios: porRol,
+    bd: { kb: dbKb, mb: +(dbKb / 1024).toFixed(1) },
+    respaldoLocal: { ultimo: locales[locales.length - 1] || null, cantidad: locales.length },
+    respaldoNube: getS('nube_estado', {}),
+    uptimeHoras: +(process.uptime() / 3600).toFixed(1),
+    memoriaMB: Math.round(process.memoryUsage().rss / 1048576),
+    node: process.version,
+    hora: new Date().toISOString(),
+  };
+};
+
 // --- colegio (encabezado institucional) ---
 API['POST /api/colegio'] = async ({ u, b }) => {
   if (!['docente', 'director'].includes(u.rol)) throw 403; const c = q1('select * from colegios where id=?', u.colegio_id);
