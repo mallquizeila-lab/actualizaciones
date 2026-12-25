@@ -3,3 +3,5 @@ descargas/
 graphify-out/*
 !graphify-out/GRAPH_REPORT.md
 __pycache__/
+# PDFs/entregables generados localmente (no van al VPS)
+_pdf_guia/
