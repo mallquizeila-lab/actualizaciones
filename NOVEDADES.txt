@@ -1,3 +1,8 @@
+9.234.0 · 💬 Caja para hablar con la docente: fija y con nombre + apellido
+- La caja «Hablar con la docente o la secretaría» ahora es fija en la pantalla del hijo: ya no desaparece aunque la carga tarde o falle; el padre siempre puede escribir.
+- Muestra el nombre y el apellido del alumno (antes solo el nombre).
+- En «Mensajes de las familias» (docente) también se ve ahora el apellido del alumno junto al nombre.
+
 9.233.0 · ✖️ Arreglado: la X no cerraba en dos ventanas
 - «Invitar a la familia» y «Especialidades, módulos y cursos» no se cerraban con la X ni con Esc (su propio código tapaba el botón de cerrar). Ahora cierran bien con la X, con Esc y tocando fuera.
 
