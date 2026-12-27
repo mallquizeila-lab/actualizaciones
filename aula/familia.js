@@ -77,8 +77,8 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     const auX = aulaDeAlumno(aid); const tieneSec = auX ? q1("select count(*) n from usuarios where colegio_id=? and rol='secretaria' and activo=1", auX.colegio_id).n : 0;
     return { secretaria: tieneSec > 0, leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
       faltas: q("select s.fecha, s.estado, (select estado from justificaciones j where j.alumno_id=s.alumno_id and j.fecha=s.fecha order by id desc limit 1) just from asistencia s where s.alumno_id=? and s.estado in ('F','J') and s.fecha>=date('now','-30 days') order by s.fecha desc", aid),
-      // Canal de conversación del alumno: historial completo (lo ven la familia y el alumno), nunca se borra en el uso normal.
-      mensajes: esPadre(u) ? q("select m.id, m.tipo, m.texto, m.respuesta, m.creado, m.respondido, us.nombre quien, us.rol rolq from mensajes m left join usuarios us on us.id=m.padre_id where m.alumno_id=? order by m.id desc limit 40", aid) : [] };
+      // Canal privado docente ↔ apoderado (hablan del alumno): cada apoderado ve solo SU conversación; el historial queda guardado, no se borra en el uso normal.
+      mensajes: esPadre(u) ? q("select id, tipo, texto, respuesta, creado, respondido from mensajes where alumno_id=? and padre_id=? order by id desc limit 40", aid, u.id) : [] };
   };
   return { API };
 }
