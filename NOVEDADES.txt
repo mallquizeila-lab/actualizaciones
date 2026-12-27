@@ -1,3 +1,7 @@
+9.241.0 · 🟩 La letra de la alternativa correcta se ve en un recuadro verde a la izquierda
+- En «Clave y puntaje», cuando la pregunta es de selección simple, la respuesta correcta muestra a su izquierda un recuadro verde con la LETRA que le corresponde (A, B, C…), tomada de lo que Libretín leyó del examen modelo (ej. «B» junto a «Lago Titicaca»).
+- Si escribes la respuesta a mano y pones la letra al inicio (ej. «B) …»), también aparece el recuadro.
+
 9.240.0 · 🟢 En «Clave y puntaje» la respuesta correcta se ve en verde (y marca la letra)
 - El campo de la respuesta correcta ahora se muestra en verde para que resalte.
 - Si es de selección simple, encima aparece «✅ Opción correcta: B» con la letra de la alternativa (viene de leer el examen modelo). Más claro cuál es la correcta.
