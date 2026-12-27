@@ -506,7 +506,18 @@ API['POST /api/alumno'] = async ({ u, b }) => {
 };
 API['POST /api/alumnos-lote'] = async ({ u, b }) => { // pegar una lista (uno por línea: Apellidos, Nombres)
   const a = aulaDe(u, b.aula_id); if (!a) throw 403; let n = 0;
-  for (const l of String(b.lista || '').split(/\r?\n/).slice(0, 60)) { const t = limpio(l, 120); if (!t) continue; const [ap, no] = t.includes(',') ? t.split(',').map(x => x.trim()) : [t.split(' ').slice(0, 2).join(' '), t.split(' ').slice(2).join(' ') || t]; run('insert into alumnos(aula_id, colegio_id, nombres, apellidos) values(?,?,?,?)', a.id, a.colegio_id, no || ap, no ? ap : ''); n++; }
+  for (const l of String(b.lista || '').split(/\r?\n/).slice(0, 200)) {
+    const raw = String(l).replace(/[<>]/g, '');
+    if (!raw.trim()) continue;
+    // Separador entre apellidos y nombres: TAB (al copiar de Excel/SIAGIE), punto y coma, o coma.
+    // Se detecta ANTES de limpiar, porque limpio() colapsa el tabulador en espacio.
+    const m = raw.match(/^(.*?)[\t;,](.*)$/);
+    let ap, no;
+    if (m) { ap = limpio(m[1], 120); no = limpio(m[2].replace(/[\t;,]/g, ' '), 120); }
+    else { const w = limpio(raw, 120).split(' '); ap = w.slice(0, 2).join(' '); no = w.slice(2).join(' '); } // sin separador: 2 primeras palabras = apellidos
+    if (!ap && !no) continue;
+    run('insert into alumnos(aula_id, colegio_id, nombres, apellidos) values(?,?,?,?)', a.id, a.colegio_id, no || ap, no ? ap : ''); n++;
+  }
   return { n };
 };
 API['POST /api/alumno-borrar'] = async ({ u, b }) => { // borra al alumno y todos sus datos (derecho de cancelación)

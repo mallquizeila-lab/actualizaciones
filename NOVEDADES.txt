@@ -1,3 +1,6 @@
+9.231.0 · 📋 Subir lista de alumnos ahora sí acepta copiar de Excel/SIAGIE
+- Antes, al pegar la lista copiada de Excel o SIAGIE, los apellidos y nombres se mezclaban (Excel separa las columnas con tabulador, no con coma, y el sistema solo entendía la coma). Ahora «Pegar lista → Agregar todos» entiende tabulador, coma y punto y coma, así que puedes copiar directo de tu Excel o del SIAGIE y los alumnos entran con sus apellidos y nombres en su sitio. Además subí el tope de 60 a 200 por pegada.
+
 9.230.0 · 🗄️ Copiador de datos a Postgres + guía de cambio (todo probado)
 - Terminé el mecanismo del cambio a Supabase: un copiador que lleva tus datos de SQLite a Postgres (aula/migracion/copiar_a_postgres.mjs) y una guía clara (COMO_CAMBIAR.md) con el retorno inmediato por si algo falla. Lo probé fin a fin: creé datos en SQLite, los copié a un Postgres real (las filas coinciden), arranqué ProfeTok sobre esa base copiada, entré con la cuenta y creé registros nuevos sin problemas. El traductor de dialecto quedó en su propio módulo. Sigue todo APAGADO en tu VPS hasta que decidas; SQLite manda hasta entonces.
 
