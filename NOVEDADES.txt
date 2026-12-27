@@ -1,3 +1,6 @@
+9.230.0 · 🗄️ Copiador de datos a Postgres + guía de cambio (todo probado)
+- Terminé el mecanismo del cambio a Supabase: un copiador que lleva tus datos de SQLite a Postgres (aula/migracion/copiar_a_postgres.mjs) y una guía clara (COMO_CAMBIAR.md) con el retorno inmediato por si algo falla. Lo probé fin a fin: creé datos en SQLite, los copié a un Postgres real (las filas coinciden), arranqué ProfeTok sobre esa base copiada, entré con la cuenta y creé registros nuevos sin problemas. El traductor de dialecto quedó en su propio módulo. Sigue todo APAGADO en tu VPS hasta que decidas; SQLite manda hasta entonces.
+
 9.229.0 · 🗄️ Postgres: toda la superficie de lectura probada + 3 consultas más robustas
 - Seguí la migración a Postgres: barrí los 84 endpoints de lectura (GET) contra un Postgres real y quedaron todos sin error. En el camino hice 3 consultas más portables (funcionan igual en tu VPS actual): el listado de familias de un aula (reuniones), el conteo de envíos automáticos (crecimiento) y el traductor interno ahora entiende date(columna), max/min de varios valores y rowid. Nada cambia para ti hoy; es base probada para el cambio a Supabase cuando lo decidas.
 
