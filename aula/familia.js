@@ -1,7 +1,7 @@
 // 👨‍👩‍👧 Familia ↔ docente: «Enterado» en los comunicados, justificar faltas desde el celular, mensajes y pedidos de reunión,
 // y la lista de familias conectadas (con sus correos) para el docente.
 // Cada familia solo ve y escribe sobre su propio hijo; cada docente solo ve a las familias de sus aulas.
-function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar, pushUsuario }) {
+function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar, avisarYa = () => {}, pushUsuario }) {
   db.exec(`create table if not exists justificaciones (id integer primary key, alumno_id integer, padre_id integer, fecha text, motivo text, estado text default 'pendiente', creado text default (datetime('now')), revisado text);
   create table if not exists mensajes (id integer primary key, alumno_id integer, padre_id integer, docente_id integer, tipo text, texto text, respuesta text, creado text default (datetime('now')), respondido text, leido_docente text);
   create index if not exists ju_al on justificaciones(alumno_id, estado); create index if not exists me_doc on mensajes(docente_id, id); create index if not exists me_pa on mensajes(padre_id, id);`);
@@ -61,7 +61,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   API['POST /api/mensaje-responder'] = async ({ u, b }) => {
     const m = q1('select * from mensajes where id=?', +b.id); if (!m || !esStaff(u) || !veAlumno(u, m.alumno_id)) throw 403; const r = limpio(b.texto, 1500); if (r.length < 2) throw 'Escribe tu respuesta';
     run("update mensajes set respuesta=?, respondido=datetime('now'), leido_docente=coalesce(leido_docente, datetime('now')) where id=?", r, m.id);
-    avisar('respuesta', m.alumno_id, { padre: m.padre_id }, 'resp|' + m.id + '|' + Date.now(), m.padre_id); return { ok: 1 };
+    avisarYa('respuesta', m.alumno_id, { padre: m.padre_id }, 'resp|' + m.id + '|' + Date.now(), m.padre_id); return { ok: 1 }; // suena al instante en el celular del padre (como un chat)
   };
   // bandeja del docente: justificaciones pendientes y mensajes
   API['GET /api/bandeja'] = async ({ u }) => {

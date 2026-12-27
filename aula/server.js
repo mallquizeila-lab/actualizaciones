@@ -753,7 +753,7 @@ const crecer = require('./crecimiento').crear({ db, q, q1, run, getS, setS, limp
 const avisosM = require('./avisos').crear({ db, q, q1, run, hoy, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 const avisar = (...a) => { try { return avisosM.encolar(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } };
 // 👨‍👩‍👧 familia ↔ docente: «Enterado», justificar faltas, mensajes y reuniones, lista de familias (ver familia.js)
-const familiaM = require('./familia').crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
+const familiaM = require('./familia').crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar, avisarYa: (...a) => { try { return avisosM.alInstante(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } }, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p) });
 // 👛 saldo: recargas y pago de la membresía desde el saldo (ver saldo.js)
 const saldoM = require('./saldo').crear({ db, q, q1, run, limpio, PLANES, pagosM, pushUsuario: (uid, p) => crecer.pushUsuario(uid, p), DIA });
 API['POST /api/pagar-saldo'] = async ({ u, b }) => { if (!['docente', 'director'].includes(u.rol)) throw 403; return saldoM.pagarConSaldo(u.colegio_id, b.plan, +b.meses || 1, b.cupon, '', activarPago); };

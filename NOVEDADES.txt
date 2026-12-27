@@ -1,3 +1,6 @@
+9.235.0 · 🔔 La conversación docente↔familia suena al instante en ambos lados
+- Cuando el padre escribe, al docente ya le sonaba la notificación al momento. Ahora, cuando la docente responde, al padre también le llega y suena al instante (antes esperaba hasta ~2 minutos para juntarse con otras novedades). Queda como un chat: cada mensaje avisa de inmediato en el celular (con vibración). Requiere tener activadas las notificaciones (🔔) en cada dispositivo.
+
 9.234.0 · 💬 Caja para hablar con la docente: fija y con nombre + apellido
 - La caja «Hablar con la docente o la secretaría» ahora es fija en la pantalla del hijo: ya no desaparece aunque la carga tarde o falle; el padre siempre puede escribir.
 - Muestra el nombre y el apellido del alumno (antes solo el nombre).
