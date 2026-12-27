@@ -1,3 +1,7 @@
+9.238.0 · 🔤 Al leer el examen modelo, la clave marca la letra (A, B, C…) en selección simple
+- Cuando el corrector lee el examen modelo con las respuestas correctas, en las preguntas de selección simple ahora indica la alternativa correcta con su letra y el texto (ej.: «B) Lago Titicaca»). Verdadero/Falso y preguntas abiertas se mantienen como están.
+- Además ayuda a corregir mejor: al tener la letra en la clave, reconoce la respuesta del alumno aunque solo marque la letra.
+
 9.237.0 · 🔒 Canal docente↔apoderado: privado y guardado (corrección)
 - El canal es una conversación PRIVADA entre el apoderado y la docente sobre su hijo(a): el alumno no ve esos mensajes. Cada apoderado ve solo su propia conversación.
 - El historial queda guardado y a la vista (no se borra ni desaparece); aparece en la ficha del alumno.
