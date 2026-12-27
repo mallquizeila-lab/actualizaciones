@@ -1,3 +1,6 @@
+9.233.0 · ✖️ Arreglado: la X no cerraba en dos ventanas
+- «Invitar a la familia» y «Especialidades, módulos y cursos» no se cerraban con la X ni con Esc (su propio código tapaba el botón de cerrar). Ahora cierran bien con la X, con Esc y tocando fuera.
+
 9.232.0 · 🏫 En «Mensajes de las familias» ahora se ve el aula del alumno
 - Cada mensaje de una familia muestra, junto a «familia de …» y la fecha, un chip con el aula del alumno (ej.: 🏫 3.° A). Así ubicas al toque de qué aula viene el mensaje sin tener que buscar al alumno.
 

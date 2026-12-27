@@ -1076,6 +1076,7 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
     const d = modal(`<h2>👨‍👩‍👧 Invitar a la familia de ${esc(a.nombres)}</h2><p class="muted">Se crea un enlace personal (vale 30 días y sirve una sola vez). Mándalo por WhatsApp al papá o la mamá: con su correo verá <b>solo</b> a ${esc(a.nombres)}.</p><div class="fila"><button class="btn" data-rol="padre">Enlace para la familia</button><button class="btn sec" data-rol="alumno">Enlace para el alumno</button></div><div style="border-top:1px solid #e2e8f0;margin:12px 0 8px"></div><button class="btn amar" data-acc style="width:100%">📵 La familia no tiene correo</button><p class="small muted" style="margin:4px 0 0">Le creo una cuenta lista (usuario y contraseña) para entregarle. No necesita correo.</p><div id="invres"></div>`);
     const quien = YO.usuario.rol === 'docente' ? `docente de ${a.nombres}` : YO.usuario.rol === 'secretaria' ? `de la secretaría del colegio de ${a.nombres}` : `del colegio de ${a.nombres}`;
     d.onclick = async e => {
+      if (e.target === d || e.target.closest('[data-cerrar]')) { d.remove(); return; } // la X y el fondo cierran (este onclick reemplaza al del modal)
       const acc = e.target.closest('[data-acc]');
       if (acc) { await conBoton(acc, async () => { const r = await api('acceso-familia', { alumno_id: a.id }), url = location.origin + '/', txt = `Hola 👋 Soy ${YO.usuario.nombre}, ${quien}. Ya puede entrar a ProfeTok para ver las notas, asistencia y tareas de ${a.nombres}.\n\n🔗 Entrar: ${url}\n👤 Usuario: ${r.usuario}\n🔑 Contraseña: ${r.clave}\n\n(En el primer ingreso toque «Acepto» una vez.)`;
         d.querySelector('#invres').innerHTML = `<div class="card" style="background:var(--cs);margin-top:12px"><div class="small muted" style="margin-bottom:6px">${r.nuevo ? '✅ Cuenta creada.' : '🔄 Contraseña regenerada.'} Entrégale estos datos a la familia:</div><div style="font-family:monospace;line-height:1.9;word-break:break-all"><div>🔗 <b>${esc(url)}</b></div><div>👤 Usuario: <b>${esc(r.usuario)}</b></div><div>🔑 Contraseña: <b>${esc(r.clave)}</b></div></div></div><p class="small muted" style="margin:6px 0 0">⚠️ Anota la contraseña ahora: por seguridad no se guarda. Si se pierde, vuelve a tocar el botón para generar otra.</p><div class="fila" style="margin-top:8px"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}">🟢 Enviar por WhatsApp</a><button class="btn sec" data-copiar>📋 Copiar</button></div>`;
@@ -1120,7 +1121,7 @@ ${D.alumnos.length ? `<div class="card"><div class="lista">${D.alumnos.map(a => 
       const recar = async () => { d.remove(); await gestionar(); };
       const con = (btn, fn) => conBoton(btn, async () => { try { await fn(); } catch (e) { toast('⚠️ ' + e.message); return; } });
       d.onclick = async e => {
-        if (e.target.closest('[data-cerrar]')) return;
+        if (e.target === d || e.target.closest('[data-cerrar]')) return d.remove();
         const t = e.target.closest('button,[data-ecur]'); if (!t || !d.contains(t)) return;
         const ds = t.dataset;
         if ('seed' in ds) return con(t, async () => { await api('esp-seed', {}); toast('🌱 Sembrado'); await recar(); });
