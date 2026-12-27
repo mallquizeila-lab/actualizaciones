@@ -1,3 +1,6 @@
+9.226.0 · 🔎 Más pruebas automáticas de las funciones del colegio (sin IA)
+- Agregué una prueba que ejercita de verdad, contra una base real, las funciones de staff que antes no se probaban solas: matrícula, asistencia, evaluación y nota, tarea, comunicado, bitácora de conducta (incidencias), recurso interactivo (embed) y exportar notas a SIAGIE/Excel (.xlsx real). Todo guarda y persiste tras volver a entrar. Ahora «npm test» corre 7 baterías; todas las funciones base quedan verificadas aunque la IA esté apagada.
+
 9.225.0 · 🧠 Libretín también funciona con IA de código abierto (respaldo gratis a Gemini)
 - Ahora Libretín tiene un tercer motor: si el docente no conectó su Gemini y no está la IA compartida, usa un modelo de CÓDIGO ABIERTO bueno y gratis (por defecto Llama 3.3 70B vía Groq). Así Libretín responde sin depender de Gemini. Se enciende en el VPS poniendo la variable AULA_OPEN_KEY con una clave gratis (console.groq.com); opcional AULA_OPEN_URL y AULA_OPEN_MODEL para cambiar de proveedor/modelo (Qwen, DeepSeek, OpenRouter…). La clave va en el VPS, NUNCA por el chat. La corrección con foto sigue con Gemini y la voz natural por ShortForge.
 
