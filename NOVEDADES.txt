@@ -1,3 +1,6 @@
+9.232.0 · 🏫 En «Mensajes de las familias» ahora se ve el aula del alumno
+- Cada mensaje de una familia muestra, junto a «familia de …» y la fecha, un chip con el aula del alumno (ej.: 🏫 3.° A). Así ubicas al toque de qué aula viene el mensaje sin tener que buscar al alumno.
+
 9.231.0 · 📋 Subir lista de alumnos ahora sí acepta copiar de Excel/SIAGIE
 - Antes, al pegar la lista copiada de Excel o SIAGIE, los apellidos y nombres se mezclaban (Excel separa las columnas con tabulador, no con coma, y el sistema solo entendía la coma). Ahora «Pegar lista → Agregar todos» entiende tabulador, coma y punto y coma, así que puedes copiar directo de tu Excel o del SIAGIE y los alumnos entran con sus apellidos y nombres en su sitio. Además subí el tope de 60 a 200 por pegada.
 
