@@ -1,3 +1,6 @@
+9.223.0 · 🧑‍🏫 Subpaneles: Docente de Educación Física y Auxiliar de educación
+- Nuevos tipos de docente (sin romper nada ni crear roles «pesados»): al agregar un docente, el director elige si es «de aula» (como siempre), «de un área» (ej. Educación Física, que atraviesa varias aulas y SOLO evalúa su área) o «auxiliar de educación» (toma asistencia, lleva la bitácora de conducta y envía comunicados, pero NO pone notas ni toca el contenido pedagógico). Se asignan sus aulas con casillas y se puede reconfigurar luego con el botón ⚙️. Cada quien ve solo sus aulas y el aislamiento entre colegios quedó verificado. Ahora «npm test» corre 75 comprobaciones de aula.
+
 9.222.0 · 🩺 Estado del sistema para el dueño (FASE 9)
 - Nuevo tablero de salud (solo para ti como dueño): cuántos colegios, aulas, alumnos y usuarios por rol hay, el tamaño de la base, el último respaldo local y el de la nube, y la salud del proceso (memoria, tiempo encendido). Sirve para vigilar que todo esté sano al crecer. Ahora «npm test» corre 48 comprobaciones de aula.
 

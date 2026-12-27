@@ -2,7 +2,7 @@
 // y ProfeTok los muestra seguros a sus alumnos/familias dentro de un iframe aislado (lista blanca de dominios).
 // No hay API de autoría gratis en esas plataformas: solo se INCRUSTA lo que el docente ya creó allá. Costo S/ 0.
 // Privacidad: el iframe es un sitio de tercero aislado; nuestra sesión/token NUNCA viaja al iframe.
-function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
+function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles, esAuxiliar = () => false }) {
   db.exec(`create table if not exists recursos_interactivos (
     id integer primary key,
     aula_id integer,
@@ -30,7 +30,7 @@ function crear({ db, q, q1, run, limpio, aulaDe, alumnosVisibles }) {
     "alter table recurso_visto add column actualizado text",
   ]) { try { db.exec(sql); } catch (e) {} }
 
-  const GESTIONA = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no gestiona contenido pedagógico
+  const GESTIONA = u => ['docente', 'director', 'dueno'].includes(u.rol) && !esAuxiliar(u); // la secretaria y el auxiliar no gestionan contenido pedagógico
   const ES_STAFF = u => ['docente', 'director', 'secretaria', 'dueno'].includes(u.rol);
   // ¿Este usuario puede VER los recursos de esta aula?
   const veAula = (u, aid) => {
