@@ -1,3 +1,6 @@
+9.225.0 · 🧠 Libretín también funciona con IA de código abierto (respaldo gratis a Gemini)
+- Ahora Libretín tiene un tercer motor: si el docente no conectó su Gemini y no está la IA compartida, usa un modelo de CÓDIGO ABIERTO bueno y gratis (por defecto Llama 3.3 70B vía Groq). Así Libretín responde sin depender de Gemini. Se enciende en el VPS poniendo la variable AULA_OPEN_KEY con una clave gratis (console.groq.com); opcional AULA_OPEN_URL y AULA_OPEN_MODEL para cambiar de proveedor/modelo (Qwen, DeepSeek, OpenRouter…). La clave va en el VPS, NUNCA por el chat. La corrección con foto sigue con Gemini y la voz natural por ShortForge.
+
 9.224.0 · 💬 La secretaria ya puede hablar con Libretín
 - Antes, si una secretaria tocaba a Libretín le salía «No tienes permiso para ver esto» (el botón aparecía pero daba error). Ahora la secretaria SÍ puede conversar con Libretín (chat y voz) para sus tareas: dudas de cómo tomar asistencia o matricular, y redactar comunicados a las familias. Libretín la trata por su nombre (no «profe») y NO hace planificación pedagógica ni genera imágenes con IA (eso sigue siendo del docente, para cuidar tu costo de IA). Las demás Herramientas TIC (Pizarra, Diseño) siguen solo para docentes.
 

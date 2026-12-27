@@ -71,3 +71,20 @@ Lo vamos llenando con cada video, enlace o herramienta que manda el socio. Datos
 - ✅ **Buscador de primeros clientes** (URL del negocio → prospectos con señal pública, puntaje y reporte HTML) — de `first-customer-finder` (MIT). **Adaptado en `buscador-clientes/`** (español, enfocado en docentes peruanos de ProfeTok; reutiliza su generador de reportes MIT). Se corre en la PC/VPS con internet abierto; en la nube los sitios están bloqueados.
 - **Recrear el video ganador cada semana** — de los reels de «Claude publica, mide, aprende y recrea».
 - **Formatos de anuncio:** sketch humano vs. mascota (profe vs. Libretín), «3 pasos» con tarjetas limpias, contador «0/5 → 5/5», cierre «Comenta PALABRA».
+
+## 🧠 Modelos de texto abiertos (Libretín conversacional) — respaldo gratis a Gemini
+
+Añadidos como **tercer camino** de la IA de Libretín (`aula/abierto.js`, 9.225.0): si el docente no conectó su Gemini y el VPS no tiene la IA compartida, Libretín usa un modelo de **código abierto** por API compatible con OpenAI. Solo es una llamada HTTPS (no se instala nada en el VPS → SkillSpector no aplica; aun así los modelos son de licencia abierta). Se activa con `AULA_OPEN_KEY` (clave GRATIS del proveedor) y, opcional, `AULA_OPEN_URL` / `AULA_OPEN_MODEL`.
+
+| Modelo | Licencia | Calidad (español) | Proveedor GRATIS sugerido | Estado |
+|---|---|---|---|---|
+| **Llama 3.3 70B** (Meta) | ✅ Llama Community (uso comercial permitido hasta 700M usuarios/mes) | Muy buena, fluida | **Groq** (`llama-3.3-70b-versatile`, rapidísimo) · OpenRouter (`…:free`) · Cerebras | 🟢 **por defecto** |
+| **Qwen 2.5 72B** (Alibaba) | ✅ Apache-2.0 | Excelente, muy buen español | OpenRouter · Together | 🔵 alternativa (cambiar `AULA_OPEN_MODEL`) |
+| **DeepSeek V3** | ✅ MIT (pesos) | Top, razona muy bien | OpenRouter · DeepSeek (API muy barata, no 100% gratis) | 🔵 si se quiere más potencia |
+
+**Cómo encender el respaldo abierto (en el VPS, no por el chat):**
+1. Sacar una clave GRATIS en Groq (console.groq.com) — o el proveedor que prefiera.
+2. Poner en el VPS la variable `AULA_OPEN_KEY=<esa clave>` (y reiniciar ProfeTok). Con eso basta: por defecto usa Groq + Llama 3.3 70B.
+3. Para otro proveedor/modelo: `AULA_OPEN_URL` (endpoint «chat completions») y `AULA_OPEN_MODEL`.
+
+**Notas:** los modelos abiertos gratis son solo-texto; la corrección de exámenes **con foto** sigue usando Gemini en su propio módulo. La **voz natural** (TTS) sigue por ShortForge; sin ella, el navegador pone la voz.
