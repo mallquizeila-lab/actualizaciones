@@ -1,3 +1,6 @@
+9.228.0 · 📚 Al crear docente de área: lista oficial de áreas del MINEDU
+- Cuando creas (o reconfiguras) a un docente de ÁREA, el campo «¿Qué área enseña?» ahora ofrece las áreas curriculares oficiales del MINEDU (primaria + secundaria, sin repetir): Matemática, Comunicación, Personal Social, Ciencia y Tecnología, Arte y Cultura, Educación Física, Educación Religiosa, Inglés, Castellano como segunda lengua, Ciencias Sociales, Desarrollo Personal/Ciudadanía y Cívica, y Educación para el Trabajo. Puedes elegir de la lista o escribir otra (para institutos/CETPRO con sus propias áreas). Cambio solo visual; no toca tus datos.
+
 9.227.0 · 🗄️ ProfeTok ya puede correr sobre Postgres/Supabase (probado, apagado por defecto)
 - Avance real de la migración a Supabase: traduje tus 81 tablas a Postgres (aula/migracion/01_esquema_postgres.sql, validado en tu Supabase) y construí un puente para que el MISMO código del servidor use Postgres SIN reescribir sus ~230 endpoints. Lo probé de verdad contra un Postgres real: 83 comprobaciones pasan (camino del docente, funciones de staff, aislamiento entre colegios, académico, estado del sistema). Tu VPS sigue EXACTAMENTE igual: esto viene APAGADO por defecto y solo se enciende con variables (AULA_PG, AULA_PG_HOST…). SQLite sigue siendo el motor hasta que TÚ decidas el cambio, con retorno inmediato.
 

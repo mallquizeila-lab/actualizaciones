@@ -653,6 +653,10 @@ ${R.puedeControlar ? `<div class="fila" style="margin-top:10px;gap:6px;flex-wrap
   const LAB = () => esInst()
     ? { centro: 'Instituto', aula: 'Grupo', nivel: 'Carrera', grado: 'Ciclo', seccion: 'Turno', nombrePH: 'Ej: Cosmetología II', gradoPH: 'II', seccionPH: 'Noche' }
     : { centro: 'Colegio', aula: 'Aula', nivel: 'Nivel', grado: 'Grado', seccion: 'Sección', nombrePH: 'Ej: 3.° B Primaria', gradoPH: '3.°', seccionPH: 'B' };
+  // Áreas curriculares oficiales del MINEDU (primaria + secundaria, sin repetir). Se ofrecen como
+  // sugerencias pero el campo admite escribir otra (institutos/CETPRO usan sus propias áreas/carreras).
+  const AREAS_MINEDU = ['Matemática', 'Comunicación', 'Personal Social', 'Ciencia y Tecnología', 'Arte y Cultura', 'Educación Física', 'Educación Religiosa', 'Inglés', 'Castellano como segunda lengua', 'Ciencias Sociales', 'Desarrollo Personal, Ciudadanía y Cívica', 'Educación para el Trabajo'];
+  const areaInput = (val) => `<input name="area" value="${esc(val || 'Educación Física')}" placeholder="Ej: Matemática" list="areasMinedu" autocomplete="off"><datalist id="areasMinedu">${AREAS_MINEDU.map(a => `<option value="${esc(a)}">`).join('')}</datalist><div class="small muted" style="margin-top:3px">Áreas oficiales del MINEDU · puedes escribir otra</div>`;
   // Etiqueta visible del tipo de docente (área / auxiliar). Docente de aula = sin chip.
   const varChip = d => { let a = null; try { a = d.alcance ? JSON.parse(d.alcance) : null; } catch (e) {} return a?.tipo === 'area' ? `<span class="chip" style="background:#ede9fe;color:#6d28d9">⚽ ${esc(a.area || 'Área')}</span>` : a?.tipo === 'auxiliar' ? '<span class="chip" style="background:#fef3c7;color:#92400e">🧑‍💼 Auxiliar</span>' : ''; };
   // Lista de aulas (con casillas) para asignar a un docente de área/auxiliar
@@ -664,7 +668,7 @@ ${R.puedeControlar ? `<div class="fila" style="margin-top:10px;gap:6px;flex-wrap
 <option value="aula">👩‍🏫 Docente de aula (tutor de su sección)</option>
 <option value="area">⚽ Docente de un área (p. ej. Educación Física) — atraviesa varias aulas</option>
 <option value="auxiliar">🧑‍💼 Auxiliar de educación (asistencia y conducta, sin notas)</option></select>
-<div id="varArea" style="display:none"><label>¿Qué área enseña?</label><input name="area" value="Educación Física" placeholder="Ej: Educación Física"></div>
+<div id="varArea" style="display:none"><label>¿Qué área enseña?</label>${areaInput('Educación Física')}</div>
 <div id="varAulas" style="display:none"><label>¿Qué aulas atiende?</label>${aulasChecks()}<p class="small muted" style="margin:4px 0 0">Verá y trabajará solo en estas aulas.</p></div>`;
     const d = modal(`<h2>➕ Agregar ${sec ? 'secretaria' : 'docente'}</h2>${sec ? `<p class="small muted" style="margin-top:-6px">La secretaria puede tomar asistencia (incluida la de QR), matricular alumnos y ver la información del ${LAB().centro.toLowerCase()}. No pone notas.</p>` : `<p class="small muted" style="margin-top:-6px">Agrega a todos los docentes que quieras: no tienen costo extra. Tu plan se cobra por la cantidad de alumnos registrados.</p>`}<form><label>Nombre</label><input name="nombre" required><label>Correo</label><input name="email" type="email" required>${!sec && esInst() ? `<label>¿Qué carrera enseña?</label><input name="carrera" list="carrerasDoc" placeholder="Ej: Cosmetología"><datalist id="carrerasDoc">${CARRERAS.map(c => `<option>${esc(c)}</option>`).join('')}</datalist>` : ''}${tipoHTML}<button class="btn" style="margin-top:12px">Agregar</button></form>`);
     const vs = d.querySelector('#varSel'); if (vs) { const upd = () => { const v = vs.value; d.querySelector('#varArea').style.display = v === 'area' ? '' : 'none'; d.querySelector('#varAulas').style.display = (v === 'area' || v === 'auxiliar') ? '' : 'none'; }; vs.onchange = upd; upd(); }
@@ -680,7 +684,7 @@ ${R.puedeControlar ? `<div class="fila" style="margin-top:10px;gap:6px;flex-wrap
 <option value="aula" ${tipo === 'aula' ? 'selected' : ''}>👩‍🏫 Docente de aula (tutor)</option>
 <option value="area" ${tipo === 'area' ? 'selected' : ''}>⚽ Docente de un área (E. Física…)</option>
 <option value="auxiliar" ${tipo === 'auxiliar' ? 'selected' : ''}>🧑‍💼 Auxiliar (asistencia y conducta, sin notas)</option></select>
-<div id="cvArea" style="display:none"><label>¿Qué área enseña?</label><input name="area" value="${esc(alc?.area || 'Educación Física')}"></div>
+<div id="cvArea" style="display:none"><label>¿Qué área enseña?</label>${areaInput(alc?.area || 'Educación Física')}</div>
 <div id="cvAulas" style="display:none"><label>¿Qué aulas atiende?</label>${aulasChecks(marcadas)}</div>
 <button class="btn" style="margin-top:12px">Guardar</button></form>`);
     const vs = d.querySelector('#cvSel'); const upd = () => { const v = vs.value; d.querySelector('#cvArea').style.display = v === 'area' ? '' : 'none'; d.querySelector('#cvAulas').style.display = (v === 'area' || v === 'auxiliar') ? '' : 'none'; }; vs.onchange = upd; upd();
