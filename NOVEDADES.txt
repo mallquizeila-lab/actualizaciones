@@ -1,3 +1,8 @@
+9.236.0 · 💬 Canal con la docente: un historial que se guarda y también lo ve el alumno
+- Ahora es un canal de conversación por alumno, tipo chat: todos los mensajes y las respuestas de la docente quedan guardados y a la vista (no se borran ni desaparecen).
+- El mismo canal se ve del lado de la familia y del lado del alumno (cuando entra con su cuenta), con el nombre de quién escribió cada mensaje (familia o alumno) y la respuesta de la docente.
+- Nota: como la familia y el alumno comparten este canal, lo que se escribe aquí lo ven ambos. Si quieres separarlo (privado solo del apoderado), dímelo.
+
 9.235.0 · 🔔 La conversación docente↔familia suena al instante en ambos lados
 - Cuando el padre escribe, al docente ya le sonaba la notificación al momento. Ahora, cuando la docente responde, al padre también le llega y suena al instante (antes esperaba hasta ~2 minutos para juntarse con otras novedades). Queda como un chat: cada mensaje avisa de inmediato en el celular (con vibración). Requiere tener activadas las notificaciones (🔔) en cada dispositivo.
 
