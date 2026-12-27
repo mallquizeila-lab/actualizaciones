@@ -1,3 +1,7 @@
+9.240.0 · 🟢 En «Clave y puntaje» la respuesta correcta se ve en verde (y marca la letra)
+- El campo de la respuesta correcta ahora se muestra en verde para que resalte.
+- Si es de selección simple, encima aparece «✅ Opción correcta: B» con la letra de la alternativa (viene de leer el examen modelo). Más claro cuál es la correcta.
+
 9.239.0 · 🗑️ Quitada la calibración del corrector de exámenes
 - Ya no hay fase de calibración («corrige tú los primeros N para que aprenda»). Libretín propone la nota desde el PRIMER examen y tú solo revisas y confirmas. Más directo y rápido.
 - Se quitó la pregunta «¿cuántos corriges tú primero?», la barra y los textos de calibración. El modo rápido (cuando coincide +90 % contigo) se mantiene.
