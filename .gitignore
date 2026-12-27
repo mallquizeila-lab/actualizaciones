@@ -5,3 +5,6 @@ graphify-out/*
 __pycache__/
 # PDFs/entregables generados localmente (no van al VPS)
 _pdf_guia/
+
+# dependencias (se instalan con npm install; no van al repo)
+aula/node_modules/

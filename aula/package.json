@@ -5,5 +5,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node pruebas/humo.mjs && node pruebas/aislamiento.mjs && node --experimental-sqlite pruebas/respaldo.mjs && node pruebas/academico.mjs && node pruebas/estado.mjs && node pruebas/subpaneles.mjs && node --experimental-sqlite pruebas/humo_amplio.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

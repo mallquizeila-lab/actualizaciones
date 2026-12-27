@@ -12,9 +12,18 @@ for (const f of ['.env', '.env.txt']) { const fp = path.join(__dirname, f); if (
 const E = process.env, PORT = +E.AULA_PORT || +E.PORT || 3400;
 const DATA = E.AULA_DATA || path.join(__dirname, 'data'), PUB = path.join(__dirname, 'public'), ARCH = path.join(DATA, 'archivos');
 fs.mkdirSync(ARCH, { recursive: true });
-const db = new DatabaseSync(path.join(DATA, 'aula.db'));
-db.exec('pragma journal_mode=wal; pragma foreign_keys=on;');
-const q = (s, ...a) => db.prepare(s).all(...a), q1 = (s, ...a) => db.prepare(s).get(...a), run = (s, ...a) => db.prepare(s).run(...a);
+let db, q, q1, run;
+if (E.AULA_PG || E.AULA_PG_HOST) {
+  // 🗄️ Motor Postgres (Supabase). El esquema vive en aula/migracion; aquí db.exec es no-op. Puente síncrono: pg.js.
+  const pg = require('./pg'); pg.iniciar();
+  q = pg.q; q1 = pg.q1; run = pg.run;
+  db = { exec: () => {}, prepare: () => { throw new Error('en modo Postgres usa q/q1/run'); } };
+  console.log('[ProfeTok] Base de datos: Postgres');
+} else {
+  db = new DatabaseSync(path.join(DATA, 'aula.db'));
+  db.exec('pragma journal_mode=wal; pragma foreign_keys=on;');
+  q = (s, ...a) => db.prepare(s).all(...a); q1 = (s, ...a) => db.prepare(s).get(...a); run = (s, ...a) => db.prepare(s).run(...a);
+}
 const academico = require('./academico'); // 🎓 motor académico configurable por tipo de institución (FASE 4)
 const ahora = () => new Date().toISOString(), hoy = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); // fecha de Perú
 const DIA = 864e5, PRUEBA_DIAS = +E.AULA_PRUEBA_DIAS || 15;
@@ -379,7 +388,9 @@ API['GET /api/yo'] = async ({ u }) => {
 API['GET /api/estado-sistema'] = async ({ u }) => {
   if (u.rol !== 'dueno') throw 403;
   const dbFile = path.join(DATA, 'aula.db');
-  const dbKb = (() => { try { return Math.round(fs.statSync(dbFile).size / 1024); } catch (e) { return 0; } })();
+  const dbKb = (E.AULA_PG || E.AULA_PG_HOST)
+    ? (() => { try { return Math.round((q1('select pg_database_size(current_database()) b').b) / 1024); } catch (e) { return 0; } })()
+    : (() => { try { return Math.round(fs.statSync(dbFile).size / 1024); } catch (e) { return 0; } })();
   let locales = []; try { locales = fs.readdirSync(path.join(DATA, 'respaldos')).filter(x => /^aula-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort(); } catch (e) {}
   const porRol = {}; for (const r of q('select rol, count(*) n from usuarios where activo=1 group by rol')) porRol[r.rol] = r.n;
   return {

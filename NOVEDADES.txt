@@ -1,3 +1,6 @@
+9.227.0 · 🗄️ ProfeTok ya puede correr sobre Postgres/Supabase (probado, apagado por defecto)
+- Avance real de la migración a Supabase: traduje tus 81 tablas a Postgres (aula/migracion/01_esquema_postgres.sql, validado en tu Supabase) y construí un puente para que el MISMO código del servidor use Postgres SIN reescribir sus ~230 endpoints. Lo probé de verdad contra un Postgres real: 83 comprobaciones pasan (camino del docente, funciones de staff, aislamiento entre colegios, académico, estado del sistema). Tu VPS sigue EXACTAMENTE igual: esto viene APAGADO por defecto y solo se enciende con variables (AULA_PG, AULA_PG_HOST…). SQLite sigue siendo el motor hasta que TÚ decidas el cambio, con retorno inmediato.
+
 9.226.0 · 🔎 Más pruebas automáticas de las funciones del colegio (sin IA)
 - Agregué una prueba que ejercita de verdad, contra una base real, las funciones de staff que antes no se probaban solas: matrícula, asistencia, evaluación y nota, tarea, comunicado, bitácora de conducta (incidencias), recurso interactivo (embed) y exportar notas a SIAGIE/Excel (.xlsx real). Todo guarda y persiste tras volver a entrar. Ahora «npm test» corre 7 baterías; todas las funciones base quedan verificadas aunque la IA esté apagada.
 
