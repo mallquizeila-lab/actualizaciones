@@ -35,11 +35,29 @@ function responder(obj, err) {
 
 // ---------- traductor SQLite -> Postgres ----------
 function fecha(base) { return "to_char(" + base + ",'YYYY-MM-DD HH24:MI:SS')"; }
-function nowMod(mod) {
-  const m = String(mod).match(/([+-]?\d+)\s*(day|days|hour|hours|month|months|year|years|minute|minutes|second|seconds)/i);
-  if (!m) return 'now()';
-  const n = parseInt(m[1], 10), u = m[2].toLowerCase().replace(/s$/, '') + 's';
-  return "(now() " + (n < 0 ? '-' : '+') + " interval '" + Math.abs(n) + " " + u + "')";
+function modExpr(base, mod) {   // aplica un modificador tipo SQLite ('-5 hours') a una expresión
+  const m = String(mod).match(/([+-]?\d+)\s*(day|hour|month|year|minute|second)s?/i);
+  if (!m) return base;
+  const n = parseInt(m[1], 10), u = m[2].toLowerCase() + 's';
+  return "(" + base + " " + (n < 0 ? '-' : '+') + " interval '" + Math.abs(n) + " " + u + "')";
+}
+const nowMod = mod => modExpr('now()', mod);
+// max(a,b)/min(a,b) de SQLite son escalares; en Postgres eso es greatest()/least().
+// max(x)/min(x) con un solo argumento siguen siendo agregados (se dejan igual). Respeta paréntesis anidados.
+function convMaxMin(s) {
+  let out = '';
+  for (let i = 0; i < s.length;) {
+    const m = /^(max|min)(\s*)\(/i.exec(s.slice(i));
+    if (m && !/[A-Za-z0-9_]/.test(out.slice(-1))) {
+      const fn = m[1].toLowerCase(), abrir = i + m[0].length - 1;
+      let d = 0, j = abrir, comas = 0;
+      for (; j < s.length; j++) { const c = s[j]; if (c === '(') d++; else if (c === ')') { d--; if (d === 0) break; } else if (c === ',' && d === 1) comas++; }
+      const dentro = convMaxMin(s.slice(abrir + 1, j));
+      out += (comas >= 1 ? (fn === 'max' ? 'greatest' : 'least') : m[1]) + '(' + dentro + ')';
+      i = j + 1;
+    } else { out += s[i]; i++; }
+  }
+  return out;
 }
 
 function traducir(sql, tipo) {
@@ -57,6 +75,9 @@ function traducir(sql, tipo) {
   s = s.replace(/\bdate\(\s*'now'\s*,\s*'start of month'\s*\)/ig, "to_char(date_trunc('month', now()),'YYYY-MM-DD')");
   s = s.replace(/\bdate\(\s*'now'\s*,\s*'([^']*)'\s*\)/ig, (_, mod) => "to_char(" + nowMod(mod) + ",'YYYY-MM-DD')");
   s = s.replace(/\bdate\(\s*'now'\s*\)/ig, "to_char(now(),'YYYY-MM-DD')");
+  // date(columna, '-5 hours') y date(columna) -> texto 'YYYY-MM-DD' (columna, no 'now')
+  s = s.replace(/\bdate\(\s*([^,'()]+?)\s*,\s*'([^']*)'\s*\)/ig, (_, ex, mod) => "to_char(" + modExpr('(' + ex + ')::timestamp', mod) + ",'YYYY-MM-DD')");
+  s = s.replace(/\bdate\(\s*([^,'()]+?)\s*\)/ig, "to_char(($1)::timestamp,'YYYY-MM-DD')");
 
   // fechas: datetime('now'[, '±N unidad']) y julianday(...) -> texto 'YYYY-MM-DD HH24:MI:SS' (orden léxico = SQLite)
   s = s.replace(/datetime\(\s*'now'\s*,\s*'([^']*)'\s*\)/ig, (_, mod) => fecha(nowMod(mod)));
@@ -67,6 +88,12 @@ function traducir(sql, tipo) {
 
   // LIKE insensible a mayúsculas como en SQLite
   s = s.replace(/\blike\b/ig, 'ilike');
+
+  // rowid (orden de inserción en SQLite) -> id (la columna identidad en Postgres)
+  s = s.replace(/\browid\b/ig, 'id');
+
+  // max/min escalares (2+ argumentos) -> greatest/least
+  s = convMaxMin(s);
 
   // marcadores ? -> $1, $2, ...
   let i = 0;

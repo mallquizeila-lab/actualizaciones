@@ -1,3 +1,6 @@
+9.229.0 · 🗄️ Postgres: toda la superficie de lectura probada + 3 consultas más robustas
+- Seguí la migración a Postgres: barrí los 84 endpoints de lectura (GET) contra un Postgres real y quedaron todos sin error. En el camino hice 3 consultas más portables (funcionan igual en tu VPS actual): el listado de familias de un aula (reuniones), el conteo de envíos automáticos (crecimiento) y el traductor interno ahora entiende date(columna), max/min de varios valores y rowid. Nada cambia para ti hoy; es base probada para el cambio a Supabase cuando lo decidas.
+
 9.228.0 · 📚 Al crear docente de área: lista oficial de áreas del MINEDU
 - Cuando creas (o reconfiguras) a un docente de ÁREA, el campo «¿Qué área enseña?» ahora ofrece las áreas curriculares oficiales del MINEDU (primaria + secundaria, sin repetir): Matemática, Comunicación, Personal Social, Ciencia y Tecnología, Arte y Cultura, Educación Física, Educación Religiosa, Inglés, Castellano como segunda lengua, Ciencias Sociales, Desarrollo Personal/Ciudadanía y Cívica, y Educación para el Trabajo. Puedes elegir de la lista o escribir otra (para institutos/CETPRO con sus propias áreas). Cambio solo visual; no toca tus datos.
 

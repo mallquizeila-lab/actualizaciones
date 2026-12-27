@@ -20,7 +20,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar 
   };
 
   // --- reuniones y eventos ---
-  const familiasAula = aid => q("select distinct u.id, u.nombre, u.telefono, al.id alumno_id, al.nombres || ' ' || coalesce(al.apellidos,'') alumno from familia f join usuarios u on u.id=f.padre_id join alumnos al on al.id=f.alumno_id where al.aula_id=? and u.rol='padre' and u.activo=1 group by u.id order by al.apellidos", aid);
+  const familiasAula = aid => q("select u.id, u.nombre, u.telefono, min(al.id) alumno_id, min(al.nombres || ' ' || coalesce(al.apellidos,'')) alumno from familia f join usuarios u on u.id=f.padre_id join alumnos al on al.id=f.alumno_id where al.aula_id=? and u.rol='padre' and u.activo=1 group by u.id, u.nombre, u.telefono order by min(al.apellidos)", aid);
   API['POST /api/evento'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a || !esStaff(u)) throw 403;
     if (b.borrar) { run('delete from asist_fam where evento_id=?', +b.borrar); run('delete from eventos_fam where id=? and aula_id=?', +b.borrar, a.id); return { ok: 1 }; }

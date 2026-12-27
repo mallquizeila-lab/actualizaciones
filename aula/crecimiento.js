@@ -160,7 +160,7 @@ function crear({ db, q, q1, run, getS, setS, limpio, correo, PLANES, membresia, 
               else if (canal === 'push') await porPush(f, { titulo: m.asunto, texto: llenar(p.texto, v).split('\n')[0].slice(0, 140), url: v.enlace });
               else if (canal === 'wa') { const tpl = (w.plantillas || {})[p.id]; if (waApi && tpl) { if (waCupo <= 0) continue; await porWhatsApp(f, tpl, [v.nombre, v.cupon || v.dias || v.enlace]); waCupo--; } else { estado = 'manual'; det = llenar(p.wa, v); } }
             } catch (e) { estado = 'fallido'; det = String(e.message).slice(0, 200); }
-            run('insert or replace into auto_envios(contacto_id, clave, canal, estado, detalle) values(?,?,?,?,?)', f.id, clave, canal, estado, det);
+            run('insert into auto_envios(contacto_id, clave, canal, estado, detalle) values(?,?,?,?,?) on conflict(contacto_id, clave, canal) do update set estado=excluded.estado, detalle=excluded.detalle', f.id, clave, canal, estado, det);
             if (estado === 'enviado') evento(f.id, 'auto', p.id + ' por ' + canal);
             if (++hechos >= 150) return; // de a poco: el resto en la siguiente vuelta (cada 5 minutos)
           }
