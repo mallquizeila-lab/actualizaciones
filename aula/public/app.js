@@ -1813,6 +1813,9 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const STK = { felicita: ['🎉', '🎊'], logro: ['🌟', '✨'], animo: ['💪', '📘'], apoyo: ['🤝', '💜'], info: ['📒', '🔔'] };
   const sticker = (st, grande) => { const [a, b] = STK[st] || STK.info; return `<div class="stk stk-${st} ${grande ? 'xl' : ''}"><img src="/libretin.svg" alt="" class="stk-l"><span class="stk-e">${a}</span>${st === 'felicita' || st === 'logro' ? Array.from({ length: 10 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 5) * 0.25}s;--c:${['#f97316', '#facc15', '#22c55e', '#3b82f6', '#ec4899'][i % 5]}"></i>`).join('') : `<span class="stk-e2">${b}</span>`}</div>`; };
   const tono = () => { try { const a = new Audio(LS.get('pt_tono') === 'campana' ? '/tono-profetok.mp3' : '/tono-profetok-voz.mp3?v=3'); a.volume = 0.9; a.play().catch(() => {}); } catch (e) {} };
+  // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR y se actualiza el contador.
+  navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt !== 'aviso') return; try { tono(); } catch (e) {}
+    if (YO && YO.usuario && ['padre', 'alumno'].includes(YO.usuario.rol)) { YO.noLeidos = (YO.noLeidos || 0) + 1; if (location.hash.startsWith('#/novedades')) novedades(); } });
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
     const android = /Android/i.test(navigator.userAgent), iOS = /iPhone|iPad/.test(navigator.userAgent);
@@ -1824,9 +1827,10 @@ ${pushPosible() && Notification.permission !== 'granted' ? '<button class="btn v
 <div class="card" style="margin-top:12px"><h3>⚙️ ¿Qué avisos quieres recibir?</h3>${[['notas', '📊 Notas nuevas'], ['examenes', '📸 Exámenes corregidos'], ['logros', '🌟 Logros'], ['observaciones', '📒 Notas de la docente'], ['asistencia', '📅 Faltas del día'], ['silencio', '🌙 No avisarme de noche (21:00 a 7:00)']].map(([k, t]) => `<label class="chk"><input type="checkbox" data-pref="${k}" ${P[k] ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
     const T_on = () => M.querySelectorAll('.tono').forEach(x => x.classList.toggle('on', x.querySelector('input').checked));
     const abrir = a => { const d = a.detalle; tono(); if (!a.leido) { api('avisos/leido', { id: a.id }).catch(() => {}); a.leido = 1; YO.noLeidos = Math.max(0, (YO.noLeidos || 1) - 1); }
-      modal(`<div style="text-align:center">${sticker(d.sticker, true)}<h2 style="margin:10px 0 6px">${esc(a.titulo)}</h2><p style="font-size:1.05rem">${esc(a.cuerpo)}</p>
+      const dm = modal(`<div style="text-align:center">${sticker(d.sticker, true)}<h2 style="margin:10px 0 6px">${esc(a.titulo)}</h2><p style="font-size:1.05rem">${esc(a.cuerpo)}</p>
 ${d.mejorar ? `<p class="small" style="background:#f0f9ff;border-radius:10px;padding:8px">📌 <b>La docente sugiere:</b> ${esc(d.mejorar)}</p>` : ''}${d.ideas ? `<div style="text-align:left;background:#f5f3ff;border-radius:12px;padding:10px 14px;margin:8px 0"><b>💡 Ideas para acompañar en casa</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${d.ideas.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
-<div class="fila" style="justify-content:center;margin-top:8px"><a class="btn" href="#/alumno/${a.alumno_id}">Ver a ${esc(String(a.alumno || '').split(' ')[0])}</a><button class="btn sec" data-cerrar>Cerrar</button></div></div>`, () => novedades()); };
+<div class="fila" style="justify-content:center;margin-top:8px"><a class="btn" data-veral href="#/alumno/${a.alumno_id}">Ver a ${esc(String(a.alumno || '').split(' ')[0])}</a><button class="btn sec" data-cerrar>Cerrar</button></div></div>`, () => novedades());
+      dm.querySelector('[data-veral]')?.addEventListener('click', () => dm.remove()); }; // cerrar el modal al ir a la ficha (si no, queda tapando y «no hace nada»)
     M.onclick = async e => { const g = s => e.target.closest(s); if (g('[data-av]')) abrir(R.avisos.find(x => x.id === +g('[data-av]').dataset.av)); if (g('[data-oir]')) { try { new Audio(g('[data-oir]').dataset.oir).play(); } catch (x) {} }
       if (g('[data-todos]')) { await api('avisos/leido', { todos: 1 }); YO.noLeidos = 0; novedades(); }
       if (g('[data-push]')) { try { await activarPush(); toast('🔔 ¡Avisos activados!'); novedades(); } catch (er) { toast('⚠️ ' + er.message); } } };

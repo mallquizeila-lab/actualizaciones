@@ -1,5 +1,5 @@
 // ProfeTok · service worker: funciona sin internet (cascarón en caché), muestra avisos (push) y abre ProfeTok al tocarlos.
-const V = 'pt-9162'; // sube con cada despliegue que cambie archivos estáticos (limpia cachés viejas)
+const V = 'pt-9243'; // sube con cada despliegue que cambie archivos estáticos (limpia cachés viejas)
 const SIN_RED = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProfeTok</title><body style="font-family:system-ui;background:#f0f9ff;color:#0b2a5b;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:20px"><div><img src="/icono-192.png" width="96" alt=""><h2>Sin conexión a internet</h2><p>Puedes seguir tomando asistencia y notas: se guardan en tu dispositivo y se sincronizan solas al volver la señal.</p><button onclick="location.reload()" style="font:700 1rem system-ui;background:#0284c7;color:#fff;border:0;border-radius:12px;padding:12px 22px">🔄 Reintentar</button></div>';
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(['/', '/icono-192.png']).catch(() => {}))); });
@@ -31,7 +31,11 @@ self.addEventListener('fetch', e => {
 
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'ProfeTok', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'ProfeTok', { body: d.body || '', icon: d.icon || '/icono-192.png', badge: '/icono-192.png', image: d.image, tag: d.tag, renotify: !!d.tag, vibrate: d.vibrate || [120, 80, 120, 80, 320], data: { url: d.url || '/' }, lang: 'es' })); // vibración «corta-corta-larga»: el ritmo de ProfeTok
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'ProfeTok', { body: d.body || '', icon: d.icon || '/icono-192.png', badge: '/icono-192.png', image: d.image, tag: d.tag, renotify: !!d.tag, vibrate: d.vibrate || [120, 80, 120, 80, 320], data: { url: d.url || '/' }, lang: 'es' }), // vibración «corta-corta-larga»: el ritmo de ProfeTok
+    // Si ProfeTok está abierto, avísale para que suene la campanita AL LLEGAR (no solo al abrir el aviso) y refresque el contador.
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => cs.forEach(c => c.postMessage({ pt: 'aviso', title: d.title || '', url: d.url || '/' }))).catch(() => {})
+  ]));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close(); const url = e.notification.data?.url || '/';

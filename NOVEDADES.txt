@@ -1,3 +1,8 @@
+9.243.0 · 🔔 Avisos que sí llegan y suenan + botón «Ver» que abre al alumno
+- El examen corregido ahora le llega a la familia AL INSTANTE al tocar «Registrar y publicar» (antes podía tardar). Con un toque ven el examen y la nota.
+- El sonido (la campanita de ProfeTok) ahora suena APENAS LLEGA el aviso si tienes ProfeTok abierto (celular, tablet, laptop o PC), no solo al abrir la novedad. Con la app cerrada suena el tono del sistema.
+- Arreglado: en Novedades, el botón «Ver a (nombre)» no hacía nada porque la ventanita quedaba encima; ahora se cierra y te lleva a la ficha del alumno.
+
 9.242.0 · 🔤 Selección simple de verdad: alternativas con letra y la correcta en verde
 - En «Clave y puntaje», las preguntas de selección simple ahora muestran TODAS las alternativas con su letra (A, B, C, D). Marcas el círculo de la correcta y se pinta verde con su letra; la letra corresponde a la posición real de la alternativa.
 - Al leer el examen modelo, Libretín captura las alternativas en orden y marca cuál es la correcta.

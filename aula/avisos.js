@@ -60,8 +60,8 @@ function crear({ db, q, q1, run, hoy, pushUsuario }) {
   function alInstante(tipo, alumnoId, d, clave, soloPadre) {
     if (!encolar(tipo, alumnoId, d, clave, soloPadre)) return 0;
     const L = q('select * from avisos where enviado is null and alumno_id=? and tipo=?' + (soloPadre ? ' and padre_id=' + (+soloPadre) : ''), +alumnoId, tipo);
-    const resp = tipo === 'respuesta'; // la respuesta de la docente llega como un chat: a Novedades, al instante
-    for (const a of L) pushUsuario(a.padre_id, { title: a.titulo, body: a.cuerpo, url: resp ? '/#/novedades' : '/#/asistencia/' + a.alumno_id, icon: '/icono-192.png', image: `/stickers/${JSON.parse(a.detalle || '{}').sticker || 'info'}.png`, tag: (resp ? 'profetok-resp-' : 'profetok-puerta-') + a.alumno_id, vibrate: [120, 80, 120, 80, 320] }).catch(() => {});
+    const aNovedades = tipo === 'respuesta' || tipo === 'examen'; // respuesta de la docente y examen corregido: van a Novedades, al instante
+    for (const a of L) pushUsuario(a.padre_id, { title: a.titulo, body: a.cuerpo, url: aNovedades ? '/#/novedades' : '/#/asistencia/' + a.alumno_id, icon: '/icono-192.png', image: `/stickers/${JSON.parse(a.detalle || '{}').sticker || 'info'}.png`, tag: 'profetok-' + a.tipo + '-' + a.alumno_id, vibrate: [120, 80, 120, 80, 320] }).catch(() => {});
     if (L.length) run(`update avisos set enviado=datetime('now') where id in (${L.map(a => a.id).join(',')})`); return L.length;
   }
 
