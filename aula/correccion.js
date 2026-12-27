@@ -67,7 +67,7 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
   function estadistica(e) {
     const conf = q("select coincidencia from correcciones where examen_id=? and estado='confirmada' order by id desc", e.id), med = conf.filter(c => c.coincidencia != null).slice(0, 10);
     const coin = med.length ? Math.round(med.reduce((s, c) => s + c.coincidencia, 0) / med.length) : null;
-    const modo = conf.length < (+e.calibrar || 6) ? 'calibracion' : coin != null && coin >= 90 && med.length >= 5 ? 'rapido' : 'revision';
+    const modo = coin != null && coin >= 90 && med.length >= 5 ? 'rapido' : 'revision'; // sin calibración: Libretín propone desde el primer examen; tú revisas
     const x = q1("select sum(estado='propuesta') pend, sum(estado='confirmada' and coalesce(publicado,0)=0) porPub, sum(coalesce(publicado,0)=1) pub from correcciones where examen_id=?", e.id) || {};
     return { confirmadas: conf.length, calibrar: +e.calibrar || 6, coincidencia: coin, modo, pendientes: x.pend || 0, porPublicar: x.porPub || 0, publicadas: x.pub || 0 };
   }

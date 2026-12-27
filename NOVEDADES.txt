@@ -1,3 +1,7 @@
+9.239.0 · 🗑️ Quitada la calibración del corrector de exámenes
+- Ya no hay fase de calibración («corrige tú los primeros N para que aprenda»). Libretín propone la nota desde el PRIMER examen y tú solo revisas y confirmas. Más directo y rápido.
+- Se quitó la pregunta «¿cuántos corriges tú primero?», la barra y los textos de calibración. El modo rápido (cuando coincide +90 % contigo) se mantiene.
+
 9.238.0 · 🔤 Al leer el examen modelo, la clave marca la letra (A, B, C…) en selección simple
 - Cuando el corrector lee el examen modelo con las respuestas correctas, en las preguntas de selección simple ahora indica la alternativa correcta con su letra y el texto (ej.: «B) Lago Titicaca»). Verdadero/Falso y preguntas abiertas se mantienen como están.
 - Además ayuda a corregir mejor: al tener la letra en la clave, reconoce la respuesta del alumno aunque solo marque la letra.
