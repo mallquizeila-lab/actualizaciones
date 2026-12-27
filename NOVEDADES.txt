@@ -1,3 +1,8 @@
+9.244.0 · 👨‍👩‍👧 Familias en el menú del docente (para responder a los padres)
+- El docente ya tiene su propia sección «👨‍👩‍👧 Familias» en el menú (como la secretaria), con un contador de pendientes: «Familias (2)». Antes los mensajes de los padres solo salían en la tarjeta de Inicio y se perdían de vista.
+- Desde ahí lee y RESPONDE los mensajes de cada familia, publica avisos al aula o a todo el colegio, y da el enlace del cPanel a una familia.
+- El contador baja solo cuando respondes (mensajes sin responder + justificaciones pendientes).
+
 9.243.0 · 🔔 Avisos que sí llegan y suenan + botón «Ver» que abre al alumno
 - El examen corregido ahora le llega a la familia AL INSTANTE al tocar «Registrar y publicar» (antes podía tardar). Con un toque ven el examen y la nota.
 - El sonido (la campanita de ProfeTok) ahora suena APENAS LLEGA el aviso si tienes ProfeTok abierto (celular, tablet, laptop o PC), no solo al abrir la novedad. Con la app cerrada suena el tono del sistema.
