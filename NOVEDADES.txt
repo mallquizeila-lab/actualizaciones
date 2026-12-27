@@ -1,3 +1,6 @@
+9.224.0 · 💬 La secretaria ya puede hablar con Libretín
+- Antes, si una secretaria tocaba a Libretín le salía «No tienes permiso para ver esto» (el botón aparecía pero daba error). Ahora la secretaria SÍ puede conversar con Libretín (chat y voz) para sus tareas: dudas de cómo tomar asistencia o matricular, y redactar comunicados a las familias. Libretín la trata por su nombre (no «profe») y NO hace planificación pedagógica ni genera imágenes con IA (eso sigue siendo del docente, para cuidar tu costo de IA). Las demás Herramientas TIC (Pizarra, Diseño) siguen solo para docentes.
+
 9.223.0 · 🧑‍🏫 Subpaneles: Docente de Educación Física y Auxiliar de educación
 - Nuevos tipos de docente (sin romper nada ni crear roles «pesados»): al agregar un docente, el director elige si es «de aula» (como siempre), «de un área» (ej. Educación Física, que atraviesa varias aulas y SOLO evalúa su área) o «auxiliar de educación» (toma asistencia, lleva la bitácora de conducta y envía comunicados, pero NO pone notas ni toca el contenido pedagógico). Se asignan sus aulas con casillas y se puede reconfigurar luego con el botón ⚙️. Cada quien ve solo sus aulas y el aislamiento entre colegios quedó verificado. Ahora «npm test» corre 75 comprobaciones de aula.
 

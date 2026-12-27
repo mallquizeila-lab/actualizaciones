@@ -72,6 +72,8 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
 
   const API = {};
   const puede = u => ['docente', 'director', 'dueno'].includes(u.rol);
+  // La secretaria puede CONVERSAR con Libretín (chat + voz) para sus tareas: asistencia, matrícula, comunicados a familias. No accede al resto de herramientas TIC (pizarra, diseño, generar imágenes…).
+  const puedeChat = u => puede(u) || (u && u.rol === 'secretaria');
   const MAX_DATOS = 3.6e6; // ~3.6 MB por trabajo (protege el disco del VPS)
 
   // 🤝 Colaboración en tiempo (casi) real por sondeo
@@ -481,7 +483,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   // rutas que funcionan sin plan (gratis), para que server.js las marque libres de membresía
   // 🎤 Libretín conversacional (voz): el docente habla/escribe y Libretín razona y responde breve.
   API['POST /api/tic/chat'] = async ({ u, b }) => {
-    if (!puede(u)) throw 403;
+    if (!puedeChat(u)) throw 403;
     const propia = leerClave(u.id);
     if (!propia && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
     const msg = limpio(b.mensaje, 1000);
@@ -490,7 +492,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     const hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: String(h.texto || '').slice(0, 1500) })) : [];
     let img = ''; if (b.imagen && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 3e6) throw 'La imagen pesa mucho. Tómala más liviana.'; img = b.imagen; }
     // 🖼️ Si el docente pide CREAR/DIBUJAR una imagen (y no adjuntó una foto), la generamos con SU Gemini y la devolvemos en el chat.
-    const pideImagen = !img && /\b(crea|cr[eé]a|h[aá]z|hazme|hace?me|dibuj|gener|dise[nñ]|ilustr|p[ií]nt|imag[ií]name|quiero|necesito)\w*\b[\s\S]{0,40}\b(imagen|im[aá]genes|dibujo|ilustraci|logo|logotipo|afiche|p[oó]ster|poster|personaje|caricatura|sticker|paisaje|mascota|[ií]cono|icono)\b/i.test(msg);
+    const pideImagen = !img && u.rol !== 'secretaria' && /\b(crea|cr[eé]a|h[aá]z|hazme|hace?me|dibuj|gener|dise[nñ]|ilustr|p[ií]nt|imag[ií]name|quiero|necesito)\w*\b[\s\S]{0,40}\b(imagen|im[aá]genes|dibujo|ilustraci|logo|logotipo|afiche|p[oó]ster|poster|personaje|caricatura|sticker|paisaje|mascota|[ií]cono|icono)\b/i.test(msg);
     if (pideImagen) {
       if (imgUsadas(u.id) >= IMG_TOPE) return { texto: `Me encantaría, profe, pero ya usaste tus ${IMG_TOPE} imágenes con IA de hoy. Mañana creamos más. 🙂` };
       const res = await generarImagenIA(msg, 1024, 1024, u);
@@ -498,9 +500,10 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
       return { texto: '⚠️ ' + (res.aviso || 'No pude crear la imagen esta vez, profe. Intenta de nuevo en un momento.') };
     }
     const profe = (limpio(u.nombre, 40) || '').trim().split(/\s+/)[0] || '';
-    const sistema = `Eres «Libretín», el asistente de ProfeTok para un(a) docente del Perú${profe ? ' llamado/a ' + profe : ''}. Dirígete SIEMPRE al docente como «profe» o «profesor(a)${profe ? ' ' + profe : ''}» (nunca «usuario» ni un nombre genérico).
+    const esSec = u.rol === 'secretaria';
+    const sistema = `Eres «Libretín», el asistente de ProfeTok para ${esSec ? 'la secretaria' : 'un(a) docente'} del Perú${profe ? ' llamado/a ' + profe : ''}. Dirígete SIEMPRE a ${esSec ? 'la secretaria por su nombre' + (profe ? ' («' + profe + '»)' : '') + ' o como «estimada»' : 'al docente como «profe» o «profesor(a)' + (profe ? ' ' + profe : '') + '»'} (nunca «usuario» ni un nombre genérico).
 Español del Perú, natural y MUY FLUIDO como un colega real (ideas bien hiladas, cero tono robótico o telegráfico), cálido pero DIRECTO Y PUNTUAL: ve al grano, sin rodeos ni preámbulos largos. Si te piden algo concreto (problemas, un examen, un plan, una ficha, una rúbrica), HAZLO de una vez y entrégalo COMPLETO; no pidas datos de más. Si falta algún dato, asume uno razonable y dilo en UNA línea al final («Lo hice sobre tal tema; dime si prefieres otro»). Solo pregunta cuando sea imprescindible. Para conversar o resolver dudas, sé breve (pocas frases, porque a veces te escuchan por voz).
-Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas, fichas y problemas, dar ideas y dinámicas, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta, el temporizador). Si adjunta una foto (un examen, una ficha, la pizarra), obsérvala y ayúdale con ella.
+${esSec ? 'Ayudas a la secretaría con: tomar asistencia (incluida la del QR), matricular alumnos, redactar y enviar comunicados a las familias, organizar la información del colegio y explicar cómo usar ProfeTok. NO pones notas ni haces planificación pedagógica (sesiones, exámenes, rúbricas): si te piden eso, con amabilidad sugiere que lo vea el docente o el director.' : 'Ayudas con: planificar sesiones y unidades según el CNEB, crear exámenes, rúbricas, fichas y problemas, dar ideas y dinámicas, resolver dudas pedagógicas y explicar cómo usar ProfeTok (asistencia, notas, la Pizarra, ProfeCrea, el Muro, la ruleta, el temporizador).'} Si adjunta una foto, obsérvala y ayúdale con ella.
 DESCARGAS: SÍ puedes entregar lo que escribes en Word o en PDF. Cuando te pidan algo «en Word» o «en PDF», REDÁCTALO completo y al final di en una línea que lo descargue con el botón «⬇ Word» o «🖨 PDF / Imprimir» que aparece abajo. NUNCA digas que no puedes generar Word o PDF.
 IMÁGENES: SÍ puedes crear imágenes, ilustraciones y dibujos con IA (gratis). Si el docente pide una imagen/dibujo/ilustración/logo/afiche/personaje/caricatura, se genera sola y aparece aquí en el chat. NUNCA digas que no puedes crear imágenes NI recomiendes Canva, PowerPoint, Word, bancos de imágenes u otras apps externas. Para editar la imagen (mover, poner texto, quitar fondo), sugiere abrir Herramientas TIC → ProfeCrea → «🖼️ Imagen IA».
 PRIVACIDAD (Ley 29733): nunca pidas ni repitas apellidos, DNI, salud ni datos personales de alumnos; si aparecen en una foto, no los menciones. No inventes funciones que ProfeTok no tiene.
@@ -560,7 +563,7 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
 
   // 🗣️ Voz natural de Libretín: pide a ShortForge el audio (es-PE neuronal) del texto. Si falla, el front usa la voz del navegador.
   API['POST /api/tic/voz'] = async ({ u, b }) => {
-    if (!puede(u)) throw 403;
+    if (!puedeChat(u)) throw 403;
     const texto = limpio(b.texto, 800);
     if (!texto) throw 'Sin texto';
     if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw 'La voz natural no está activada';
