@@ -1,3 +1,8 @@
+9.242.0 · 🔤 Selección simple de verdad: alternativas con letra y la correcta en verde
+- En «Clave y puntaje», las preguntas de selección simple ahora muestran TODAS las alternativas con su letra (A, B, C, D). Marcas el círculo de la correcta y se pinta verde con su letra; la letra corresponde a la posición real de la alternativa.
+- Al leer el examen modelo, Libretín captura las alternativas en orden y marca cuál es la correcta.
+- Si una pregunta no es de selección simple, queda el campo de respuesta normal; con un botón «🔤 Es selección simple» puedes convertirla y escribir las alternativas a mano.
+
 9.241.0 · 🟩 La letra de la alternativa correcta se ve en un recuadro verde a la izquierda
 - En «Clave y puntaje», cuando la pregunta es de selección simple, la respuesta correcta muestra a su izquierda un recuadro verde con la LETRA que le corresponde (A, B, C…), tomada de lo que Libretín leyó del examen modelo (ej. «B» junto a «Lago Titicaca»).
 - Si escribes la respuesta a mano y pones la letra al inicio (ej. «B) …»), también aparece el recuadro.

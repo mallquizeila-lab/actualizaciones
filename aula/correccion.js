@@ -77,7 +77,13 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
     return { ia: iaLista(), examenes: q('select e.*, c.nombre curso from examenes e left join cursos c on c.id=e.curso_id where e.aula_id=? order by e.id desc', a.id).map(e => ({ ...e, clave: J(e.clave, []), perfil: { ...PERFIL0, ...J(e.perfil, {}) }, total: totalDe(J(e.clave, [])), ...estadistica(e) })) }; };
   api['POST /api/examen'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Elige el curso';
-    const clave = (b.clave || []).slice(0, 60).map((p, i) => ({ n: i + 1, pregunta: limpio(p.pregunta, 400), respuesta: limpio(p.respuesta, 600), criterio: limpio(p.criterio, 400), puntos: Math.max(0, Math.min(100, +p.puntos || 0)) })).filter(p => p.puntos > 0);
+    const clave = (b.clave || []).slice(0, 60).map((p, i) => {
+      const opciones = Array.isArray(p.opciones) ? p.opciones.map(o => limpio(o, 200)).filter(o => o !== '').slice(0, 8) : [];
+      let correcta = Number.isInteger(+p.correcta) ? +p.correcta : -1; if (correcta < 0 || correcta >= opciones.length) correcta = opciones.length ? 0 : -1;
+      let respuesta = limpio(p.respuesta, 600);
+      if (opciones.length && correcta >= 0) respuesta = String.fromCharCode(65 + correcta) + ') ' + opciones[correcta]; // la letra corresponde a la posición de la alternativa correcta
+      return { n: i + 1, pregunta: limpio(p.pregunta, 400), respuesta, criterio: limpio(p.criterio, 400), puntos: Math.max(0, Math.min(100, +p.puntos || 0)), ...(opciones.length ? { opciones, correcta } : {}) };
+    }).filter(p => p.puntos > 0);
     if (!clave.length) throw 'Agrega al menos una pregunta con su puntaje'; const titulo = limpio(b.titulo, 80); if (titulo.length < 3) throw 'Escribe el nombre del examen';
     const pf = b.perfil || {}, perfil = { procedimiento: Math.max(0, Math.min(100, +pf.procedimiento || 0)), ortografia: [0, 1, 2].includes(+pf.ortografia) ? +pf.ortografia : 0, caligrafia: [0, 1, 2].includes(+pf.caligrafia) ? +pf.caligrafia : 0, parcial: pf.parcial !== false, letra: pf.letra === 'estricto' ? 'estricto' : 'flexible' };
     const cal = Math.max(5, Math.min(10, +b.calibrar || 6));
@@ -88,8 +94,13 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
   // lee las preguntas desde la foto del examen en blanco (o ya resuelto por el docente)
   api['POST /api/examen/leer'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!iaLista()) throw 'La IA aún no está activa'; const id = guardarImagen(b.foto);
-    try { const r = await ia([{ role: 'system', content: 'Lees exámenes escolares del Perú. Devuelve SOLO JSON {"titulo":"...","preguntas":[{"pregunta":"texto breve","respuesta":"respuesta correcta si aparece marcada o si es evidente; si no, vacío","puntos":número si está indicado, si no 0}]}.\nSi la pregunta es de SELECCIÓN SIMPLE (opción múltiple con alternativas a), b), c), d) o 1,2,3,4), en "respuesta" escribe la LETRA de la alternativa correcta en mayúscula seguida del texto, así: "B) Lago Titicaca". Si las alternativas van con números, conviértelos a letra (1→A, 2→B, 3→C, 4→D). Para Verdadero/Falso escribe "Verdadero" o "Falso". Para preguntas abiertas, escribe la respuesta esperada tal cual. No inventes preguntas ni alternativas.' }, { role: 'user', content: [{ type: 'text', text: 'Extrae las preguntas de este examen. En las de selección simple indica la letra de la alternativa correcta (A, B, C, D) junto al texto.' }, foto(id)] }], 3000);
-      return { titulo: limpio(r.titulo, 80), preguntas: (r.preguntas || []).slice(0, 60).map(p => ({ pregunta: limpio(p.pregunta, 400), respuesta: limpio(p.respuesta, 600), puntos: +p.puntos || 0 })) };
+    try { const r = await ia([{ role: 'system', content: 'Lees exámenes escolares del Perú. Devuelve SOLO JSON {"titulo":"...","preguntas":[{"pregunta":"texto breve","respuesta":"respuesta correcta si aparece marcada o si es evidente; si no, vacío","opciones":["texto alt A","texto alt B",...],"correcta":índice 0 de la alternativa correcta,"puntos":número si está indicado, si no 0}]}.\nSi la pregunta es de SELECCIÓN SIMPLE (opción múltiple con alternativas a), b), c), d) o 1,2,3,4): pon TODAS las alternativas EN ORDEN en "opciones" (solo el texto, SIN la letra) y en "correcta" el índice de la correcta (la marcada/encerrada, o la evidente): 0=primera, 1=segunda, 2=tercera, 3=cuarta. Si no es selección simple, NO pongas "opciones" ni "correcta". Para Verdadero/Falso escribe "Verdadero" o "Falso" en "respuesta". Para abiertas, la respuesta esperada en "respuesta". No inventes preguntas ni alternativas.' }, { role: 'user', content: [{ type: 'text', text: 'Extrae las preguntas de este examen. En las de selección simple devuelve TODAS las alternativas en orden y el índice de la correcta.' }, foto(id)] }], 3500);
+      return { titulo: limpio(r.titulo, 80), preguntas: (r.preguntas || []).slice(0, 60).map(p => {
+        const opciones = Array.isArray(p.opciones) ? p.opciones.map(o => limpio(o, 200)).filter(o => o !== '').slice(0, 8) : [];
+        let correcta = Number.isInteger(+p.correcta) ? +p.correcta : -1; if (correcta < 0 || correcta >= opciones.length) correcta = opciones.length ? 0 : -1;
+        let respuesta = limpio(p.respuesta, 600); if (opciones.length && correcta >= 0) respuesta = String.fromCharCode(65 + correcta) + ') ' + opciones[correcta];
+        return { pregunta: limpio(p.pregunta, 400), respuesta, puntos: +p.puntos || 0, ...(opciones.length ? { opciones, correcta } : {}) };
+      }) };
     } finally { fs.rmSync(path.join(ARCH, id), { force: true }); }
   };
   api['GET /api/examen'] = async ({ u, url }) => { const e = deExamen(u, url.searchParams.get('id'));
