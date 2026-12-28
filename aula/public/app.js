@@ -546,7 +546,7 @@ ${lista.length ? orden.filter(t => grupos[t]?.length).map(t => `<h3 style="margi
     const aulas = YO.aulas || [], centro = (YO.colegio?.tipo === 'instituto') ? 'instituto' : 'colegio';
     M.innerHTML = `<div class="fila entre"><div><h2 style="margin:0">👨‍👩‍👧 Familias</h2><small class="muted">Avisa a las familias y responde sus mensajes. 🔒 Cada familia solo ve a su propio hijo(a).</small></div></div>
 <div class="card" style="margin:12px 0"><h3 style="margin-top:0">📣 Avisar a las familias</h3>
-<form id="fAviso"><label>¿A quién?</label><select name="aula_id"><option value="">📣 Todo el ${centro}</option>${aulas.map(a => `<option value="${a.id}">🏫 ${esc(a.nombre)}</option>`).join('')}</select>
+<form id="fAviso"><label>¿A quién?</label><select name="aula_id">${['director', 'secretaria'].includes(YO.usuario.rol) ? `<option value="">📣 Todo el ${centro}</option>` : ''}${aulas.map(a => `<option value="${a.id}">🏫 ${esc(a.nombre)}</option>`).join('')}</select>
 <label style="margin-top:8px">Título</label><input name="titulo" required maxlength="100" placeholder="Ej.: Matrícula del ciclo vacacional">
 <label style="margin-top:8px">Mensaje</label><textarea name="texto" rows="4" required maxlength="3000" placeholder="Escribe el aviso para las familias…"></textarea>
 <button class="btn" style="margin-top:12px">📣 Publicar aviso</button></form></div>

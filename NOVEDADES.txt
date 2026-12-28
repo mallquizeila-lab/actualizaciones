@@ -1,3 +1,6 @@
+9.250.0 · Quitada la opción «Todo el colegio» para el docente al avisar a las familias
+- En «👨‍👩‍👧 Familias → Avisar a las familias», el docente ya no ve la opción «Todo el colegio»: solo puede elegir entre SUS aulas. (Dirección y secretaría sí la mantienen, porque manejan todo el centro). El servidor ya lo impedía; ahora tampoco aparece en el menú.
+
 9.249.0 · 📸 Corrección con VARIAS fotos de verdad (hasta 4) y descarga en un solo archivo
 - Antes, al tomar otra foto el celular reemplazaba la anterior, así que solo se evaluaba UNA imagen. Ahora las fotos se ACUMULAN: tomas una por página (hasta 4), ves las miniaturas y puedes quitar la que salió mal. Libretín corrige TODAS juntas, como un solo examen.
 - En la corrección, además de descargar la página actual, hay «⬇️ Descargar las N páginas en un archivo»: arma un solo JPG con todas las páginas corregidas, en orden.
