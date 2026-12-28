@@ -5,6 +5,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   db.exec(`create table if not exists justificaciones (id integer primary key, alumno_id integer, padre_id integer, fecha text, motivo text, estado text default 'pendiente', creado text default (datetime('now')), revisado text);
   create table if not exists mensajes (id integer primary key, alumno_id integer, padre_id integer, docente_id integer, tipo text, texto text, respuesta text, creado text default (datetime('now')), respondido text, leido_docente text);
   create index if not exists ju_al on justificaciones(alumno_id, estado); create index if not exists me_doc on mensajes(docente_id, id); create index if not exists me_pa on mensajes(padre_id, id);`);
+  try { db.exec("alter table mensajes add column de text default 'padre'"); } catch (e) {} // quién inició el mensaje: 'padre' (lo habitual) o 'docente' (cuando la docente escribe a la familia desde la ficha)
   const aulaDeAlumno = id => q1('select x.* from alumnos a join aulas x on x.id=a.aula_id where a.id=?', +id);
   const pila = n => String(n || '').trim().split(/\s+/)[0] || '';
   const esPadre = u => ['padre', 'alumno'].includes(u.rol);
@@ -63,6 +64,21 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     run("update mensajes set respuesta=?, respondido=datetime('now'), leido_docente=coalesce(leido_docente, datetime('now')) where id=?", r, m.id);
     avisarYa('respuesta', m.alumno_id, { padre: m.padre_id }, 'resp|' + m.id + '|' + Date.now(), m.padre_id); return { ok: 1 }; // suena al instante en el celular del padre (como un chat)
   };
+  // ✍️ el docente (o secretaría/dirección) INICIA la conversación con la familia desde la ficha del alumno
+  API['POST /api/mensaje-docente'] = async ({ u, b }) => {
+    if (!esStaff(u) || !veAlumno(u, b.alumno_id)) throw 403; const texto = limpio(b.texto, 1500); if (texto.length < 2) throw 'Escribe tu mensaje';
+    const padres = q("select u.id from familia f join usuarios u on u.id=f.padre_id where f.alumno_id=? and u.rol='padre' and u.activo=1", +b.alumno_id);
+    if (!padres.length) throw 'Este alumno aún no tiene una familia vinculada';
+    const id = run("insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto, de, respondido) values(?,?,?,?,?, 'docente', datetime('now'))", +b.alumno_id, null, u.id, 'mensaje', texto).lastInsertRowid;
+    for (const p of padres) avisarYa('mensajedoc', +b.alumno_id, {}, 'docmsg|' + id + '|' + p.id, p.id); // al instante a cada apoderado
+    return { id };
+  };
+  // conversación del alumno para el docente (ambos lados del canal)
+  API['GET /api/mensajes-alumno'] = async ({ u, url }) => {
+    const aid = +url.searchParams.get('alumno'); if (!esStaff(u) || !veAlumno(u, aid)) throw 403;
+    return { mensajes: q("select id, tipo, texto, respuesta, creado, respondido, coalesce(de,'padre') de from mensajes where alumno_id=? order by id desc limit 40", aid),
+      familia: q("select u.id, u.nombre from familia f join usuarios u on u.id=f.padre_id where f.alumno_id=? and u.rol='padre' and u.activo=1", aid) };
+  };
   // bandeja del docente: justificaciones pendientes y mensajes
   API['GET /api/bandeja'] = async ({ u }) => {
     if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
@@ -78,7 +94,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     return { secretaria: tieneSec > 0, leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
       faltas: q("select s.fecha, s.estado, (select estado from justificaciones j where j.alumno_id=s.alumno_id and j.fecha=s.fecha order by id desc limit 1) just from asistencia s where s.alumno_id=? and s.estado in ('F','J') and s.fecha>=date('now','-30 days') order by s.fecha desc", aid),
       // Canal privado docente ↔ apoderado (hablan del alumno): cada apoderado ve solo SU conversación; el historial queda guardado, no se borra en el uso normal.
-      mensajes: esPadre(u) ? q("select id, tipo, texto, respuesta, creado, respondido from mensajes where alumno_id=? and padre_id=? order by id desc limit 40", aid, u.id) : [] };
+      mensajes: esPadre(u) ? q("select id, tipo, texto, respuesta, creado, respondido, coalesce(de,'padre') de from mensajes where alumno_id=? and (padre_id=? or (coalesce(de,'padre')='docente' and padre_id is null)) order by id desc limit 40", aid, u.id) : [] };
   };
   return { API };
 }

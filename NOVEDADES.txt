@@ -1,3 +1,8 @@
+9.247.0 · 💬 El docente puede ESCRIBIR a la familia desde la ficha del alumno + reenviar examen
+- En la ficha de cada alumno, el docente (y dirección/secretaría) tiene ahora una caja «💬 Hablar con la familia»: escribe y le llega al instante al celular del apoderado. La familia lo ve en el canal del alumno y puede responder; el historial queda guardado.
+- Los mensajes que inicia el docente NO ensucian la bandeja de pendientes (esos son solo los que escriben los padres).
+- En «📸 Exámenes corregidos → Ver examen», el docente tiene el botón «📨 Reenviar a la familia» por si no vieron la nota.
+
 9.246.0 · 📨 Botón «Probar notificación» para comprobar que el celular suena con la app cerrada
 - Al activar los avisos, ProfeTok le envía al instante una notificación de prueba a la familia, para que compruebe que su celular suena/vibra aunque tenga la app guardada (ese es el aviso real que llega cuando van caminando).
 - En Novedades, si ya están activados, aparece el botón «📨 Enviarme una notificación de prueba» para volver a probar cuando quiera.

@@ -144,6 +144,13 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
     const cur = q1('select nombre from cursos where id=?', e.curso_id)?.nombre; for (const c of lista) avisarYa('examen', c.alumno_id, { valor: c.nota, curso: cur, evaluacion: e.titulo, mejorar: J(c.retro, {}).mejorar }, `examen|${c.id}|${c.nota}`); // al instante: la familia se entera apenas publicas
     return { publicadas: lista.length, ...estadistica(e) };
   };
+  // 📨 Reenviar a la familia el aviso de un examen ya publicado (por si no lo vieron)
+  api['POST /api/correccion/reenviar'] = async ({ u, b }) => {
+    const c = q1('select * from correcciones where id=?', +b.id); if (!c || c.publicado != 1) throw 'Primero publica este examen'; if (!veAlumno(u, c.alumno_id)) throw 403;
+    const e = q1('select * from examenes where id=?', c.examen_id), cur = q1('select nombre from cursos where id=?', e.curso_id)?.nombre;
+    const n = avisarYa('examen', c.alumno_id, { valor: c.nota, curso: cur, evaluacion: e.titulo, mejorar: J(c.retro, {}).mejorar }, `examen|${c.id}|re|${Date.now()}`);
+    return { enviados: n };
+  };
   // 👨‍👩‍👧 familias (y docentes): exámenes publicados de un alumno, con la foto calificada
   api['GET /api/examenes-alumno'] = async ({ u, url }) => {
     const aid = +url.searchParams.get('id'); if (!veAlumno(u, aid)) throw 403;
