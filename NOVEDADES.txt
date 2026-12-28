@@ -1,3 +1,6 @@
+9.252.0 · Canal familia↔colegio más simple: quitado «Pedir una reunión»
+- En el cPanel de la familia, el «Canal con la docente o la secretaría» ya no tiene «📅 Pedir una reunión». Queda solo: «👩‍🏫 Mensaje a la docente» y, si el colegio tiene secretaría, «💼 Mensaje a Secretaría». Si solo hay docente, ni se muestra el selector: escribes y envías directo.
+
 9.251.0 · 🔔 El aviso a las familias AHORA sí llega, y se corrige el contador «Familias (1)»
 - Al «Avisar a las familias» (comunicado a un aula o a todo el colegio), antes solo se guardaba en la ficha del alumno: NO llegaba como notificación. Ahora crea un aviso en 🔔 Novedades de cada familia, con push y sonido al instante. El docente ve «✅ Aviso enviado a N familias».
 - El contador «Familias (N)» del menú ya no cuenta los mensajes que el propio docente escribió a las familias (esos no esperan respuesta). Solo cuenta mensajes de las familias sin responder + justificaciones pendientes.
