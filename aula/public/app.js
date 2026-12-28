@@ -1813,9 +1813,18 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const STK = { felicita: ['🎉', '🎊'], logro: ['🌟', '✨'], animo: ['💪', '📘'], apoyo: ['🤝', '💜'], info: ['📒', '🔔'] };
   const sticker = (st, grande) => { const [a, b] = STK[st] || STK.info; return `<div class="stk stk-${st} ${grande ? 'xl' : ''}"><img src="/libretin.svg" alt="" class="stk-l"><span class="stk-e">${a}</span>${st === 'felicita' || st === 'logro' ? Array.from({ length: 10 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 5) * 0.25}s;--c:${['#f97316', '#facc15', '#22c55e', '#3b82f6', '#ec4899'][i % 5]}"></i>`).join('') : `<span class="stk-e2">${b}</span>`}</div>`; };
   const tono = () => { try { const a = new Audio(LS.get('pt_tono') === 'campana' ? '/tono-profetok.mp3' : '/tono-profetok-voz.mp3?v=3'); a.volume = 0.9; a.play().catch(() => {}); } catch (e) {} };
-  // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR y se actualiza el contador.
-  navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt !== 'aviso') return; try { tono(); } catch (e) {}
-    if (YO && YO.usuario && ['padre', 'alumno'].includes(YO.usuario.rol)) { YO.noLeidos = (YO.noLeidos || 0) + 1; if (location.hash.startsWith('#/novedades')) novedades(); } });
+  let _ultTono = 0; const sonar = () => { const t = Date.now(); if (t - _ultTono < 4000) return; _ultTono = t; tono(); }; // evita doble campanita si push y sondeo coinciden
+  const alLlegarAviso = n => { if (!YO || !YO.usuario || !['padre', 'alumno'].includes(YO.usuario.rol)) return; sonar(); if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); if (location.hash.startsWith('#/novedades')) novedades(); };
+  // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
+  navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
+  // 🔁 Respaldo sin push: mientras la familia tiene ProfeTok abierto, revisa cada 25 s si llegó una novedad y suena al instante (aunque no haya activado los avisos del celular).
+  let _nAv = null;
+  setInterval(async () => {
+    if (document.visibilityState !== 'visible' || !YO || !YO.usuario || !['padre', 'alumno'].includes(YO.usuario.rol)) return;
+    let r; try { r = await api('avisos-contar'); } catch (e) { return; }
+    if (_nAv == null) { _nAv = r.n; return; } // primera medición: sin sonar
+    if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n;
+  }, 25000);
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
     const android = /Android/i.test(navigator.userAgent), iOS = /iPhone|iPad/.test(navigator.userAgent);

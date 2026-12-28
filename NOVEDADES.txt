@@ -1,3 +1,8 @@
+9.245.0 · 🔔 La campanita suena NI BIEN llega la novedad (aunque no tengas push activado)
+- Mientras la familia tiene ProfeTok abierto, la app revisa cada 25 segundos si llegó una novedad (examen, nota, logro, mensaje) y suena la campanita AL INSTANTE, con un aviso en pantalla. Ya no hay que entrar a Novedades para que suene.
+- Funciona en celular, tablet, laptop y PC, incluso si no activaste los avisos del sistema. (Con la app cerrada sigue sonando el tono del sistema si activaste los avisos).
+- Recordatorio: el examen corregido le llega a la familia al instante al publicar, y el botón «Ver a (alumno)» abre su ficha.
+
 9.244.0 · 👨‍👩‍👧 Familias en el menú del docente (para responder a los padres)
 - El docente ya tiene su propia sección «👨‍👩‍👧 Familias» en el menú (como la secretaria), con un contador de pendientes: «Familias (2)». Antes los mensajes de los padres solo salían en la tarjeta de Inicio y se perdían de vista.
 - Desde ahí lee y RESPONDE los mensajes de cada familia, publica avisos al aula o a todo el colegio, y da el enlace del cPanel a una familia.

@@ -90,6 +90,7 @@ function crear({ db, q, q1, run, hoy, pushUsuario }) {
   API['GET /api/avisos'] = async ({ u }) => { if (!['padre', 'alumno'].includes(u.rol)) return { avisos: [], noLeidos: 0, prefs: PREF0 };
     return { avisos: q('select a.*, al.nombres alumno from avisos a join alumnos al on al.id=a.alumno_id where a.padre_id=? order by a.id desc limit 60', u.id).map(a => ({ ...a, detalle: JSON.parse(a.detalle || '{}') })),
       noLeidos: q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n, prefs: prefs(u.id) }; };
+  API['GET /api/avisos-contar'] = async ({ u }) => ({ n: ['padre', 'alumno'].includes(u.rol) ? q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n : 0 }); // liviano: para que la app suene ni bien llega una novedad
   API['POST /api/avisos/leido'] = async ({ u, b }) => { if (b.todos) run("update avisos set leido=datetime('now') where padre_id=? and leido is null", u.id); else run("update avisos set leido=datetime('now') where id=? and padre_id=?", +b.id, u.id); return { ok: 1 }; };
   API['POST /api/avisos/prefs'] = async ({ u, b }) => { const p = Object.fromEntries(Object.keys(PREF0).map(k => [k, b[k] !== false])); run('insert into avisos_pref(usuario_id, prefs) values(?,?) on conflict(usuario_id) do update set prefs=excluded.prefs', u.id, JSON.stringify(p)); return { prefs: p }; };
   return { API, encolar, enviar, alInstante, nivelDe, mensaje };
