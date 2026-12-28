@@ -1,3 +1,7 @@
+9.255.0 · 🗂️ El Centro de Herramientas ahora GUARDA solo lo que generas (ya no se pierde)
+- Antes, al generar una sesión, ficha o plan y salir sin tocar «Guardar», el trabajo se perdía. Ahora se guarda AUTOMÁTICAMENTE en «Mis trabajos» apenas se genera, y también cada vez que cambias el título. Se ve «✅ Guardado en Mis trabajos».
+- Al reabrir una Sesión de aprendizaje desde «Mis trabajos», vuelve completa con sus pestañas (Sesión · Guía · Apoyo visual · Fuentes), no solo el texto plano.
+
 9.254.0 · «Colegio» solo lo edita dirección/secretaría + Comunicados arriba en el panel de la familia
 - Se quitó la sección «🏛️ Colegio/Instituto» del menú del docente: esos datos (nombre, logo, colores, WhatsApp) ahora los edita la DIRECCIÓN o la SECRETARÍA (antes la secretaria ni podía). El docente independiente (sin dirección ni secretaría) sí la conserva, porque es su propia aula.
 - En el panel de la representante/padre, el bloque «📣 Comunicados» subió: ahora aparece arriba (sobre Rendimiento, Asistencia, Tareas y Bitácora), no al fondo.

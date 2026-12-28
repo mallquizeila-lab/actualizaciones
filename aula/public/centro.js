@@ -494,13 +494,26 @@
     let out = M.querySelector('#chOut'); if (!out) { M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${esc(H.nom)}</h2></div><div id="chOut"></div></div>`; M.querySelector('[data-volver]').onclick = volver; out = M.querySelector('#chOut'); }
     const tabs = (tool === 'sesion' && sdata) ? sesionTabs(sdata) : null;
     const docHTML = md(texto); // documento completo: lo usan Imprimir, Word y Copiar aunque haya pestañas
-    out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px">${savedId ? '' : '<button class="btn sm" data-guardar>💾 Guardar</button>'}<button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-word>📄 Word</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
+    // Para la sesión (con pestañas y apoyo visual) guardamos TODO el objeto, así al reabrirla vuelve igualita.
+    const datosGuardar = sdata ? JSON.stringify({ _pt: 1, md: texto, sdata: { ...sdata, _fotos: undefined } }) : texto; // sin las fotos del libro (pesan mucho); el documento queda completo igual
+    let sid = savedId || null;
+    out.innerHTML = `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><input id="chTit" value="${esc(titulo).slice(0, 120)}" style="flex:1;min-width:160px;font-weight:700"><div class="fila" style="gap:6px"><span id="chSave" class="small muted" style="align-self:center">💾 Guardando…</span><button class="btn sm" data-guardar style="display:none">💾 Guardar</button><button class="btn sec sm" data-imprimir>🖨️ Imprimir</button><button class="btn sec sm" data-word>📄 Word</button><button class="btn sec sm" data-copiar>📋 Copiar</button></div></div>
       ${tabs ? `<div class="ch-tabs">${tabs.map((t, i) => `<button class="ch-tab${i === 0 ? ' on' : ''}" data-tab="${i}">${t.label}</button>`).join('')}</div>` : ''}
       <div id="chDoc" class="ch-doc">${tabs ? md(tabs[0].md) : docHTML}</div></div>`;
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (tabs) { const docEl = out.querySelector('#chDoc'); out.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { const i = +b.dataset.tab; out.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); docEl.innerHTML = md(tabs[i].md); if (tabs[i].id === 'visual') montarImagenes(docEl, sdata); }); }
-    const g = out.querySelector('[data-guardar]');
-    if (g) g.onclick = async () => { const titulo2 = out.querySelector('#chTit').value || H.nom; try { const r = await CTX.api('centro/trabajo', { tool, titulo: titulo2, datos: texto }); DATA.trabajos = [{ id: r.id, tool, titulo: titulo2, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; g.textContent = '✅ Guardado'; g.disabled = true; CTX.toast('💾 Guardado en «Mis trabajos»'); } catch (er) { CTX.toast('⚠️ ' + er.message); } };
+    const estado = (txt, warn) => { const s = out.querySelector('#chSave'); if (s) { s.textContent = txt; s.style.color = warn ? '#b45309' : ''; } };
+    const btnG = out.querySelector('[data-guardar]');
+    async function guardar(auto) { const titulo2 = (out.querySelector('#chTit').value || H.nom).slice(0, 120);
+      try { const r = await CTX.api('centro/trabajo', { tool, titulo: titulo2, datos: datosGuardar, ...(sid ? { id: sid } : {}) });
+        if (!sid) { sid = r.id; DATA.trabajos = [{ id: sid, tool, titulo: titulo2, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; }
+        else { const w = DATA.trabajos.find(x => x.id === sid); if (w) { w.titulo = titulo2; w.actualizado = new Date().toISOString(); } }
+        if (btnG) btnG.style.display = 'none'; estado('✅ Guardado en «Mis trabajos»'); if (!auto) CTX.toast('💾 Guardado'); }
+      catch (er) { estado('⚠️ No se pudo guardar — toca «Guardar»', true); if (btnG) btnG.style.display = ''; if (!auto) CTX.toast('⚠️ ' + er.message); } }
+    if (btnG) btnG.onclick = () => guardar(false);
+    // Guardado automático en cuanto se genera (o re-guardado si el docente cambia el título)
+    if (sid) estado('✅ Guardado en «Mis trabajos»'); else guardar(true);
+    { let tG; out.querySelector('#chTit').addEventListener('input', () => { clearTimeout(tG); estado('💾 Guardando…'); tG = setTimeout(() => guardar(true), 900); }); }
     out.querySelector('[data-copiar]').onclick = () => { navigator.clipboard?.writeText(texto); CTX.toast('📋 Copiado'); };
     out.querySelector('[data-imprimir]').onclick = () => imprimir(out.querySelector('#chTit').value || H.nom, docHTML);
     out.querySelector('[data-word]').onclick = () => descargarWord(out.querySelector('#chTit').value || H.nom, docHTML);
@@ -622,7 +635,7 @@
       const ab = e.target.closest('[data-abrir]'); if (ab) return abrir(byId(ab.dataset.abrir));
       const fv = e.target.closest('[data-fav]'); if (fv) return favToggle(fv.dataset.fav, !DATA.favoritos.includes(fv.dataset.fav));
       if (e.target.closest('[data-lib]')) return libretin();
-      const at = e.target.closest('[data-abrirtrab]'); if (at) { try { const w = await CTX.api('centro/trabajo?id=' + at.dataset.abrirtrab); herrResultado(w.tool, w.titulo, w.datos, w.id); } catch (er) { CTX.toast('⚠️ ' + er.message); } return; }
+      const at = e.target.closest('[data-abrirtrab]'); if (at) { try { const w = await CTX.api('centro/trabajo?id=' + at.dataset.abrirtrab); let texto = w.datos, sdata = null; if (typeof texto === 'string' && texto.charAt(0) === '{') { try { const env = JSON.parse(texto); if (env && env._pt) { texto = env.md; sdata = env.sdata; } } catch (x) {} } herrResultado(w.tool, w.titulo, texto, w.id, sdata); } catch (er) { CTX.toast('⚠️ ' + er.message); } return; }
       const bo = e.target.closest('[data-borrar]'); if (bo) { if (!confirm('¿Borrar este trabajo guardado?')) return; try { await CTX.api('centro/trabajo', { borrar: +bo.dataset.borrar }); DATA.trabajos = DATA.trabajos.filter(w => w.id !== +bo.dataset.borrar); pintar(); CTX.toast('Trabajo borrado'); } catch (er) { CTX.toast('⚠️ ' + er.message); } }
     };
   }
