@@ -1,3 +1,8 @@
+9.253.0 · 📝 Pestaña «Examen» (antes «Corregir») + pegar texto para llenar la clave solo
+- La pestaña «📸 Corregir» ahora se llama «📝 Examen».
+- Al crear un examen, además de subir foto o archivo, puedes PEGAR el texto del examen y tocar «✨ Leer del texto»: Libretín extrae el título y las preguntas (con alternativas y respuesta correcta) y rellena la clave automáticamente. Tú solo revisas el puntaje.
+- El botón de archivo ahora acepta también documentos de texto (.txt), no solo fotos.
+
 9.252.0 · Canal familia↔colegio más simple: quitado «Pedir una reunión»
 - En el cPanel de la familia, el «Canal con la docente o la secretaría» ya no tiene «📅 Pedir una reunión». Queda solo: «👩‍🏫 Mensaje a la docente» y, si el colegio tiene secretaría, «💼 Mensaje a Secretaría». Si solo hay docente, ni se muestra el selector: escribes y envías directo.
 

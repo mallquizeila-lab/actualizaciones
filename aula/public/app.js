@@ -717,7 +717,7 @@ ${docenteHTML}
     const sec = YO.usuario.rol === 'secretaria', alc = YO.usuario.alcance;
     // el auxiliar: asistencia + conducta (bitácora) + comunicados, SIN notas ni contenido pedagógico. El docente de área (E. Física) usa las pestañas normales (solo evalúa su área).
     const ocultar = sec ? ['dictar', 'corregir', 'notas', 'practica'] : (alc && alc.tipo === 'auxiliar') ? ['dictar', 'corregir', 'notas', 'practica', 'tareas', 'recursos', 'avance', 'horario'] : [];
-    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📸 Corregir'], ['alumnos', '👧 Alumnos'], ...(esInst() ? [['avance', '🎓 Avance'], ['horario', '🕘 Horario']] : []), ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
+    const TABS = [['dictar', '🎙️ Dictar'], ['corregir', '📝 Examen'], ['alumnos', '👧 Alumnos'], ...(esInst() ? [['avance', '🎓 Avance'], ['horario', '🕘 Horario']] : []), ['asistencia', '✅ Asistencia'], ['notas', '📊 Notas'], ['tareas', '📝 Tareas'], ['practica', '🧠 Práctica'], ['recursos', '🎮 Recursos'], ['bitacora', '📒 Bitácora'], ['comunicados', '📣 Comunicados'], ['reuniones', '📅 Reuniones'], ['correos', '📧 Correos'], ['ajustes', '⚙️ ' + (esInst() ? 'Grupo' : 'Aula')]].filter(([k]) => !ocultar.includes(k));
     if (ocultar.includes(tab)) tab = 'alumnos';
     app.innerHTML = marco(menuStaff(), `#/aula/${id}/alumnos`); const M = $('#main');
     let D; try { D = await api('aula?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
@@ -949,7 +949,9 @@ ${e.porPublicar ? `<div class="small" style="color:#b45309;margin-top:6px">📤 
     }).join('');
     T.innerHTML = `<div class="card"><button class="btn sec sm" data-volver>← Volver</button><h3>${id ? '✏️ Clave y criterio' : '➕ Nuevo examen'}</h3>
 <label>Nombre del examen</label><input id="eTit" value="${esc(E0.titulo)}" placeholder="Ej: Práctica de fracciones"><label>Curso</label><select id="eCur">${D.cursos.map(c => `<option value="${c.id}" ${c.id === E0.curso_id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
-<div class="card" style="background:#f0f9ff;margin:12px 0"><b>📷 ¿Tienes el examen en papel?</b><p class="small muted" style="margin:4px 0">Toma foto del examen en blanco (o de uno resuelto por ti) y leo las preguntas solo.</p><input type="file" accept="image/*" capture="environment" id="eFotoClave"></div>
+<div class="card" style="background:#f0f9ff;margin:12px 0"><b>✨ ¿Ya tienes el examen? Lo lleno por ti</b><p class="small muted" style="margin:4px 0">Pega el texto del examen, o sube una foto / archivo de texto (.txt), y leo el título y las preguntas para rellenar la clave automáticamente. Luego solo revisa.</p>
+<textarea id="eTextoClave" rows="4" placeholder="Pega aquí el examen: preguntas, alternativas y respuestas…"></textarea>
+<div class="fila" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn" data-leertexto type="button">✨ Leer del texto</button><label class="btn sec" style="margin:0;cursor:pointer">📷 Foto o archivo<input type="file" accept="image/*,.txt,text/plain" capture="environment" id="eFotoClave" hidden></label></div></div>
 <h4>🔑 Clave y puntaje</h4><div id="eFilas">${filas()}</div><button class="btn sec sm" data-mas>➕ Agregar pregunta</button> <span class="small muted" id="eTotal"></span>
 <h4 style="margin-top:16px">🧑‍🏫 Mi forma de evaluar</h4>
 <label>¿Qué vale más? <span class="small muted">(Resultado ⟷ Procedimiento)</span></label><input type="range" min="0" max="100" step="10" data-p="procedimiento" value="${P.procedimiento}">
@@ -962,10 +964,15 @@ ${e.porPublicar ? `<div class="small" style="color:#b45309;margin-top:6px">📤 
     T.oninput = e => { const el = e.target;
       if (el.dataset.c) { E0.clave[+el.dataset.i][el.dataset.c] = el.value; total(); return; }
       if (el.dataset.op != null) { const i = +el.dataset.op, k = +el.dataset.k; (E0.clave[i].opciones ||= [])[k] = el.value; if (E0.clave[i].correcta === k) E0.clave[i].respuesta = LET(k) + ') ' + el.value; } };
-    $('#eFotoClave').onchange = async e => { const f = e.target.files[0]; if (!f) return; toast('📷 Leyendo las preguntas…'); try { const r = await api('examen/leer', { aula_id: D.aula.id, foto: await fotoExamen(f) }); if (!r.preguntas.length) return toast('No encontré preguntas en la foto');
-      E0.clave = r.preguntas.map(p => ({ ...p, puntos: p.puntos || Math.round(20 / r.preguntas.length * 2) / 2 })); if (r.titulo && !$('#eTit').value) $('#eTit').value = r.titulo; $('#eFilas').innerHTML = filas(); total(); toast(`✅ Leí ${r.preguntas.length} preguntas: revisa las respuestas y el puntaje`); } catch (er) { toast('⚠️ ' + er.message); } };
+    const aplicarLeido = r => { if (!r.preguntas || !r.preguntas.length) { toast('No encontré preguntas. Revisa el texto o la foto.'); return; }
+      E0.clave = r.preguntas.map(p => ({ ...p, puntos: p.puntos || Math.round(20 / r.preguntas.length * 2) / 2 })); if (r.titulo && !$('#eTit').value) $('#eTit').value = r.titulo; $('#eFilas').innerHTML = filas(); total(); toast(`✅ Leí ${r.preguntas.length} pregunta${r.preguntas.length === 1 ? '' : 's'}: revisa las respuestas y el puntaje`); };
+    const leerDe = async payload => { try { const r = await api('examen/leer', { aula_id: D.aula.id, ...payload }); aplicarLeido(r); } catch (er) { toast('⚠️ ' + er.message); } };
+    $('#eFotoClave').onchange = async e => { const f = e.target.files[0]; if (!f) return; e.target.value = '';
+      if (/text\/|\.txt$/i.test((f.type || '') + ' ' + f.name)) { toast('📄 Leyendo el documento…'); let t = ''; try { t = await f.text(); } catch (x) {} if (!t.trim()) return toast('No pude leer ese archivo'); await leerDe({ texto: t }); }
+      else { toast('📷 Leyendo las preguntas…'); await leerDe({ foto: await fotoExamen(f) }); } };
     T.onclick = async e => { const g = s => e.target.closest(s);
       if (g('[data-volver]')) return tCorregir(T, D);
+      if (g('[data-leertexto]')) { const txt = $('#eTextoClave').value.trim(); if (!txt) return toast('Primero pega el texto del examen'); return conBoton(g('[data-leertexto]'), async () => { await leerDe({ texto: txt }); }); }
       const rad = g('[data-correcta]'); if (rad) { const i = +rad.dataset.correcta, k = +rad.dataset.k; E0.clave[i].correcta = k; E0.clave[i].respuesta = LET(k) + ') ' + (E0.clave[i].opciones[k] || ''); $('#eFilas').innerHTML = filas(); total(); return; }
       const ao = g('[data-aops]'); if (ao) { const i = +ao.dataset.aops; E0.clave[i].opciones = ['', '', '']; E0.clave[i].correcta = 0; E0.clave[i].respuesta = ''; $('#eFilas').innerHTML = filas(); total(); return; }
       const mo = g('[data-masop]'); if (mo) { const i = +mo.dataset.masop; (E0.clave[i].opciones ||= []).push(''); $('#eFilas').innerHTML = filas(); total(); return; }
