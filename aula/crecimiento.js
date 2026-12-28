@@ -239,6 +239,12 @@ function crear({ db, q, q1, run, getS, setS, limpio, correo, PLANES, membresia, 
     run('insert into push_subs(endpoint, p256dh, auth, contacto_id, usuario_id) values(?,?,?,?,?) on conflict(endpoint) do update set p256dh=excluded.p256dh, auth=excluded.auth, contacto_id=coalesce(excluded.contacto_id, contacto_id), usuario_id=coalesce(excluded.usuario_id, usuario_id)', s.endpoint, String(s.keys.p256dh).slice(0, 200), String(s.keys.auth).slice(0, 100), c?.id || null, u?.id || null);
     if (c) evento(c.id, 'push', 'activó avisos', 5); return { ok: 1 };
   };
+  // 📨 notificación de prueba: el usuario comprueba que su celular suena/vibra con los avisos (aunque la app esté cerrada)
+  API['POST /api/push-probar'] = async ({ u }) => {
+    if (!u) throw 401;
+    const enviados = await pushUsuario(u.id, { title: '🔔 ¡Avisos de ProfeTok activados!', body: 'Así sonará tu celular cuando haya una novedad del colegio de tu hijo(a).', url: '/#/novedades', icon: '/icono-192.png', vibrate: [120, 80, 120, 80, 320] });
+    return { enviados };
+  };
   // docente: su enlace para invitar colegas
   API['GET /api/referidos'] = async ({ u }) => {
     if (!['docente', 'director'].includes(u.rol)) throw 403; let ref = u.ref;
