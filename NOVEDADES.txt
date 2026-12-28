@@ -1,3 +1,7 @@
+9.249.0 · 📸 Corrección con VARIAS fotos de verdad (hasta 4) y descarga en un solo archivo
+- Antes, al tomar otra foto el celular reemplazaba la anterior, así que solo se evaluaba UNA imagen. Ahora las fotos se ACUMULAN: tomas una por página (hasta 4), ves las miniaturas y puedes quitar la que salió mal. Libretín corrige TODAS juntas, como un solo examen.
+- En la corrección, además de descargar la página actual, hay «⬇️ Descargar las N páginas en un archivo»: arma un solo JPG con todas las páginas corregidas, en orden.
+
 9.248.0 · 🔔 La campanita suena SOLO al LLEGAR la notificación, ya no al abrirla
 - Quitamos el sonido que salía al ABRIR una novedad (eso era lo molesto). Ahora la campanita suena únicamente cuando LLEGA el aviso al panel de la familia (con ProfeTok abierto, en pocos segundos).
 - Desbloqueamos el audio con el primer toque en la pantalla, para que el sonido al llegar se oiga sin tener que abrir nada.

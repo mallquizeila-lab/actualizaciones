@@ -111,7 +111,7 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
   // nueva corrección: guarda las fotos y Libretín propone (en calibración la propuesta se guarda en silencio para medir la coincidencia)
   api['POST /api/correccion'] = async ({ u, b }) => {
     const e = deExamen(u, b.examen_id), a = aulaDe(u, e.aula_id); if (!q1('select 1 from alumnos where id=? and aula_id=?', +b.alumno_id, a.id)) throw 'Elige al alumno';
-    const fotos = (b.fotos || []).slice(0, 3); if (!fotos.length) throw 'Toma la foto del examen'; const ids = fotos.map(f => guardarImagen(f)), est = estadistica(e);
+    const fotos = (b.fotos || []).slice(0, 4); if (!fotos.length) throw 'Toma la foto del examen'; const ids = fotos.map(f => guardarImagen(f)), est = estadistica(e);
     const prev = q1("select * from correcciones where examen_id=? and alumno_id=? and estado='propuesta'", e.id, +b.alumno_id); if (prev) { for (const f of J(prev.fotos, [])) fs.rmSync(path.join(ARCH, f), { force: true }); run('delete from correcciones where id=?', prev.id); }
     let propuesta = null, error = null; if (iaLista()) { try { propuesta = await corregirIA(e, a, ids); } catch (x) { error = x.message; } } else error = 'La IA no está activa: corrige a mano';
     const id = run('insert into correcciones(examen_id, alumno_id, fotos, ia, total, modo) values(?,?,?,?,?,?)', e.id, +b.alumno_id, JSON.stringify(ids), propuesta ? JSON.stringify(propuesta) : null, totalDe(J(e.clave, [])), est.modo).lastInsertRowid;
