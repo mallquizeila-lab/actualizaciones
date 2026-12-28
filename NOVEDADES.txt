@@ -1,3 +1,7 @@
+9.251.0 · 🔔 El aviso a las familias AHORA sí llega, y se corrige el contador «Familias (1)»
+- Al «Avisar a las familias» (comunicado a un aula o a todo el colegio), antes solo se guardaba en la ficha del alumno: NO llegaba como notificación. Ahora crea un aviso en 🔔 Novedades de cada familia, con push y sonido al instante. El docente ve «✅ Aviso enviado a N familias».
+- El contador «Familias (N)» del menú ya no cuenta los mensajes que el propio docente escribió a las familias (esos no esperan respuesta). Solo cuenta mensajes de las familias sin responder + justificaciones pendientes.
+
 9.250.0 · Quitada la opción «Todo el colegio» para el docente al avisar a las familias
 - En «👨‍👩‍👧 Familias → Avisar a las familias», el docente ya no ve la opción «Todo el colegio»: solo puede elegir entre SUS aulas. (Dirección y secretaría sí la mantienen, porque manejan todo el centro). El servidor ya lo impedía; ahora tampoco aparece en el menú.
 

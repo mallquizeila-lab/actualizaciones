@@ -555,7 +555,7 @@ ${lista.length ? orden.filter(t => grupos[t]?.length).map(t => `<h3 style="margi
 <label>Aula</label><select id="invAula"><option value="">Elige un aula…</option>${aulas.map(a => `<option value="${a.id}">${a.vacacional ? '🏖️ ' : '🏫 '}${esc(a.nombre)}</option>`).join('')}</select>
 <div id="invAls" style="margin-top:10px"></div></div>
 <div id="bandeja"></div><div id="sinMsj" class="card vacio">📭 Aún no hay mensajes de las familias. Cuando una familia justifique una falta o te escriba, aparecerá aquí.</div>`;
-    M.querySelector('#fAviso').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { const f = form(e.target); await api('comunicado', { aula_id: f.aula_id || undefined, titulo: f.titulo, texto: f.texto }); e.target.reset(); toast(f.aula_id ? '✅ Aviso publicado al aula' : `✅ Aviso publicado a todo el ${centro}`); }); };
+    M.querySelector('#fAviso').onsubmit = async e => { e.preventDefault(); await conBoton(e.target.querySelector('button'), async () => { const f = form(e.target); const r = await api('comunicado', { aula_id: f.aula_id || undefined, titulo: f.titulo, texto: f.texto }); e.target.reset(); toast(`✅ Aviso enviado a ${r.familias || 0} familia${r.familias === 1 ? '' : 's'} (les llega a Novedades 🔔)`); }); };
     const invSel = M.querySelector('#invAula'), invAls = M.querySelector('#invAls');
     invSel.onchange = async () => { const id = invSel.value; if (!id) { invAls.innerHTML = ''; return; } invAls.innerHTML = '<p class="small muted">Cargando alumnos…</p>';
       let D; try { D = await api('aula?id=' + id); } catch (e) { invAls.innerHTML = `<p class="small">${esc(e.message)}</p>`; return; } if (!invSel.isConnected) return;

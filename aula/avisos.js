@@ -37,13 +37,14 @@ function crear({ db, q, q1, run, hoy, pushUsuario }) {
     if (tipo === 'evento') return { sticker: 'info', titulo: `📅 ${d.titulo}`, cuerpo: `Te esperamos el ${new Date(d.fecha + 'T12:00:00').toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' })}${d.hora ? ' a las ' + d.hora : ''}. Confirma si podrás asistir en ProfeTok 💙` };
     if (tipo === 'respuesta') return { sticker: 'info', titulo: '💬 La docente te respondió', cuerpo: `Tienes una respuesta sobre ${n}. Léela en ProfeTok.`, privado: true };
     if (tipo === 'mensajedoc') return { sticker: 'info', titulo: '💬 La docente te escribió', cuerpo: `Tienes un mensaje sobre ${n}. Léelo en ProfeTok.`, privado: true };
+    if (tipo === 'comunicado') return { sticker: 'info', titulo: '📣 ' + (d.titulo || 'Aviso del colegio'), cuerpo: d.texto || 'Tienes un aviso nuevo del colegio.' };
     if (tipo === 'justificacion') return d.aprobada ? { sticker: 'info', titulo: '✅ Falta justificada', cuerpo: `La docente aceptó la justificación de ${n} del ${d.fecha}. ¡Gracias por avisar!` } : { sticker: 'info', titulo: `📝 Sobre la falta de ${n}`, cuerpo: 'La docente revisó tu justificación. Si tienes dudas, escríbele desde ProfeTok.' };
     if (tipo === 'entrada') return d.tarde ? { sticker: 'info', titulo: `🎒 ${n} llegó al colegio`, cuerpo: `Entró a las ${h12(d.hora)}, un poquito después de la hora de entrada (tardanza).` } : { sticker: 'felicita', titulo: `🎒 ${n} llegó al colegio`, cuerpo: `Entró a las ${h12(d.hora)} ¡Que tenga un lindo día! 💙` };
     if (tipo === 'salida') return { sticker: 'info', titulo: `🏠 ${n} salió del colegio`, cuerpo: `Salió a las ${h12(d.hora)}` };
     if (tipo === 'falta') return { sticker: 'info', titulo: `📅 Asistencia de ${n}`, cuerpo: `Hoy no registramos la asistencia de ${n} en clase. Si ya lo sabías, no te preocupes 🙂` };
     return null;
   }
-  const PREF_DE = { entrada: 'asistencia', salida: 'asistencia', nota: 'notas', examen: 'examenes', logro: 'logros', observacion: 'observaciones', falta: 'asistencia', respuesta: 'mensajes', mensajedoc: 'mensajes', justificacion: 'asistencia', evento: 'mensajes', voz: 'mensajes' };
+  const PREF_DE = { entrada: 'asistencia', salida: 'asistencia', nota: 'notas', examen: 'examenes', logro: 'logros', observacion: 'observaciones', falta: 'asistencia', respuesta: 'mensajes', mensajedoc: 'mensajes', justificacion: 'asistencia', evento: 'mensajes', voz: 'mensajes', comunicado: 'mensajes' };
 
   // encola el aviso para cada familia del alumno (una sola vez por clave)
   function encolar(tipo, alumnoId, d, clave, soloPadre) {
@@ -61,7 +62,7 @@ function crear({ db, q, q1, run, hoy, pushUsuario }) {
   function alInstante(tipo, alumnoId, d, clave, soloPadre) {
     if (!encolar(tipo, alumnoId, d, clave, soloPadre)) return 0;
     const L = q('select * from avisos where enviado is null and alumno_id=? and tipo=?' + (soloPadre ? ' and padre_id=' + (+soloPadre) : ''), +alumnoId, tipo);
-    const aNovedades = tipo === 'respuesta' || tipo === 'examen' || tipo === 'mensajedoc'; // respuesta/mensaje de la docente y examen corregido: van a Novedades, al instante
+    const aNovedades = tipo === 'respuesta' || tipo === 'examen' || tipo === 'mensajedoc' || tipo === 'comunicado'; // respuesta/mensaje de la docente y examen corregido: van a Novedades, al instante
     for (const a of L) pushUsuario(a.padre_id, { title: a.titulo, body: a.cuerpo, url: aNovedades ? '/#/novedades' : '/#/asistencia/' + a.alumno_id, icon: '/icono-192.png', image: `/stickers/${JSON.parse(a.detalle || '{}').sticker || 'info'}.png`, tag: 'profetok-' + a.tipo + '-' + a.alumno_id, vibrate: [120, 80, 120, 80, 320] }).catch(() => {});
     if (L.length) run(`update avisos set enviado=datetime('now') where id in (${L.map(a => a.id).join(',')})`); return L.length;
   }
