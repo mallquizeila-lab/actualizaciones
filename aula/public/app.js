@@ -1816,6 +1816,9 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const sticker = (st, grande) => { const [a, b] = STK[st] || STK.info; return `<div class="stk stk-${st} ${grande ? 'xl' : ''}"><img src="/libretin.svg" alt="" class="stk-l"><span class="stk-e">${a}</span>${st === 'felicita' || st === 'logro' ? Array.from({ length: 10 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 5) * 0.25}s;--c:${['#f97316', '#facc15', '#22c55e', '#3b82f6', '#ec4899'][i % 5]}"></i>`).join('') : `<span class="stk-e2">${b}</span>`}</div>`; };
   const tono = () => { try { const a = new Audio(LS.get('pt_tono') === 'campana' ? '/tono-profetok.mp3' : '/tono-profetok-voz.mp3?v=3'); a.volume = 0.9; a.play().catch(() => {}); } catch (e) {} };
   let _ultTono = 0; const sonar = () => { const t = Date.now(); if (t - _ultTono < 4000) return; _ultTono = t; tono(); }; // evita doble campanita si push y sondeo coinciden
+  // 🔓 El navegador solo deja sonar audio tras un toque del usuario. Al primer toque reproducimos la campanita en mudo para «desbloquear» el audio, así el sonido AL LLEGAR (sondeo/push) sí se oye sin tocar nada.
+  let _audioOk = false; const desbloquearAudio = () => { if (_audioOk) return; _audioOk = true; try { const a = new Audio('/tono-profetok-voz.mp3?v=3'); a.volume = 0; a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {}); } catch (e) {} };
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, desbloquearAudio, { once: true, passive: true }));
   const alLlegarAviso = n => { if (!YO || !YO.usuario || !['padre', 'alumno'].includes(YO.usuario.rol)) return; sonar(); if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); if (location.hash.startsWith('#/novedades')) novedades(); };
   // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
   navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
@@ -1826,7 +1829,7 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
     let r; try { r = await api('avisos-contar'); } catch (e) { return; }
     if (_nAv == null) { _nAv = r.n; return; } // primera medición: sin sonar
     if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n;
-  }, 25000);
+  }, 15000);
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
     const android = /Android/i.test(navigator.userAgent), iOS = /iPhone|iPad/.test(navigator.userAgent);
@@ -1837,7 +1840,7 @@ ${android ? `<details style="margin-top:10px" open><summary class="small"><b>�
 ${pushPosible() && Notification.permission !== 'granted' ? '<button class="btn verde" data-push style="margin-top:10px;width:100%">🔔 Activar avisos en este celular</button>' : pushPosible() ? '<p class="small" style="margin-top:8px">✅ Los avisos están activados en este celular.</p><button class="btn sec sm" data-probarpush style="width:100%">📨 Enviarme una notificación de prueba</button>' : ''}</div>
 <div class="card" style="margin-top:12px"><h3>⚙️ ¿Qué avisos quieres recibir?</h3>${[['notas', '📊 Notas nuevas'], ['examenes', '📸 Exámenes corregidos'], ['logros', '🌟 Logros'], ['observaciones', '📒 Notas de la docente'], ['asistencia', '📅 Faltas del día'], ['silencio', '🌙 No avisarme de noche (21:00 a 7:00)']].map(([k, t]) => `<label class="chk"><input type="checkbox" data-pref="${k}" ${P[k] ? 'checked' : ''}> ${t}</label>`).join('')}</div>`;
     const T_on = () => M.querySelectorAll('.tono').forEach(x => x.classList.toggle('on', x.querySelector('input').checked));
-    const abrir = a => { const d = a.detalle; tono(); if (!a.leido) { api('avisos/leido', { id: a.id }).catch(() => {}); a.leido = 1; YO.noLeidos = Math.max(0, (YO.noLeidos || 1) - 1); }
+    const abrir = a => { const d = a.detalle; if (!a.leido) { api('avisos/leido', { id: a.id }).catch(() => {}); a.leido = 1; YO.noLeidos = Math.max(0, (YO.noLeidos || 1) - 1); }
       const dm = modal(`<div style="text-align:center">${sticker(d.sticker, true)}<h2 style="margin:10px 0 6px">${esc(a.titulo)}</h2><p style="font-size:1.05rem">${esc(a.cuerpo)}</p>
 ${d.mejorar ? `<p class="small" style="background:#f0f9ff;border-radius:10px;padding:8px">📌 <b>La docente sugiere:</b> ${esc(d.mejorar)}</p>` : ''}${d.ideas ? `<div style="text-align:left;background:#f5f3ff;border-radius:12px;padding:10px 14px;margin:8px 0"><b>💡 Ideas para acompañar en casa</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${d.ideas.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>` : ''}
 <div class="fila" style="justify-content:center;margin-top:8px"><a class="btn" data-veral href="#/alumno/${a.alumno_id}">Ver a ${esc(String(a.alumno || '').split(' ')[0])}</a><button class="btn sec" data-cerrar>Cerrar</button></div></div>`, () => novedades());

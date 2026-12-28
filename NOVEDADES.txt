@@ -1,3 +1,8 @@
+9.248.0 · 🔔 La campanita suena SOLO al LLEGAR la notificación, ya no al abrirla
+- Quitamos el sonido que salía al ABRIR una novedad (eso era lo molesto). Ahora la campanita suena únicamente cuando LLEGA el aviso al panel de la familia (con ProfeTok abierto, en pocos segundos).
+- Desbloqueamos el audio con el primer toque en la pantalla, para que el sonido al llegar se oiga sin tener que abrir nada.
+- (Con la app cerrada, el celular suena con la notificación del sistema si la familia activó los avisos con el botón 🔔.)
+
 9.247.0 · 💬 El docente puede ESCRIBIR a la familia desde la ficha del alumno + reenviar examen
 - En la ficha de cada alumno, el docente (y dirección/secretaría) tiene ahora una caja «💬 Hablar con la familia»: escribe y le llega al instante al celular del apoderado. La familia lo ve en el canal del alumno y puede responder; el historial queda guardado.
 - Los mensajes que inicia el docente NO ensucian la bandeja de pendientes (esos son solo los que escriben los padres).
