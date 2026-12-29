@@ -40,10 +40,10 @@ Hay **dos ProfeTok** y conviene no confundirlos:
 - **Salud:** `lib/salud.js` → disco, limpieza, claves por vencer.
 
 ### 1.4 Hardware (dato que CAMBIA el plan)
-En `instalar_ia_local.bat` está escrito, textual: *“torch en versión solo-CPU… **tu PC no tiene tarjeta NVIDIA**”*.
-➡️ **Tu Windows i9 no tiene GPU dedicada.** Esto es decisivo (ver §6): los modelos locales grandes **no** son viables; el camino rápido y S/0 son las **APIs gratis en la nube ya cableadas**, con Ollama pequeño solo como respaldo offline.
+**Aclaración del socio: ShortForge corre en el VPS (Windows), no en una PC local.** En ese mismo VPS ya corren **ProfeTok (el aula) + ShortForge** al mismo tiempo. Además, `instalar_ia_local.bat` dice textual: *“torch en versión solo-CPU… **no tiene tarjeta NVIDIA**”* → **sin GPU**.
+➡️ Conclusión reforzada (ver §6): **nada de modelos locales pesados** (robarían CPU/RAM al aula y a ShortForge que ya están trabajando). El motor serán las **APIs gratis en la nube ya cableadas** (no consumen recursos del VPS); Ollama **chico** solo si sobra memoria, como respaldo.
 
-> ⚠️ **No pude leer tu PC desde aquí** (esta sesión corre en la nube). Necesito que confirmes 4 datos (comando en §9).
+> ⚠️ **No pude leer el VPS desde aquí** (esta sesión corre en otra nube). Necesito que confirmes 4 datos **del VPS** (comando en §9).
 
 ---
 
@@ -179,7 +179,7 @@ Con CPU-only, la regla es **modelos chicos cuantizados** (Q4). Estimación reali
 ---
 
 ## 9. Lo que necesito de ti (hardware) — 1 comando
-No puedo leer tu PC desde la nube. En tu Windows, abre **PowerShell** y pega esto (no toca nada, solo lee):
+No puedo leer el VPS desde aquí. **En el VPS** (Escritorio remoto → Windows), abre **PowerShell** y pega esto (no toca nada, solo lee):
 ```powershell
 echo "CPU:"; (Get-CimInstance Win32_Processor).Name
 echo "RAM total (GB):"; [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)
