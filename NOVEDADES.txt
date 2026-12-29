@@ -1,3 +1,8 @@
+9.276.0 · 🗂️ Planificador: competencias oficiales del CNEB y formato limpio para Word
+- El Planificador ahora usa estrictamente las competencias, capacidades y desempeños OFICIALES del CNEB del grado y área, sin fusionarlos ni inventarlos, con momentos didácticos y criterios de evaluación observables.
+- Formato limpio, sin asteriscos, guiones ni etiquetas: solo encabezados y tablas que se vuelven reales en Word. Listo para exportar y editar.
+- Usa el año lectivo vigente (ya no años pasados).
+
 9.275.0 · 📣 Comunicados al costado de la foto (Inicio de la familia)
 - Ahora Comunicados aparece arriba, a la derecha de la tarjeta del alumno (ese espacio quedaba vacío). En celular se acomoda solo debajo.
 
