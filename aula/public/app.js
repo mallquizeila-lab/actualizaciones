@@ -1848,14 +1848,13 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
     else toast('🔔 Tienes una novedad nueva'); };
   // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
   navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
-  // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 15 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados) y suena al instante.
-  let _nAv = null;
+  // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 3 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados) y suena al instante.
+  let _nAv = null, _revisando = false;
   setInterval(async () => {
-    if (document.visibilityState !== 'visible' || !YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return;
-    let r; try { r = await api('pendientes'); } catch (e) { return; }
-    if (_nAv == null) { _nAv = r.n; return; } // primera medición: sin sonar
-    if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n;
-  }, 6000);
+    if (_revisando || document.visibilityState !== 'visible' || !YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return;
+    _revisando = true;
+    try { const r = await api('pendientes'); if (_nAv == null) { _nAv = r.n; } else { if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n; } } catch (e) {} finally { _revisando = false; }
+  }, 3000);
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
     const android = /Android/i.test(navigator.userAgent), iOS = /iPhone|iPad/.test(navigator.userAgent);

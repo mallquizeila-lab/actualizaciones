@@ -1,3 +1,5 @@
+9.258.0 · 🔔 La campanita de respaldo ahora revisa cada 3 s (antes 6 s), así suena más rápido con la app abierta. El push sigue siendo instantáneo.
+
 9.257.0 · 🔔 La campanita suena ANTES de ver la notificación
 - Cuando llega un aviso con push, el service worker ahora avisa PRIMERO a la app (suena la campanita) y recién después dibuja la notificación: lo oyes antes de verla.
 - El sondeo de respaldo (con la app abierta, sin push) bajó de 15 s a 6 s, así suena casi al instante aunque no tengas los avisos del celular activados.
