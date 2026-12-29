@@ -1,3 +1,9 @@
+9.289.0 · 🔌 Conecta tus IA: cada docente usa sus claves gratis (por capacidad)
+- Nuevo panel «Conecta tus IA» (menú del docente): pega tus claves gratis de Gemini, Groq, OpenRouter y Cloudflare. Semáforos de capacidad (📝 Texto · 👁️ Visión · 🎨 Imágenes · 🎙️ Voz) que se encienden según lo que conectes, y te avisa qué te falta.
+- ProfeTok elige solo el modelo gratis vigente de cada proveedor (verifica la lista viva) y enruta cada tarea al correcto. Si no tienes clave o se te agota, cae al cupo compartido: nada se rompe.
+- El dictado por voz (Whisper) y la interpretación ya usan TU clave de Groq/Gemini si la pones (tu propio cupo).
+- Privacidad: las claves se guardan cifradas (AES-256-GCM); nunca se muestran ni salen al navegador.
+
 9.288.0 · 🎙️ Dictado que SÍ escucha bien (Whisper) + reconoce nombres
 - «Dicta y yo lo ordeno» ahora graba tu voz y la transcribe con Whisper (Groq, gratis): entiende mucho mejor el acento, el ruido del aula y sobre todo los NOMBRES de tus alumnos (les paso la lista como pista).
 - Si no hay clave de Groq o falla, cae solo al dictado del navegador como antes. Nada se rompe.

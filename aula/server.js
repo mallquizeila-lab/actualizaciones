@@ -838,7 +838,9 @@ const billeteras = () => { const W = getS('billeteras', {}), sop = (E.AULA_WHATS
 API['GET /api/billeteras'] = async () => billeteras();
 
 // 🎙️ Dictar a Libretín: el docente habla y ProfeTok ordena asistencia, notas, bitácora y tareas (ver dictado.js)
-for (const [k, f] of Object.entries(require('./dictado').crear({ q, q1, aulaDe, hoy, API, E, limpio }).API)) API[k] = f;
+const iakeysM = require('./iakeys').crear({ db, q, q1, run, getS, setS, esStaff }); // 🔌 claves IA propias de cada docente (BYOK por capacidad)
+for (const [k, f] of Object.entries(iakeysM.API)) API[k] = f;
+for (const [k, f] of Object.entries(require('./dictado').crear({ q, q1, aulaDe, hoy, API, E, limpio, iakeys: iakeysM }).API)) API[k] = f;
 
 // 📸 Corregir con Libretín: fotos de exámenes, corrección con el criterio del docente y calibración (ver correccion.js)
 const correccionM = require('./correccion').crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARCH, veAlumno, avisar: (...a) => avisar(...a), avisarYa: (...a) => { try { return avisosM.alInstante(...a); } catch (e) { console.log('[ProfeTok] Aviso: ' + e.message); } } });

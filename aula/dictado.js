@@ -3,7 +3,7 @@
 // Privacidad: a la IA solo van códigos (A1, A2…) con el nombre de pila y la inicial del apellido; los apellidos que el
 // docente diga se reemplazan por su inicial antes de enviar. Nada se guarda sin que el docente lo confirme.
 // Si la IA no está disponible, un intérprete propio (sin IA) entiende lo más común: faltas, tardanzas y notas.
-function crear({ q, q1, aulaDe, hoy, API, E, limpio }) {
+function crear({ q, q1, aulaDe, hoy, API, E, limpio, iakeys }) {
   const quitarTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const LIM = new Map(); const limite = uid => { const k = uid + '|' + hoy(), n = (LIM.get(k) || 0) + 1; LIM.set(k, n); if (LIM.size > 5000) LIM.clear(); return n > 150; };
   // distancia de edición (para reconocer nombres mal oídos: «lusia» → «Lucía»)
@@ -23,8 +23,7 @@ function crear({ q, q1, aulaDe, hoy, API, E, limpio }) {
     return t;
   }
 
-  async function conIA(a, P, cursos, texto, fecha) {
-    const sistema = `Eres Libretín, asistente de un(a) docente en Perú. Conviertes lo que el docente DICTA en datos ordenados para su registro.
+  const sistemaDe = (a, P, cursos, fecha) => `Eres Libretín, asistente de un(a) docente en Perú. Conviertes lo que el docente DICTA en datos ordenados para su registro.
 Alumnos del aula (código: nombre): ${P.map(x => `${x.cod}: ${x.etiqueta}`).join(' | ')}
 Cursos (código: nombre): ${cursos.map(c => `C${c.id}: ${c.nombre}`).join(' | ')}
 Escala de notas: ${a.escala === 'vigesimal' ? 'vigesimal de 0 a 20' : 'letras AD, A, B, C (si dice «logro destacado» = AD, «logro esperado» = A, «en proceso» = B, «en inicio» = C)'}.
@@ -32,10 +31,13 @@ Fecha de hoy: ${fecha}. Días: interpreta «mañana», «el viernes», etc. como
 Responde SOLO con JSON con esta forma (listas vacías si no aplica):
 {"asistencia":[{"a":"A3","estado":"F|T|P|J"}],"demas_presentes":true|false,"notas":[{"a":"A3","curso":"C12","evaluacion":"título corto","valor":"18 o AD"}],"bitacora":[{"a":"A3","tipo":"conducta|logro|académica|salud|otro","texto":"redactado breve, respetuoso y objetivo","visible_padre":true}],"tareas":[{"curso":"C12","titulo":"...","descripcion":"...","entrega":"YYYY-MM-DD"}],"dudas":["nombres o datos que no entendiste"]}
 Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los demás presentes» → demas_presentes true. Usa SOLO códigos de la lista; si un nombre no coincide con nadie o es ambiguo, ponlo en "dudas" y no inventes. Para salud o temas delicados, visible_padre false y texto prudente.`;
+  const msgsDe = (a, P, cursos, texto, fecha) => [{ role: 'system', content: sistemaDe(a, P, cursos, fecha) }, { role: 'user', content: anonimizar(texto, P) }];
+  const parsear = txt => { const m = /\{[\s\S]*\}/.exec(txt || ''); if (!m) throw new Error('La IA respondió en otro formato'); return JSON.parse(m[0]); };
+  async function conIA(a, P, cursos, texto, fecha) { // pool compartido (ShortForge)
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(90000),
-      body: JSON.stringify({ messages: [{ role: 'system', content: sistema }, { role: 'user', content: anonimizar(texto, P) }], max: 3000, json: true, prefiere: true, tarea: 'dictado' }) }); // Libretín siempre con Gemini
+      body: JSON.stringify({ messages: msgsDe(a, P, cursos, texto, fecha), max: 3000, json: true, prefiere: true, tarea: 'dictado' }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.text) throw new Error(j.error || 'La IA no respondió');
-    const m = /\{[\s\S]*\}/.exec(j.text); if (!m) throw new Error('La IA respondió en otro formato'); return JSON.parse(m[0]);
+    return parsear(j.text);
   }
 
   // intérprete sin IA: lo más común (faltas, tardanzas, «los demás presentes» y notas «Nombre 18»)
@@ -80,10 +82,14 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
   // 🎙️ voz → texto con Whisper (vía ShortForge/Groq). Pista: nombres de pila del aula (sin apellidos) para escribir bien los nombres.
   api['POST /api/dictado/transcribir'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (limite(u.id)) throw 'Usaste muchos dictados hoy. Intenta mañana.';
-    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw 'sin-stt'; // el frontend cae al dictado del navegador
-    if (!/^data:audio\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(b.audio || '')) throw 'No recibí el audio';
+    const mAu = /^data:(audio\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(b.audio || ''); if (!mAu) throw 'No recibí el audio';
     const P = padron(a);
     const pista = `Lista de clase (nombres): ${P.map(x => x.pila).join(', ')}. Registro escolar en Perú: presente, falta, tardanza, justificado, nota, punto, Matemática, Comunicación, logro destacado, en proceso, en inicio.`.slice(0, 870);
+    // 1) clave propia del docente (Groq) → transcribe directo desde aula, sin gastar el cupo del dueño
+    if (iakeys) { try { const r = await iakeys.transcribir(u.id, Buffer.from(mAu[2], 'base64'), { mime: mAu[1], prompt: pista, lang: 'es' }); return { text: r.text, modelo: (r.model || 'whisper') + ' · tu clave' }; }
+      catch (e) { if (String((e && e.message) || e) !== 'sin-claves') console.log('[ProfeTok] STT propio: ' + ((e && e.message) || e)); } }
+    // 2) pool compartido (ShortForge). Si tampoco hay, el frontend cae al dictado del navegador.
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw 'sin-stt';
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-stt', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(70000), body: JSON.stringify({ audio: b.audio, prompt: pista, lang: 'es' }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || typeof j.text !== 'string') throw (j.error || 'No se pudo transcribir el audio');
     return { text: j.text, modelo: j.modelo || 'whisper' };
@@ -94,7 +100,8 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), P = padron(a), cursos = q('select id, nombre from cursos where aula_id=? order by id', a.id);
     if (!P.length) throw 'Primero agrega a tus alumnos en esta aula';
     let x, motor = 'ia';
-    if (E.AULA_SF_URL && E.AULA_IA_TOKEN) { try { x = await conIA(a, P, cursos, texto, fecha); } catch (e) { console.log('[ProfeTok] Dictado sin IA: ' + e.message); } }
+    if (iakeys) { try { const r = await iakeys.pedir(u.id, msgsDe(a, P, cursos, texto, fecha), { json: true, max: 3000 }); x = parsear(r.text); } catch (e) { if (String((e && e.message) || e) !== 'sin-claves') console.log('[ProfeTok] Dictado clave propia: ' + ((e && e.message) || e)); } }
+    if (!x && E.AULA_SF_URL && E.AULA_IA_TOKEN) { try { x = await conIA(a, P, cursos, texto, fecha); } catch (e) { console.log('[ProfeTok] Dictado sin IA: ' + e.message); } }
     if (!x) { x = sinIA(a, P, cursos, texto); motor = 'basico'; }
     return { ...ordenar(a, P, cursos, x, fecha), motor };
   };
