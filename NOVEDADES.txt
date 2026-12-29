@@ -1,3 +1,7 @@
+9.273.0 · ✓ Marcar como leído ahora SÍ apaga el aviso
+- Al marcar un mensaje como leído, se quita el "⏳ Sin responder" (pasa a "✓ Leído") y baja el contador de "Familias (N)" al instante, sin refrescar la página.
+- El badge del menú ya no cuenta los mensajes que ya leíste (antes solo miraba si habías respondido).
+
 9.272.0 · 🛡️ Fin del 502 al actualizar profetok (Portero)
 - Se agrega un "portero" (mini-proxy) siempre encendido delante de ProfeTok. Cuando la app se reinicia al actualizar, aguanta la petición ~2 s y reintenta, así ya NO sale el "Bad gateway 502" de Cloudflare; a lo mucho una pausita o una página "Actualizando…" con auto-refresco.
 - PASO ÚNICO en Cloudflare (una sola vez): en el túnel de profetok.yupitok.com, cambia el destino de http://localhost:3400 → http://localhost:3401. El portero se enciende solo y sobrevive a los reinicios.

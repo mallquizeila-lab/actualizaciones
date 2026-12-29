@@ -508,7 +508,9 @@ ${puedeHecho ? `<button class="btn ${h.hecho ? 'sec' : 'verde'} sm" id="hechoBtn
   }
   // 📬 bandeja del docente: justificaciones y mensajes de las familias
   async function bandeja() {
-    const Z = $('#bandeja'); if (!Z) return; const R = await api('bandeja').catch(() => null); if (!R || !Z.isConnected || (!R.justificaciones.length && !R.mensajes.length)) return;
+    const Z = $('#bandeja'); if (!Z) return; const R = await api('bandeja').catch(() => null);
+    if (R) { YO.msjPend = R.pendientes || 0; refrescarBadgeFam(); } // mantiene «Familias (N)» al día en vivo
+    if (!R || !Z.isConnected || (!R.justificaciones.length && !R.mensajes.length)) return;
     // Agrupar los mensajes por familia (padre + alumno): una sola línea con el último mensaje; al tocarla se abre todo su historial.
     const mapa = new Map();
     for (const m of R.mensajes) { const k = m.padre_id + '|' + m.alumno_id; if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(m); }
@@ -523,7 +525,7 @@ ${puedeHecho ? `<button class="btn ${h.hecho ? 'sec' : 'verde'} sm" id="hechoBtn
     const abrirConversacion = key => { const g = (mapa.get(key) || []).slice().sort((a, b) => a.id - b.id); if (!g.length) return;
       const ult = g[g.length - 1], pend = g.some(m => !m.respuesta && !m.leido_docente), noResp = g.filter(m => !m.respuesta).pop(), wa = ult.telefono ? `https://wa.me/51${String(ult.telefono).replace(/\D/g, '').slice(-9)}` : '';
       const d = modal(`<h3 style="margin:0 0 2px">💬 ${esc(ult.padre)}</h3><div class="small muted">Familia de ${esc(ult.nombres)} ${esc(ult.apellidos || '')}${ult.aula ? ` · 🏫 ${esc(ult.aula)}` : ''}</div>
-<div style="position:relative;margin-top:10px"><div id="convoBox" style="max-height:46vh;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:0 12px">${g.map(m => `<div style="border-top:1px solid #0000000f;padding:9px 0"><div class="small muted">${icoM(m)} ${fmtF(m.creado.slice(0, 10))}${m.tipo === 'reunion' ? ' · 📅 pide reunión' : m.tipo === 'secretaria' ? ' · 💼 para secretaría' : ''}</div><div>«${esc(m.texto)}»</div>${m.respuesta ? `<div class="small" style="color:#15803d">↪️ Tú: ${esc(m.respuesta)}</div>` : '<div class="small" style="color:#b45309">⏳ Sin responder</div>'}</div>`).join('')}</div><button type="button" data-irultimo title="Ir al último mensaje" style="position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:999px;border:0;background:#0284c7;color:#fff;font-size:18px;cursor:pointer;box-shadow:0 2px 6px #0004">↓</button></div>
+<div style="position:relative;margin-top:10px"><div id="convoBox" style="max-height:46vh;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;padding:0 12px">${g.map(m => `<div style="border-top:1px solid #0000000f;padding:9px 0"><div class="small muted">${icoM(m)} ${fmtF(m.creado.slice(0, 10))}${m.tipo === 'reunion' ? ' · 📅 pide reunión' : m.tipo === 'secretaria' ? ' · 💼 para secretaría' : ''}</div><div>«${esc(m.texto)}»</div>${m.respuesta ? `<div class="small" style="color:#15803d">↪️ Tú: ${esc(m.respuesta)}</div>` : m.leido_docente ? '<div class="small muted">✓ Leído (sin responder)</div>' : '<div class="small" style="color:#b45309">⏳ Sin responder</div>'}</div>`).join('')}</div><button type="button" data-irultimo title="Ir al último mensaje" style="position:absolute;right:10px;bottom:10px;width:38px;height:38px;border-radius:999px;border:0;background:#0284c7;color:#fff;font-size:18px;cursor:pointer;box-shadow:0 2px 6px #0004">↓</button></div>
 <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:10px">${noResp ? `<div class="fila"><input id="convoResp" maxlength="1500" placeholder="Escribe tu respuesta a ${esc(ult.padre)}…" style="flex:1;min-width:160px"><button class="btn" data-enviarconvo="${noResp.id}">Responder</button></div>` : `<div class="small muted">✅ Ya respondiste todos sus mensajes.</div>`}<div class="fila" style="margin-top:8px;flex-wrap:wrap">${pend ? `<button class="btn sec sm" data-leidomod>✓ Marcar como leído</button>` : ''}${wa ? `<a class="btn wa sm" target="_blank" rel="noopener" href="${wa}">💬 WhatsApp</a>` : ''}</div></div>`);
       const card = d.querySelector('.card'); if (card) { card.style.maxWidth = '620px'; card.style.width = '94vw'; }
       const box = d.querySelector('#convoBox'), irUlt = suave => { if (box) box.scrollTo({ top: box.scrollHeight, behavior: suave ? 'smooth' : 'auto' }); };
@@ -1895,6 +1897,8 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const CON_SONIDO = ['padre', 'alumno', 'docente', 'director', 'secretaria']; // a quiénes les suena la campanita al llegar un aviso
   // 🔔 Actualiza el contador «Novedades (N)» del menú al instante, sin tener que refrescar la página.
   const refrescarBadgeNov = () => { document.querySelectorAll('.menu a[href="#/novedades"]').forEach(a => { a.textContent = '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : ''); }); };
+  // 👨‍👩‍👧 Contador del menú «Familias (N)» para el staff: se actualiza en vivo al responder o marcar leído, sin refrescar la página.
+  const refrescarBadgeFam = () => { document.querySelectorAll('.menu a[href="#/familias"]').forEach(a => { a.textContent = '👨‍👩‍👧 Familias' + (YO.msjPend ? ` (${YO.msjPend})` : ''); }); };
   const alLlegarAviso = n => { if (!YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return; sonar();
     if (['padre', 'alumno'].includes(YO.usuario.rol)) { if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); refrescarBadgeNov(); if (location.hash.startsWith('#/novedades')) novedades(); }
     else { toast('🔔 Nuevo mensaje de una familia'); bandeja(); } }; // staff: recarga la bandeja al instante, sin refrescar la página
