@@ -1636,7 +1636,7 @@ ${editor ? `<hr style="border:none;border-top:1px solid rgba(0,0,0,.08);margin:1
   // ================= Ficha del alumno (docente y familia) =================
   async function ficha(id) {
     const staff = !['padre', 'alumno'].includes(YO.usuario.rol);
-    app.innerHTML = marco(staff ? menuStaff() : menuFamilia(), staff ? '' : `#/alumno/${id}`); const M = $('#main');
+    app.innerHTML = marco(staff ? menuStaff() : menuFamilia(), staff ? '' : ((YO.hijos || []).length === 1 ? '#/inicio' : `#/alumno/${id}`)); const M = $('#main');
     let F; try { F = await api('alumno?id=' + id); } catch (e) { M.innerHTML = `<div class="card vacio">${esc(e.message)}</div>`; return; } if (!M.isConnected) return;
     const r = F.riesgo, nums = F.cursos.map(c => c.num).filter(x => x != null), prom = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null, vig = F.aula.escala === 'vigesimal';
     const pend = F.tareas.filter(t => t.estado !== 'entregada' && t.entrega >= hoy()).length, wa = (F.colegio.whatsapp || '').replace(/\D/g, '');
@@ -2182,7 +2182,8 @@ ${x.retro.logros ? `<p>🌟 <b>Lo que hizo bien:</b> ${esc(x.retro.logros)}</p>`
   }
 
   // ================= Familia =================
-  const menuFamilia = () => [['#/inicio', '🏠 Inicio'], ['#/novedades', '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : '')], ['#/asistencia', '📅 Asistencia'], ['#/refuerzo', '🎓 Aula de Refuerzo'], ['#/juegos', '🎮 Juegos'], ...(YO.hijos || []).map(h => [`#/alumno/${h.id}`, '👧 ' + h.nombres]), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
+  // Con UN solo hijo, «🏠 Inicio» ya lleva a su ficha: no agregamos la pestaña con su nombre (evita el duplicado). Con 2+ hijos sí, para poder elegir.
+  const menuFamilia = () => [['#/inicio', '🏠 Inicio'], ['#/novedades', '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : '')], ['#/asistencia', '📅 Asistencia'], ['#/refuerzo', '🎓 Aula de Refuerzo'], ['#/juegos', '🎮 Juegos'], ...((YO.hijos || []).length > 1 ? YO.hijos.map(h => [`#/alumno/${h.id}`, '👧 ' + h.nombres]) : []), ...(YO.soporte ? [['#/ayuda', '💬 Ayuda']] : [])];
   function casa() {
     const H = YO.hijos || []; if (H.length === 1) { location.hash = `#/alumno/${H[0].id}`; return; }
     app.innerHTML = marco(menuFamilia(), '#/inicio'); $('#main').innerHTML = `<h2>¡Hola, ${esc(YO.usuario.nombre.split(' ')[0])}! 👋</h2>${H.length ? `<div class="grid g3">${H.map(h => `<a class="card fila" href="#/alumno/${h.id}" style="text-decoration:none;color:inherit">${foto(h, true)}<div><b>${esc(h.nombres + ' ' + (h.apellidos || ''))}</b><br><small class="muted">${esc(h.aula)}</small></div></a>`).join('')}</div>` : '<div class="card vacio">Aún no tienes alumnos vinculados. Pide al docente tu enlace de invitación.</div>'}`;

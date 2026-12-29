@@ -1,3 +1,8 @@
+9.264.0 · 🧹 Familias con un solo hijo: se quita el menú duplicado
+- Cuando la familia tiene UN solo hijo, el menú mostraba a la vez «🏠 Inicio» y una pestaña con el nombre del hijo (ej. «👧 Paula Andrea»), y ambas llevaban a la misma página. Ahora queda solo «🏠 Inicio», que lleva directo a la ficha del hijo (y se resalta correctamente).
+- Si la familia tiene 2 o más hijos, todo sigue igual: «Inicio» para elegir y una pestaña por cada hijo.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.263.0 · 🧠 Los 8 agentes del ProfeTok AI Command Center ya funcionan
 - Se activaron los agentes que faltaban: 📣 Marketing, 💻 Desarrollador, 🛡️ Auditor, 🎓 Educativo, 🔎 Investigador y 🎬 AI Video Studio. Junto con el Director IA y el Comercial, ya son 8 agentes que RESPONDEN de verdad con tu IA gratis.
 - Cambias de agente con las pestañas arriba del chat o tocando su tarjeta de departamento (todas en verde «Listo · abrir»). Cada uno tiene sus botones rápidos: Marketing (guiones de Reel, copys, titulares, calendario), Desarrollo (explicaciones, mejoras, specs, diagnóstico), Auditoría (checklists Ley 29733, riesgos), Educativo (sesiones CNEB, fichas), Investigador (analiza datos que le pegues), AI Video Studio (guion por escenas con voz/música/efectos).
