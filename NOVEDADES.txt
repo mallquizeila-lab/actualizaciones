@@ -1,3 +1,6 @@
+9.282.0 · 🔒 Mensajes a Secretaría: ya NO llegan a la dirección
+- Un mensaje de la familia dirigido a Secretaría lo ve SOLO la secretaria. La dirección lo ve únicamente si el colegio no tiene secretaria (respaldo), y el docente solo si no hay ni secretaria ni dirección. Afecta bandeja, badge «Familias» y la campanita.
+
 9.281.0 · 🎓 Curso/especialidad del docente (visible para las familias)
 - Cada docente puede indicar en su Inicio qué curso o especialidad enseña (ej. «Matemática»). Si no lo puso, le aparece un aviso para agregarlo, con atajos a los cursos del CNEB.
 - Las familias ahora ven «Docente: … · 📘 Matemática» en la ficha del alumno y en la libreta.

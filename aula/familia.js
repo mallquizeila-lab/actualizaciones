@@ -10,6 +10,14 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   const pila = n => String(n || '').trim().split(/\s+/)[0] || '';
   const esPadre = u => ['padre', 'alumno'].includes(u.rol);
   const avisarDocente = (did, titulo, cuerpo) => pushUsuario(did, { title: titulo, body: cuerpo, url: '/#/inicio', icon: '/icono-192.png', tag: 'profetok-docente', vibrate: [120, 80, 120, 80, 320] }).catch(() => {});
+  // 💼 ¿Este usuario debe ver los mensajes «para Secretaría»? Solo la secretaria; la dirección solo si no hay secretaria; el docente solo si no hay ni secretaria ni dirección (respaldo para que nunca se pierdan).
+  const veSecretaria = u => {
+    if (u.rol === 'secretaria') return true;
+    const haySec = q1("select count(*) n from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id).n;
+    if (u.rol === 'director') return !haySec;
+    const hayDir = q1("select count(*) n from usuarios where colegio_id=? and rol='director' and activo=1", u.colegio_id).n;
+    return !haySec && !hayDir;
+  };
   const API = {};
 
   // --- comunicados: «Enterado» ---
@@ -52,9 +60,10 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     if (q1("select count(*) n from mensajes where padre_id=? and creado>datetime('now','-1 day')", u.id).n >= 10) throw 'Enviaste muchos mensajes hoy. Espera la respuesta de la docente 🙂';
     const tipo = ['reunion', 'secretaria'].includes(b.tipo) ? b.tipo : 'mensaje', id = run('insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto) values(?,?,?,?,?)', +b.alumno_id, u.id, au.docente_id, tipo, texto).lastInsertRowid;
     const al = q1('select nombres from alumnos where id=?', +b.alumno_id);
-    if (tipo === 'secretaria') { // va a la secretaría del centro (y si no hay, a la dirección/docente, que igual lo ve en la bandeja)
-      const secs = q("select id from usuarios where colegio_id=? and rol in ('secretaria','director') and activo=1", au.colegio_id);
-      if (secs.length) secs.forEach(s => avisarDocente(s.id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120)));
+    if (tipo === 'secretaria') { // va SOLO a la secretaría; si no hay, a la dirección; si tampoco, al docente (para que nunca se pierda)
+      const secs = q("select id from usuarios where colegio_id=? and rol='secretaria' and activo=1", au.colegio_id);
+      const dest = secs.length ? secs : q("select id from usuarios where colegio_id=? and rol='director' and activo=1", au.colegio_id);
+      if (dest.length) dest.forEach(s => avisarDocente(s.id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120)));
       else avisarDocente(au.docente_id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120));
     } else avisarDocente(au.docente_id, tipo === 'reunion' ? `📅 Pedido de reunión · ${pila(al.nombres)}` : `💬 Mensaje de la familia de ${pila(al.nombres)}`, texto.slice(0, 120));
     return { id };
@@ -90,8 +99,8 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   API['GET /api/bandeja'] = async ({ u }) => {
     if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
     const enA = `(${aulas.join(',')})`;
-    // Los mensajes «para Secretaría» NO los ve el docente: son de secretaría/dirección. El docente solo los ve de respaldo si el colegio no tiene secretaría ni dirección.
-    const filtroSec = (!verTodo && q1("select count(*) n from usuarios where colegio_id=? and rol in ('secretaria','director') and activo=1", u.colegio_id).n) ? " and coalesce(m.tipo,'mensaje') <> 'secretaria'" : '';
+    // Los mensajes «para Secretaría» los ve SOLO la secretaria; la dirección solo si no hay secretaria; el docente solo si no hay ni secretaria ni dirección.
+    const filtroSec = veSecretaria(u) ? '' : " and coalesce(m.tipo,'mensaje') <> 'secretaria'";
     const just = q(`select j.*, a.nombres, a.apellidos, p.nombre padre from justificaciones j join alumnos a on a.id=j.alumno_id join usuarios p on p.id=j.padre_id where a.aula_id in ${enA} and j.estado='pendiente' order by j.id desc limit 50`);
     const msj = q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA}${filtroSec} order by (m.respuesta is null) desc, m.id desc limit 50`);
     return { justificaciones: just, mensajes: msj, pendientes: just.length + msj.filter(m => !m.respuesta && !m.leido_docente).length };
