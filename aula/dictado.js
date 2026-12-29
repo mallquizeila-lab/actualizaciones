@@ -1,8 +1,9 @@
 // 🎙️ «Dictar a Libretín»: el docente habla (o escribe) lo que pasó en clase y ProfeTok lo ordena solo en
-// asistencia, notas, bitácora (conducta y logros) y tareas. El docente revisa la propuesta y la guarda con un toque.
+// notas, bitácora (conducta y logros) y tareas. El docente revisa la propuesta y la guarda con un toque.
+// La asistencia NO se registra aquí: eso se maneja en Portería/QR.
 // Privacidad: a la IA solo van códigos (A1, A2…) con el nombre de pila y la inicial del apellido; los apellidos que el
 // docente diga se reemplazan por su inicial antes de enviar. Nada se guarda sin que el docente lo confirme.
-// Si la IA no está disponible, un intérprete propio (sin IA) entiende lo más común: faltas, tardanzas y notas.
+// Si la IA no está disponible, un intérprete propio (sin IA) entiende lo más común: notas del tipo «Nombre 18».
 function crear({ q, q1, aulaDe, hoy, API, E, limpio, iakeys }) {
   const quitarTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const LIM = new Map(); const limite = uid => { const k = uid + '|' + hoy(), n = (LIM.get(k) || 0) + 1; LIM.set(k, n); if (LIM.size > 5000) LIM.clear(); return n > 150; };
@@ -29,8 +30,8 @@ Cursos (código: nombre): ${cursos.map(c => `C${c.id}: ${c.nombre}`).join(' | ')
 Escala de notas: ${a.escala === 'vigesimal' ? 'vigesimal de 0 a 20' : 'letras AD, A, B, C (si dice «logro destacado» = AD, «logro esperado» = A, «en proceso» = B, «en inicio» = C)'}.
 Fecha de hoy: ${fecha}. Días: interpreta «mañana», «el viernes», etc. como fecha YYYY-MM-DD a partir de hoy.
 Responde SOLO con JSON con esta forma (listas vacías si no aplica):
-{"asistencia":[{"a":"A3","estado":"F|T|P|J"}],"demas_presentes":true|false,"notas":[{"a":"A3","curso":"C12","evaluacion":"título corto","valor":"18 o AD"}],"bitacora":[{"a":"A3","tipo":"conducta|logro|académica|salud|otro","texto":"redactado breve, respetuoso y objetivo","visible_padre":true}],"tareas":[{"curso":"C12","titulo":"...","descripcion":"...","entrega":"YYYY-MM-DD"}],"dudas":["nombres o datos que no entendiste"]}
-Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los demás presentes» → demas_presentes true. Usa SOLO códigos de la lista; si un nombre no coincide con nadie o es ambiguo, ponlo en "dudas" y no inventes. Para salud o temas delicados, visible_padre false y texto prudente.`;
+{"notas":[{"a":"A3","curso":"C12","evaluacion":"título corto","valor":"18 o AD"}],"bitacora":[{"a":"A3","tipo":"conducta|logro|académica|salud|otro","texto":"redactado breve, respetuoso y objetivo","visible_padre":true}],"tareas":[{"curso":"C12","titulo":"...","descripcion":"...","entrega":"YYYY-MM-DD"}],"dudas":["nombres o datos que no entendiste"]}
+Reglas: Usa SOLO códigos de la lista; si un nombre no coincide con nadie o es ambiguo, ponlo en "dudas" y no inventes. La ASISTENCIA no se registra aquí (se maneja en Portería/QR): ignora faltas, tardanzas o «presentes», no los pongas en la respuesta. Para salud o temas delicados, visible_padre false y texto prudente.`;
   const msgsDe = (a, P, cursos, texto, fecha) => [{ role: 'system', content: sistemaDe(a, P, cursos, fecha) }, { role: 'user', content: anonimizar(texto, P) }];
   const parsear = txt => { const m = /\{[\s\S]*\}/.exec(txt || ''); if (!m) throw new Error('La IA respondió en otro formato'); return JSON.parse(m[0]); };
   async function conIA(a, P, cursos, texto, fecha) { // pool compartido (ShortForge)
@@ -40,9 +41,9 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
     return parsear(j.text);
   }
 
-  // intérprete sin IA: lo más común (faltas, tardanzas, «los demás presentes» y notas «Nombre 18»)
+  // intérprete sin IA: notas del tipo «Nombre 18 en Matemática» (la asistencia se maneja en Portería/QR)
   function sinIA(a, P, cursos, texto) {
-    const out = { asistencia: [], demas_presentes: false, notas: [], bitacora: [], tareas: [], dudas: [] };
+    const out = { notas: [], bitacora: [], tareas: [], dudas: [] };
     const frases = String(texto).split(/[.;\n]+/).map(s => s.trim()).filter(Boolean);
     const buscar = s => { const t = quitarTildes(s);
       const ex = P.filter(x => new RegExp(`\\b${quitarTildes(x.pila)}\\b`).test(t)); if (ex.length) return ex;
@@ -52,13 +53,10 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
       return cand; };
     for (const f of frases) {
       const t = quitarTildes(f), quien = buscar(f);
-      if (/(los )?(demas|todos|resto).{0,20}presente|asistieron todos|vinieron todos/.test(t)) out.demas_presentes = true;
-      const est = /justific/.test(t) ? 'J' : /tarde|tardanza/.test(t) ? 'T' : /falt[oóa]|no (vino|asistio)|ausente/.test(t) ? 'F' : /presente/.test(t) && !/demas|todos|resto/.test(t) ? 'P' : null;
-      if (est) for (const x of quien) out.asistencia.push({ a: x.cod, estado: est });
       const curso = cursos.find(c => t.includes(quitarTildes(c.nombre).split(' ')[0]));
-      for (const x of quien) { const m = new RegExp(`\\b${quitarTildes(x.pila)}\\b[^0-9a-z]{0,12}(\\d{1,2}(?:[.,]\\d)?|ad|a|b|c)\\b`).exec(t); if (m && !est && curso) out.notas.push({ a: x.cod, curso: 'C' + curso.id, evaluacion: 'Evaluación dictada', valor: m[1].replace(',', '.').toUpperCase() }); }
+      for (const x of quien) { const m = new RegExp(`\\b${quitarTildes(x.pila)}\\b[^0-9a-z]{0,12}(\\d{1,2}(?:[.,]\\d)?|ad|a|b|c)\\b`).exec(t); if (m && curso) out.notas.push({ a: x.cod, curso: 'C' + curso.id, evaluacion: 'Evaluación dictada', valor: m[1].replace(',', '.').toUpperCase() }); }
     }
-    if (!out.asistencia.length && !out.notas.length && !out.demas_presentes) out.dudas.push('Sin la IA solo entiendo faltas, tardanzas y notas del tipo «María 18 en Matemática». Intenta de nuevo en un momento para lo demás.');
+    if (!out.notas.length) out.dudas.push('Sin la IA solo entiendo notas del tipo «María 18 en Matemática». Intenta de nuevo en un momento para conducta, logros y tareas.');
     return out;
   }
 
@@ -68,13 +66,10 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
     const alumno = p => ({ alumno_id: p.id, nombre: `${p.nombres} ${p.apellidos || ''}`.trim() });
     const notaOk = v => a.escala === 'vigesimal' ? (() => { const n = parseFloat(String(v).replace(',', '.')); return n >= 0 && n <= 20 ? String(Math.round(n * 10) / 10) : null; })() : (['AD', 'A', 'B', 'C'].includes(String(v).toUpperCase().trim()) ? String(v).toUpperCase().trim() : null);
     const fechaOk = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f : fecha;
-    const r = { fecha, asistencia: [], demas_presentes: !!x.demas_presentes, notas: [], bitacora: [], tareas: [], dudas: (x.dudas || []).map(d => limpio(d, 160)).slice(0, 10) };
-    const vistos = new Set();
-    for (const s of x.asistencia || []) { const p = porCod[s.a]; if (p && ['P', 'T', 'F', 'J'].includes(s.estado) && !vistos.has(p.id)) { vistos.add(p.id); r.asistencia.push({ ...alumno(p), estado: s.estado }); } }
+    const r = { fecha, notas: [], bitacora: [], tareas: [], dudas: (x.dudas || []).map(d => limpio(d, 160)).slice(0, 10) };
     for (const n of x.notas || []) { const p = porCod[n.a], c = cur(n.curso), v = notaOk(n.valor); if (!p) continue; if (!c || v == null) { r.dudas.push(`Nota de ${p.pila}: ${!c ? 'no entendí el curso' : 'el valor «' + limpio(n.valor, 10) + '» no es válido'}`); continue; } r.notas.push({ ...alumno(p), curso_id: c.id, curso: c.nombre, evaluacion: limpio(n.evaluacion, 80) || 'Evaluación dictada', valor: v }); }
     for (const b of x.bitacora || []) { const p = porCod[b.a]; if (p && String(b.texto || '').trim()) r.bitacora.push({ ...alumno(p), tipo: ['conducta', 'académica', 'salud', 'logro', 'otro'].includes(b.tipo) ? b.tipo : 'otro', texto: limpio(b.texto, 600), visible_padre: b.tipo === 'salud' ? false : b.visible_padre !== false }); }
     for (const t of x.tareas || []) { if (!String(t.titulo || '').trim()) continue; const c = cur(t.curso); r.tareas.push({ curso_id: c?.id || null, curso: c?.nombre || '', titulo: limpio(t.titulo, 100), descripcion: limpio(t.descripcion, 800), entrega: fechaOk(t.entrega) }); }
-    r.presentes = r.demas_presentes ? P.filter(p => !vistos.has(p.id)).length : 0;
     return r;
   }
 
@@ -84,7 +79,7 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (limite(u.id)) throw 'Usaste muchos dictados hoy. Intenta mañana.';
     const mAu = /^data:(audio\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(b.audio || ''); if (!mAu) throw 'No recibí el audio';
     const P = padron(a);
-    const pista = `Lista de clase (nombres): ${P.map(x => x.pila).join(', ')}. Registro escolar en Perú: presente, falta, tardanza, justificado, nota, punto, Matemática, Comunicación, logro destacado, en proceso, en inicio.`.slice(0, 870);
+    const pista = `Lista de clase (nombres): ${P.map(x => x.pila).join(', ')}. Registro escolar en Perú: nota, punto, Matemática, Comunicación, tarea, logro destacado, en proceso, en inicio, conducta.`.slice(0, 870);
     // 1) clave propia del docente (Groq) → transcribe directo desde aula, sin gastar el cupo del dueño
     if (iakeys) { try { const r = await iakeys.transcribir(u.id, Buffer.from(mAu[2], 'base64'), { mime: mAu[1], prompt: pista, lang: 'es' }); return { text: r.text, modelo: (r.model || 'whisper') + ' · tu clave' }; }
       catch (e) { if (String((e && e.message) || e) !== 'sin-claves') console.log('[ProfeTok] STT propio: ' + ((e && e.message) || e)); } }
@@ -107,10 +102,7 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
   };
   // guarda la propuesta revisada por el docente, usando las mismas reglas y permisos de siempre
   api['POST /api/dictado/guardar'] = async ({ u, b }) => {
-    const a = aulaDe(u, b.aula_id); if (!a) throw 403; const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), hechos = { asistencia: 0, notas: 0, bitacora: 0, tareas: 0 };
-    const marcas = {}; for (const s of b.asistencia || []) marcas[+s.alumno_id] = s.estado;
-    if (b.demas_presentes) for (const x of q('select id from alumnos where aula_id=?', a.id)) if (!(x.id in marcas)) marcas[x.id] = 'P';
-    if (Object.keys(marcas).length) { await API['POST /api/asistencia']({ u, b: { aula_id: a.id, fecha, marcas } }); hechos.asistencia = Object.keys(marcas).length; }
+    const a = aulaDe(u, b.aula_id); if (!a) throw 403; const fecha = /^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '') ? b.fecha : hoy(), hechos = { notas: 0, bitacora: 0, tareas: 0 };
     const grupos = {}; for (const n of b.notas || []) (grupos[n.curso_id + '|' + (n.evaluacion || 'Evaluación dictada')] ||= []).push(n);
     for (const [k, lista] of Object.entries(grupos)) { const [cid, titulo] = [+k.split('|')[0], k.split('|').slice(1).join('|')];
       if (!q1('select 1 from cursos where id=? and aula_id=?', cid, a.id)) continue;

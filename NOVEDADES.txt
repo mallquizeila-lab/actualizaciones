@@ -1,3 +1,7 @@
+9.290.0 · 🎙️ «Dicta y yo lo ordeno» ya no toca asistencia (va por Portería/QR)
+- Quitamos la asistencia del dictado: ahora Libretín ordena solo NOTAS, CONDUCTA, LOGROS y TAREAS. La asistencia se sigue tomando donde corresponde: Portería/QR.
+- Textos, ejemplos y la propuesta ya no muestran faltas/tardanzas/«presentes»; menos confusión y menos riesgo de doble registro.
+
 9.289.0 · 🔌 Conecta tus IA: cada docente usa sus claves gratis (por capacidad)
 - Nuevo panel «Conecta tus IA» (menú del docente): pega tus claves gratis de Gemini, Groq, OpenRouter y Cloudflare. Semáforos de capacidad (📝 Texto · 👁️ Visión · 🎨 Imágenes · 🎙️ Voz) que se encienden según lo que conectes, y te avisa qué te falta.
 - ProfeTok elige solo el modelo gratis vigente de cada proveedor (verifica la lista viva) y enruta cada tarea al correcto. Si no tienes clave o se te agota, cae al cupo compartido: nada se rompe.
