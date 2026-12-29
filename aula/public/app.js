@@ -2,7 +2,7 @@
 (() => {
   const $ = s => document.querySelector(s), app = $('#app');
   let TOK = null; try { TOK = localStorage.getItem('libretin'); } catch (e) {}
-  let YO = null;
+  let YO = null, _bienvDone = false;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // 📅 Periodos del año: 4 bimestres (como siempre), 3 trimestres o 2 semestres. Devuelve [nombre, abreviatura].
   const PERIODOS = { 2: ['Semestre', 'Sem'], 3: ['Trimestre', 'Tri'], 4: ['Bimestre', 'Bim'] };
@@ -113,6 +113,16 @@
   // 📴 Chip flotante de «cambios sin sincronizar» (offline). Al tocarlo, reintenta la sincronización.
   try { const ob = document.createElement('div'); ob.id = 'offBadge'; ob.title = 'Tocar para reintentar'; ob.style.cssText = 'display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;background:#f59e0b;color:#fff;padding:6px 13px;border-radius:999px;font-weight:700;font-size:.82rem;box-shadow:0 4px 14px rgba(0,0,0,.22);cursor:pointer'; ob.onclick = () => { toast('🔄 Sincronizando…'); OFF.sincronizar(); }; document.body.appendChild(ob); OFF.pintarBadge(); } catch (e) {}
   // 💬 Botón flotante «Danos tu opinión» (para docentes y directores, sobre todo en el piloto).
+  // 👋 Saludo de bienvenida (una sola vez, al registrarse / primer ingreso). El texto cambia según el rol.
+  function bienvenida(rol) {
+    const nom = (YO?.usuario?.nombre || '').split(/\s+/)[0] || '';
+    const inst = YO?.colegio?.tipo === 'instituto';
+    let cuerpo;
+    if (rol === 'padre' || rol === 'alumno') cuerpo = `Aquí podrás seguir de cerca ${rol === 'alumno' ? 'tu' : 'el'} avance ${rol === 'alumno' ? '' : 'de tu hijo(a) '}en el colegio: notas, asistencia, tareas y los comunicados de la docente. 🔔 Activa los avisos para enterarte al instante.`;
+    else if (rol === 'secretaria') cuerpo = `Desde aquí ayudas a la ${inst ? 'instituto' : 'colegio'}: asistencia con QR, carnets, enlaces para las familias y avisos. ¡Gracias por sumarte al equipo!`;
+    else cuerpo = `Tu cuenta ya está lista. Empieza en 3 pasos:<br>1️⃣ Crea tu aula<br>2️⃣ Agrega a tus alumnos (o comparte el enlace a las familias)<br>3️⃣ Toma asistencia y pon notas en segundos. ¡Libretín te acompaña!`;
+    modal(`<div style="text-align:center"><img src="/libretin.svg" alt="" style="width:90px"><h2 style="margin:6px 0">¡Bienvenido(a)${nom ? ', ' + esc(nom) : ''}! 🎉</h2><p style="text-align:left;line-height:1.5">${cuerpo}</p><button class="btn" data-cerrar style="width:100%;margin-top:6px">¡Empecemos! 💙</button></div>`);
+  }
   function opinionFab(rol) {
     const staff = ['docente', 'director', 'secretaria'].includes(rol);
     let b = $('#opFab');
@@ -343,6 +353,7 @@ ${avisoInst()}${['docente', 'director', 'dueno', 'padre'].includes(YO.usuario.ro
     OFF.sincronizar(); // 📴 vacía lo que haya quedado pendiente sin conexión
     const h = location.hash || '#/inicio', p = h.slice(2).split('?')[0].split('/'), rol = YO.usuario.rol;
     opinionFab(rol);
+    if (YO.bienvenida && !_bienvDone) { _bienvDone = true; YO.bienvenida = 0; api('bienvenida-vista', {}).catch(() => {}); setTimeout(() => bienvenida(rol), 600); }
     if (rol === 'dueno') return dueno();
     if (p[0] === 'cuenta') return cuenta();
     if (p[0] === 'ayuda') return ayuda();

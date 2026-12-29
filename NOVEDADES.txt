@@ -1,3 +1,8 @@
+9.259.0 · 👋 Mensaje de bienvenida para cada usuario nuevo
+- Todo usuario que se registra (docente, director, secretaría) o entra por primera vez (familias y alumnos) ve un saludo de bienvenida dentro de la app, UNA sola vez, con un texto según su rol (al docente: crear aula → agregar alumnos → tomar asistencia; a la familia: seguir el avance y activar avisos).
+- Es dentro de la app, así que llega SIEMPRE (no depende de que el correo esté configurado). El correo de bienvenida existente se mantiene si el dueño configuró el envío.
+- A los usuarios que ya existían no se les muestra (solo a los nuevos de aquí en adelante).
+
 9.258.0 · 🔔 La campanita de respaldo ahora revisa cada 3 s (antes 6 s), así suena más rápido con la app abierta. El push sigue siendo instantáneo.
 
 9.257.0 · 🔔 La campanita suena ANTES de ver la notificación

@@ -94,6 +94,8 @@ try { db.exec("alter table colegios add column vacacional_manual text"); } catch
 //    alcance = {"tipo":"auxiliar"}                          → auxiliar: asistencia + conducta + comunicados, SIN notas ni contenido.
 //    Las aulas que cubre (además de su tutoría) van en la tabla "cobertura". Un docente normal no tiene filas aquí: su comportamiento no cambia.
 try { db.exec("alter table usuarios add column alcance text"); } catch (e) {}
+// 👋 Bienvenida: todo usuario NUEVO la recibe (default 1); a los que ya existían los dejamos en 0 para no molestarlos.
+try { db.exec("alter table usuarios add column bienvenida integer default 1"); db.exec("update usuarios set bienvenida=0"); } catch (e) {}
 try { db.exec("create table if not exists cobertura (usuario_id integer, aula_id integer, primary key(usuario_id, aula_id))"); } catch (e) {}
 try { db.exec("create index if not exists cob_au on cobertura(aula_id)"); } catch (e) {}
 try { db.exec("create table if not exists opiniones (id integer primary key, usuario_id integer, colegio_id integer, nombre text, rol text, puntaje integer default 0, texto text, pantalla text, visto integer default 0, creado text default (datetime('now')))"); } catch (e) {} // 💬 «Danos tu opinión» (piloto)
@@ -374,6 +376,7 @@ API['POST /api/aceptar'] = async ({ b, ip }) => {
 API['GET /api/yo'] = async ({ u }) => {
   const col = u.colegio_id ? q1('select * from colegios where id=?', u.colegio_id) : null;
   const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '', terminos: u.terminos == null ? 1 : u.terminos, alcance: alcanceDe(u) }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, academico: academico.config(col && col.tipo), membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
+  r.bienvenida = !!u.bienvenida && u.rol !== 'dueno'; // 👋 ¿mostrarle el saludo de bienvenida (una sola vez)?
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
   if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
   // 🏛️ ¿puede editar los datos del colegio? director/secretaria sí; docente solo si es independiente (sin dirección ni secretaría)
@@ -399,6 +402,9 @@ API['GET /api/pendientes'] = async ({ u }) => {
   let rec = 0; try { rec = recadosM.pendientesDe(u) || 0; } catch (e) {}
   return { n: msj + rec };
 };
+
+// 👋 El usuario ya vio su saludo de bienvenida: no mostrarlo de nuevo.
+API['POST /api/bienvenida-vista'] = async ({ u }) => { run('update usuarios set bienvenida=0 where id=?', u.id); return { ok: 1 }; };
 
 // 🩺 Salud del sistema (solo dueño, solo lectura): para vigilar que todo esté sano al crecer (FASE 9).
 API['GET /api/estado-sistema'] = async ({ u }) => {
@@ -976,7 +982,7 @@ for (const [k, f] of Object.entries(cobranzaM.API)) API[k] = f;
 const reportesM = require('./reportes').crear({ q, q1, aNum, letraDe, hoy });
 
 // solo lectura cuando la membresía venció (los datos nunca se borran)
-const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN, ...centroM.SINPLAN, ...herrM.SINPLAN]);
+const ESCRIBE_SIN_PLAN = new Set(['POST /api/salir', 'POST /api/clave', 'POST /api/pago', 'POST /api/bienvenida-vista', 'POST /api/colegio', 'POST /api/checkout', 'POST /api/push-sub', 'POST /api/izipay/iniciar', 'POST /api/izipay/respuesta', 'POST /api/pagar-saldo', 'POST /api/saldo-auto', 'POST /api/equipo-recordar', ...interactivoM.SINPLAN, ...centroM.SINPLAN, ...herrM.SINPLAN]);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x'), ip = ipDe(req), clave = req.method + ' ' + url.pathname;
