@@ -64,6 +64,13 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     run("update mensajes set respuesta=?, respondido=datetime('now'), leido_docente=coalesce(leido_docente, datetime('now')) where id=?", r, m.id);
     avisarYa('respuesta', m.alumno_id, { padre: m.padre_id }, 'resp|' + m.id + '|' + Date.now(), m.padre_id); return { ok: 1 }; // suena al instante en el celular del padre (como un chat)
   };
+  // ✓ marcar como leído: silencia el parpadeo de una familia sin tener que responder (ej. un «hola» o algo ya resuelto por WhatsApp)
+  API['POST /api/mensaje-leido'] = async ({ u, b }) => {
+    if (!esStaff(u)) throw 403;
+    if (b.id) { const m = q1('select alumno_id from mensajes where id=?', +b.id); if (!m || !veAlumno(u, m.alumno_id)) throw 403; run("update mensajes set leido_docente=coalesce(leido_docente, datetime('now')) where id=?", +b.id); return { ok: 1 }; }
+    const aid = +b.alumno_id, pid = +b.padre_id; if (!aid || !veAlumno(u, aid)) throw 403; // toda la conversación de esa familia (padre+alumno)
+    run("update mensajes set leido_docente=coalesce(leido_docente, datetime('now')) where alumno_id=? and padre_id=? and respuesta is null", aid, pid); return { ok: 1 };
+  };
   // ✍️ el docente (o secretaría/dirección) INICIA la conversación con la familia desde la ficha del alumno
   API['POST /api/mensaje-docente'] = async ({ u, b }) => {
     if (!esStaff(u) || !veAlumno(u, b.alumno_id)) throw 403; const texto = limpio(b.texto, 1500); if (texto.length < 2) throw 'Escribe tu mensaje';
@@ -85,7 +92,7 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     const enA = `(${aulas.join(',')})`;
     const just = q(`select j.*, a.nombres, a.apellidos, p.nombre padre from justificaciones j join alumnos a on a.id=j.alumno_id join usuarios p on p.id=j.padre_id where a.aula_id in ${enA} and j.estado='pendiente' order by j.id desc limit 50`);
     const msj = q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA} order by (m.respuesta is null) desc, m.id desc limit 50`);
-    return { justificaciones: just, mensajes: msj, pendientes: just.length + msj.filter(m => !m.respuesta).length };
+    return { justificaciones: just, mensajes: msj, pendientes: just.length + msj.filter(m => !m.respuesta && !m.leido_docente).length };
   };
   // lo que ve la familia en la ficha de su hijo
   API['GET /api/familia-extra'] = async ({ u, url }) => {

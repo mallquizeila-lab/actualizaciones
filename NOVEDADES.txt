@@ -1,3 +1,8 @@
+9.266.0 · ✓ «Marcar como leído» en la bandeja del docente
+- En «📬 Mensajes de las familias», al abrir una familia que está parpadeando ahora hay un botón «✓ Marcar como leído». Sirve para cuando el mensaje no necesita respuesta (un «hola», algo ya resuelto por WhatsApp, etc.): deja de parpadear y baja el contador de pendientes, SIN enviar ninguna respuesta a la familia.
+- El parpadeo «● sin leer» ahora se apaga tanto al responder como al marcar leído. Cada docente solo puede marcar leídas las conversaciones de sus propias aulas.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.265.0 · 📷 La familia pone la foto de su hijo(a) + 📬 Bandeja del docente ordenada por familia
 - Foto del alumno: en la ficha del hijo(a), la familia ahora puede tocar el círculo de la foto (donde sale la letra, ej. «P») para ponerla o cambiarla con la cámara o la galería. Con un botoncito 📷 encima y el texto «Toca la foto para ponerla/cambiarla»; si ya hay foto, también puede «quitar». Cada familia solo puede tocar la foto de SU hijo(a).
 - Bandeja del docente «📬 Mensajes de las familias»: antes los mensajes de distintos papás salían mezclados. Ahora se AGRUPAN por familia: una sola línea con el último mensaje de cada familia. La línea PARPADEA si tiene algo sin responder («● sin leer»). Al tocarla se abre TODO el historial de esa familia, con su caja de respuesta. Las líneas se alternan de color (una blanca, otra verde pastel) para distinguirlas de un vistazo. La más reciente queda arriba.
