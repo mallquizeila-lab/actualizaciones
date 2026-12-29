@@ -1,3 +1,8 @@
+9.270.0 · 💬 Conversación de familia en caja grande (bandeja que escala a varias aulas)
+- Las columnas por aula ahora son COMPACTAS: cada familia es una sola línea (parpadea si tiene algo sin leer). Así, aunque el docente lleve 4 o más aulas, las columnas no se achican ni se amontonan.
+- Al TOCAR una familia se abre su conversación completa en una CAJA GRANDE (ventana central): todo el historial, la caja para responder con espacio, «✓ Marcar como leído» y WhatsApp. Al responder o marcar leído, se cierra y la bandeja se actualiza sola.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.269.0 · 🔔 El docente ve los mensajes nuevos al instante (sin refrescar)
 - Antes, cuando una familia escribía, al docente le sonaba la campanita pero la bandeja «📬 Mensajes de las familias» no se actualizaba hasta refrescar la página (F5). Ahora la bandeja se recarga sola al llegar el mensaje, sin tocar nada.
 - El contador de pendientes ahora también baja al usar «✓ Marcar como leído» (antes solo bajaba al responder).
