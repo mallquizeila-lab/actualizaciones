@@ -1842,14 +1842,17 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   // 🔓 El navegador solo deja sonar audio tras un toque del usuario. Al primer toque reproducimos la campanita en mudo para «desbloquear» el audio, así el sonido AL LLEGAR (sondeo/push) sí se oye sin tocar nada.
   let _audioOk = false; const desbloquearAudio = () => { if (_audioOk) return; _audioOk = true; try { const a = new Audio('/tono-profetok-voz.mp3?v=3'); a.volume = 0; a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {}); } catch (e) {} };
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, desbloquearAudio, { once: true, passive: true }));
-  const alLlegarAviso = n => { if (!YO || !YO.usuario || !['padre', 'alumno'].includes(YO.usuario.rol)) return; sonar(); if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); if (location.hash.startsWith('#/novedades')) novedades(); };
+  const CON_SONIDO = ['padre', 'alumno', 'docente', 'director', 'secretaria']; // a quiénes les suena la campanita al llegar un aviso
+  const alLlegarAviso = n => { if (!YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return; sonar();
+    if (['padre', 'alumno'].includes(YO.usuario.rol)) { if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); if (location.hash.startsWith('#/novedades')) novedades(); }
+    else toast('🔔 Tienes una novedad nueva'); };
   // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
   navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
-  // 🔁 Respaldo sin push: mientras la familia tiene ProfeTok abierto, revisa cada 25 s si llegó una novedad y suena al instante (aunque no haya activado los avisos del celular).
+  // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 15 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados) y suena al instante.
   let _nAv = null;
   setInterval(async () => {
-    if (document.visibilityState !== 'visible' || !YO || !YO.usuario || !['padre', 'alumno'].includes(YO.usuario.rol)) return;
-    let r; try { r = await api('avisos-contar'); } catch (e) { return; }
+    if (document.visibilityState !== 'visible' || !YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return;
+    let r; try { r = await api('pendientes'); } catch (e) { return; }
     if (_nAv == null) { _nAv = r.n; return; } // primera medición: sin sonar
     if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n;
   }, 15000);

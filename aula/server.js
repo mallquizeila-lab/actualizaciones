@@ -388,6 +388,18 @@ API['GET /api/yo'] = async ({ u }) => {
   return r;
 };
 
+// 🔔 Contador liviano de pendientes (para sonar la campanita AL LLEGAR, con la app abierta).
+//   padre/alumno: avisos sin leer · docente/dirección/secretaría: mensajes de familias sin responder + justificaciones + recados pendientes.
+API['GET /api/pendientes'] = async ({ u }) => {
+  if (['padre', 'alumno'].includes(u.rol)) return { n: q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n };
+  if (!esStaff(u) || u.rol === 'dueno' || !u.colegio_id) return { n: 0 };
+  const verTodo = u.rol === 'director' || u.rol === 'secretaria';
+  const au = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id);
+  const msj = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0;
+  let rec = 0; try { rec = recadosM.pendientesDe(u) || 0; } catch (e) {}
+  return { n: msj + rec };
+};
+
 // 🩺 Salud del sistema (solo dueño, solo lectura): para vigilar que todo esté sano al crecer (FASE 9).
 API['GET /api/estado-sistema'] = async ({ u }) => {
   if (u.rol !== 'dueno') throw 403;

@@ -1,3 +1,7 @@
+9.256.0 · 🔔 La campanita de ProfeTok ahora suena AL LLEGAR también a los docentes (no solo a las familias)
+- Antes el sonido al llegar estaba limitado a padres/alumnos. Ahora también suena a docentes, dirección y secretaría cuando, con ProfeTok abierto, llega un mensaje de una familia, una justificación o un recado.
+- Recuerda: el navegador solo deja sonar tras el primer toque en la página (por eso al abrir ProfeTok ya queda «desbloqueado»). Con la app cerrada en el celular, el aviso usa el sonido del sistema; en Android puedes poner el tono «ProfeTok» como sonido de la notificación (Ajustes → Apps → Chrome → Notificaciones → Sonido).
+
 9.255.0 · 🗂️ El Centro de Herramientas ahora GUARDA solo lo que generas (ya no se pierde)
 - Antes, al generar una sesión, ficha o plan y salir sin tocar «Guardar», el trabajo se perdía. Ahora se guarda AUTOMÁTICAMENTE en «Mis trabajos» apenas se genera, y también cada vez que cambias el título. Se ve «✅ Guardado en Mis trabajos».
 - Al reabrir una Sesión de aprendizaje desde «Mis trabajos», vuelve completa con sus pestañas (Sesión · Guía · Apoyo visual · Fuentes), no solo el texto plano.
