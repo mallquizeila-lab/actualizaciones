@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProfeTok · AI Command Center (Maqueta)</title>
+<style>
+  :root{
+    --azul:#0b1e46; --azul2:#102a63; --azul3:#16347a; --celeste:#38bdf8; --celeste2:#7dd3fc;
+    --amarillo:#fbbf24; --amarillo2:#facc15; --verde:#22c55e; --verde2:#16a34a;
+    --card:rgba(255,255,255,.055); --card2:rgba(255,255,255,.085); --borde:rgba(125,211,252,.22);
+    --txt:#eaf2ff; --txt2:#9fb6d9; --rojo:#f87171; --violeta:#a78bfa; --naranja:#fb923c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;color:var(--txt);
+    background:radial-gradient(1200px 700px at 78% -8%,#1b3f86 0%,transparent 55%),
+               radial-gradient(900px 600px at 0% 100%,#122a63 0%,transparent 50%),
+               linear-gradient(160deg,#07122e 0%,#0b1e46 55%,#0a1a3e 100%);
+    min-height:100vh;-webkit-font-smoothing:antialiased}
+  .app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+
+  /* ===== MAQUETA BANNER ===== */
+  .demo{position:fixed;top:0;left:0;right:0;z-index:60;background:linear-gradient(90deg,var(--amarillo),var(--amarillo2));
+    color:#5a3b00;font-weight:800;text-align:center;font-size:.72rem;padding:4px 10px;letter-spacing:.3px;
+    box-shadow:0 2px 12px rgba(0,0,0,.3)}
+
+  /* ===== SIDEBAR (ShortForge) ===== */
+  .side{background:linear-gradient(180deg,#081938,#0a1c40);border-right:1px solid rgba(125,211,252,.12);
+    padding:52px 12px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px;font-weight:800;font-size:1.12rem}
+  .brand .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--celeste),#2563eb);
+    display:grid;place-items:center;font-size:15px}
+  .nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;color:var(--txt2);
+    text-decoration:none;font-size:.86rem;margin:1px 0;cursor:pointer;transition:.15s;white-space:nowrap}
+  .nav a:hover{background:rgba(125,211,252,.08);color:#fff}
+  .nav a.on{background:linear-gradient(90deg,rgba(56,189,248,.22),rgba(37,99,235,.12));color:#fff;font-weight:700;
+    box-shadow:inset 3px 0 0 var(--celeste)}
+  .nav a .badge{margin-left:auto;background:#e11d48;color:#fff;border-radius:20px;font-size:.66rem;padding:1px 7px;font-weight:700}
+  .nav .sep{height:1px;background:rgba(125,211,252,.1);margin:8px 6px}
+  .sideFoot{margin-top:14px;padding:12px;border-radius:12px;text-align:center;
+    background:linear-gradient(135deg,rgba(56,189,248,.16),rgba(251,191,36,.12));font-size:.76rem;color:var(--celeste2)}
+  .sideFoot b{color:#fff}
+
+  /* ===== MAIN ===== */
+  .main{padding:56px 22px 40px;max-width:1400px}
+  .topbar{display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .hero-logo{display:flex;align-items:center;gap:14px}
+  .titwrap h1{font-size:1.9rem;font-weight:900;line-height:1;letter-spacing:.5px}
+  .titwrap h1 .t1{color:#fff}.titwrap h1 .t2{color:var(--celeste)}
+  .titwrap .sub{color:var(--amarillo2);font-weight:700;font-size:.82rem;margin-top:4px}
+  .titwrap .cc{color:var(--txt2);font-size:.72rem;font-weight:600;letter-spacing:3px;text-transform:uppercase}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .status-chip{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--borde);
+    padding:8px 14px;border-radius:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--verde);box-shadow:0 0 0 4px rgba(34,197,94,.18);animation:pulse 2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(34,197,94,.05)}}
+  .status-chip b{font-size:.84rem}.status-chip span{font-size:.7rem;color:var(--txt2);display:block}
+  .bell{position:relative;width:40px;height:40px;border-radius:12px;background:var(--card);border:1px solid var(--borde);
+    display:grid;place-items:center;font-size:17px;cursor:pointer}
+  .bell i{position:absolute;top:-5px;right:-5px;background:#e11d48;color:#fff;border-radius:20px;font-size:.62rem;
+    padding:1px 6px;font-style:normal;font-weight:700}
+  .user{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--borde);padding:5px 12px 5px 6px;border-radius:30px;cursor:pointer}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--amarillo),#f97316);display:grid;place-items:center;font-weight:800;color:#5a3b00}
+  .user small{color:var(--txt2);display:block;font-size:.66rem}.user b{font-size:.82rem}
+
+  .grid{display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--borde);border-radius:18px;padding:18px;backdrop-filter:blur(6px)}
+  .card h2{font-size:1rem;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .muted{color:var(--txt2)}
+  .link{color:var(--celeste);font-size:.78rem;cursor:pointer;margin-left:auto;font-weight:600}
+
+  /* metric cards */
+  .metrics{grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+  .metric{position:relative;overflow:hidden}
+  .metric .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;margin-bottom:10px}
+  .metric .lbl{color:var(--txt2);font-size:.82rem;font-weight:600}
+  .metric .big{font-size:2.1rem;font-weight:900;line-height:1;margin-top:3px;display:flex;align-items:baseline;gap:9px}
+  .up{font-size:.78rem;color:var(--verde);font-weight:700}
+  .metric .foot{color:var(--txt2);font-size:.72rem;margin-top:8px}
+  .ic.b1{background:rgba(56,189,248,.16);color:var(--celeste)}
+  .ic.b2{background:rgba(167,139,250,.16);color:var(--violeta)}
+  .ic.b3{background:rgba(34,197,94,.16);color:var(--verde)}
+  .ic.b4{background:rgba(251,191,36,.16);color:var(--amarillo)}
+
+  /* row 2 */
+  .row2{grid-template-columns:1.55fr 1fr;margin-bottom:16px;align-items:stretch}
+  .welcome{background:linear-gradient(130deg,rgba(21,52,122,.75),rgba(11,30,70,.55));border:1px solid var(--borde);
+    border-radius:18px;padding:22px;display:flex;gap:18px;align-items:center}
+  .welcome .txt h2{font-size:1.7rem;font-weight:900}
+  .welcome .txt p{color:var(--txt2);margin:8px 0 16px;font-size:.92rem;max-width:330px}
+  .btn-main{background:linear-gradient(135deg,var(--amarillo),var(--amarillo2));color:#5a3b00;font-weight:800;
+    border:none;padding:13px 22px;border-radius:14px;font-size:.95rem;cursor:pointer;box-shadow:0 8px 20px rgba(251,191,36,.3)}
+  .team .st{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:.88rem;border-bottom:1px dashed rgba(125,211,252,.1)}
+  .team .st:last-child{border:none}
+  .team .ok{width:18px;height:18px;border-radius:50%;background:var(--verde);display:grid;place-items:center;font-size:10px;color:#042a12;font-weight:900}
+  .team .work{background:var(--amarillo)}
+  .chip-ok{margin-left:auto;background:rgba(34,197,94,.15);color:#86efac;font-size:.72rem;padding:2px 9px;border-radius:20px;font-weight:700}
+
+  /* activity */
+  .act .item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed rgba(125,211,252,.1);font-size:.83rem}
+  .act .item:last-child{border:none}
+  .act .ai{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex:0 0 auto}
+  .act .tm{margin-left:auto;color:var(--txt2);font-size:.72rem;white-space:nowrap}
+
+  /* chat + depts */
+  .row3{grid-template-columns:1.55fr 1fr;margin-bottom:16px;align-items:start}
+  .chat .bubble{display:flex;gap:12px;background:rgba(56,189,248,.08);border:1px solid var(--borde);border-radius:14px;padding:14px;margin-bottom:12px}
+  .chat .bubble p{font-size:.9rem;line-height:1.5}
+  .chat .when{color:var(--txt2);font-size:.68rem;margin-bottom:4px}
+  .inp{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.07);border:1px solid var(--borde);border-radius:14px;padding:6px 6px 6px 14px}
+  .inp input{flex:1;background:none;border:none;color:#fff;font-size:.9rem;outline:none;padding:9px 0}
+  .inp .send{width:42px;height:42px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--celeste),#2563eb);color:#fff;font-size:17px;cursor:pointer}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .quick b{background:var(--card2);border:1px solid var(--borde);border-radius:11px;padding:8px 12px;font-size:.8rem;font-weight:600;cursor:pointer;display:flex;gap:6px;align-items:center}
+  .quick b:hover{background:rgba(56,189,248,.14)}
+  .modepill{margin-left:auto;background:var(--card2);border:1px solid var(--borde);border-radius:20px;padding:6px 12px;font-size:.76rem;display:flex;gap:7px;align-items:center;cursor:pointer}
+
+  .depts{grid-template-columns:1fr 1fr;gap:12px}
+  .dept{border-radius:15px;padding:15px;color:#fff;position:relative;overflow:hidden;min-height:104px;cursor:pointer;border:1px solid rgba(255,255,255,.12)}
+  .dept .di{font-size:24px;margin-bottom:28px;display:block}
+  .dept .dn{font-weight:800;font-size:.95rem}
+  .dept .ds{font-size:.73rem;opacity:.9;margin-top:3px;display:flex;align-items:center;gap:6px}
+  .sdot{width:7px;height:7px;border-radius:50%;background:#bbf7d0;display:inline-block}
+  .sdot.w{background:var(--amarillo)}
+  .d-com{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+  .d-mkt{background:linear-gradient(135deg,#7c3aed,#9333ea)}
+  .d-dev{background:linear-gradient(135deg,#047857,#059669)}
+  .d-aud{background:linear-gradient(135deg,#b45309,#d97706)}
+  .d-edu{background:linear-gradient(135deg,#0369a1,#0284c7)}
+  .d-inv{background:linear-gradient(135deg,#7e22ce,#a21caf)}
+
+  /* workflow */
+  .flow{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:6px;position:relative}
+  .step{flex:1;text-align:center;position:relative;z-index:2}
+  .step .circle{width:50px;height:50px;border-radius:50%;margin:0 auto 9px;display:grid;place-items:center;font-size:21px;
+    border:3px solid rgba(255,255,255,.14);background:#0c2152}
+  .step.done .circle{background:linear-gradient(135deg,var(--verde),var(--verde2));border-color:transparent}
+  .step.cur .circle{background:linear-gradient(135deg,var(--amarillo),var(--amarillo2));border-color:transparent;color:#5a3b00;box-shadow:0 0 0 6px rgba(251,191,36,.18)}
+  .step .sn{font-weight:700;font-size:.82rem}.step .sr{color:var(--txt2);font-size:.72rem}
+  .flowline{position:absolute;top:25px;left:8%;right:8%;height:3px;background:rgba(125,211,252,.18);z-index:1}
+
+  /* projects + kanban */
+  .row4{grid-template-columns:1fr 1.4fr;margin-bottom:16px;align-items:start}
+  .proj{display:flex;align-items:center;gap:12px;padding:11px;border-radius:13px;background:var(--card2);margin-bottom:9px;border:1px solid rgba(125,211,252,.12)}
+  .proj .pi{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+  .proj .pn{font-weight:700;font-size:.87rem}.proj .pm{color:var(--txt2);font-size:.73rem;margin-top:2px}
+  .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--celeste),var(--amarillo))}
+  .pp{margin-left:auto;font-weight:800;font-size:.8rem;color:var(--celeste2)}
+  .kan{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .col h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.5px;color:var(--txt2);margin-bottom:8px;display:flex;gap:6px;align-items:center}
+  .col h3 .n{background:var(--card2);border-radius:20px;padding:0 7px;font-size:.68rem}
+  .task{background:var(--card2);border:1px solid rgba(125,211,252,.14);border-radius:11px;padding:10px;margin-bottom:8px;font-size:.78rem}
+  .task .tt{font-weight:700;margin-bottom:5px;font-size:.8rem}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:.68rem;padding:2px 8px;border-radius:20px;font-weight:700}
+  .tag.com{background:rgba(37,99,235,.2);color:#93c5fd}
+  .tag.mkt{background:rgba(147,51,234,.2);color:#d8b4fe}
+  .tag.dev{background:rgba(5,150,105,.2);color:#6ee7b7}
+  .tag.aud{background:rgba(217,119,6,.2);color:#fcd34d}
+  .tag.inv{background:rgba(162,28,175,.2);color:#f0abfc}
+  .tag.edu{background:rgba(2,132,199,.2);color:#7dd3fc}
+
+  /* libretin svg */
+  .lib{flex:0 0 auto}
+  .foot-note{text-align:center;color:var(--txt2);font-size:.75rem;margin-top:24px;padding-top:16px;border-top:1px solid rgba(125,211,252,.1)}
+
+  .burger{display:none}
+  /* ===== responsive ===== */
+  @media(max-width:1050px){
+    .metrics{grid-template-columns:1fr 1fr}
+    .row2,.row3,.row4{grid-template-columns:1fr}
+    .kan{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:720px){
+    .app{grid-template-columns:1fr}
+    .side{position:fixed;left:0;top:0;width:235px;z-index:55;transform:translateX(-105%);transition:.25s;box-shadow:10px 0 40px rgba(0,0,0,.5)}
+    .side.open{transform:none}
+    .main{padding:60px 14px 36px}
+    .burger{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--card);border:1px solid var(--borde);font-size:19px;cursor:pointer}
+    .titwrap h1{font-size:1.4rem}
+    .metrics{grid-template-columns:1fr 1fr}
+    .kan{grid-template-columns:1fr}
+    .top-right{width:100%;order:3;margin-left:0}
+    .welcome{flex-direction:column;text-align:center}
+    .flow{flex-wrap:wrap;gap:14px}.step{flex:0 0 40%}.flowline{display:none}
+  }
+  /* toast */
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(140%);background:#0c2152;
+    border:1px solid var(--borde);color:#fff;padding:12px 20px;border-radius:12px;font-size:.84rem;z-index:80;
+    transition:.3s;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="demo">🔎 MAQUETA / VISTA PREVIA — demostración visual del diseño. Los agentes todavía NO funcionan; nada está conectado.</div>
+
+<!-- Libretín SVG reutilizable -->
+<svg width="0" height="0" style="position:absolute"><symbol id="libretin" viewBox="0 0 120 130">
+  <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+  <!-- cuerpo libreta -->
+  <rect x="18" y="24" width="84" height="98" rx="16" fill="url(#lg)" stroke="#0ea5e9" stroke-width="3"/>
+  <rect x="18" y="24" width="20" height="98" rx="10" fill="#0ea5e9" opacity=".25"/>
+  <!-- espiral -->
+  <g fill="#f8fafc" stroke="#cbd5e1" stroke-width="2">
+    <ellipse cx="34" cy="22" rx="4.5" ry="7"/><ellipse cx="52" cy="22" rx="4.5" ry="7"/>
+    <ellipse cx="70" cy="22" rx="4.5" ry="7"/><ellipse cx="88" cy="22" rx="4.5" ry="7"/></g>
+  <!-- lápiz en la oreja -->
+  <g transform="rotate(32 100 40)"><rect x="92" y="24" width="9" height="34" rx="2" fill="#fbbf24"/>
+    <polygon points="92,58 101,58 96.5,68" fill="#fcd34d"/><polygon points="94.5,64 98.5,64 96.5,68" fill="#1f2937"/>
+    <rect x="92" y="24" width="9" height="6" rx="2" fill="#f87171"/></g>
+  <!-- lentes -->
+  <g fill="none" stroke="#1e293b" stroke-width="3.2">
+    <circle cx="48" cy="64" r="15" fill="#fff"/><circle cx="82" cy="64" r="15" fill="#fff"/>
+    <line x1="63" y1="64" x2="67" y2="64"/></g>
+  <!-- ojos -->
+  <circle cx="48" cy="65" r="6.5" fill="#1e293b"/><circle cx="82" cy="65" r="6.5" fill="#1e293b"/>
+  <circle cx="50.5" cy="62.5" r="2.2" fill="#fff"/><circle cx="84.5" cy="62.5" r="2.2" fill="#fff"/>
+  <!-- mejillas -->
+  <ellipse cx="34" cy="80" rx="7" ry="4.5" fill="#fb7185" opacity=".65"/>
+  <ellipse cx="96" cy="80" rx="7" ry="4.5" fill="#fb7185" opacity=".65"/>
+  <!-- sonrisa -->
+  <path d="M50 92 Q60 104 80 92" fill="none" stroke="#1e293b" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- estrella AD -->
+  <g transform="translate(60 118)"><polygon points="0,-11 3,-3 11,-3 5,2 7,10 0,5 -7,10 -5,2 -11,-3 -3,-3" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.2"/>
+    <text x="0" y="3" font-size="7" font-weight="900" fill="#5a3b00" text-anchor="middle" font-family="Arial">AD</text></g>
+</symbol></svg>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="side" id="side">
+    <div class="brand"><span class="logo">▶️</span> ShortForge</div>
+    <nav class="nav">
+      <a>🏠 Hoy</a><a>📺 Canales</a><a>🎬 Crear videos</a><a>✂️ Reeditar mis videos</a>
+      <a>🧩 Desarmar video</a><a>🎞️ Videos <span class="badge">25</span></a><a>📅 Calendario</a>
+      <a>📊 Estadísticas</a><a>💬 Comentarios <span class="badge">3</span></a><a>🎙️ Voces</a>
+      <div class="sep"></div>
+      <a>🏆 Almacén de Virales</a><a>🎬 Recopilaciones</a><a>🧭 Centro de Mando</a>
+      <a>🌐 Página viral</a><a>💰 Web para AdSense</a><a>🧑‍💼 Web para clientes</a><a>👥 Clientes (CRM)</a>
+      <a class="on">🎓 ProfeTok</a>
+      <a>🤖 Centro de IA</a><a>🔴 Fake Live</a><a>🧠 Asistente IA</a>
+      <div class="sep"></div>
+      <a>⚙️ Ajustes</a>
+    </nav>
+    <div class="sideFoot">ShortForge + <b>ProfeTok</b><br>Juntos por una educación mejor 💙</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</div>
+      <div class="hero-logo">
+        <svg class="lib" width="58" height="63"><use href="#libretin"/></svg>
+        <div class="titwrap">
+          <div class="cc">ProfeTok</div>
+          <h1><span class="t1">AI Command</span> <span class="t2">Center</span></h1>
+          <div class="sub">Transformando la educación, creando oportunidades</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <div class="status-chip"><span class="dot"></span><div><b>Sistema Activo</b><span>Equipo de IA en línea</span></div>📈</div>
+        <div class="bell">🔔<i>2</i></div>
+        <div class="user"><span class="avatar">N</span><div><small>Bienvenido(a)</small><b>Noemi Albitres</b></div>▾</div>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <section class="grid metrics">
+      <div class="card metric"><div class="ic b1">🏫</div><div class="lbl">Colegios en foco</div>
+        <div class="big">24 <span class="up">▲ +12%</span></div><div class="foot">Meta: 30</div></div>
+      <div class="card metric"><div class="ic b2">🎬</div><div class="lbl">Campañas creadas</div>
+        <div class="big">8 <span class="up">▲ +25%</span></div><div class="foot">Este mes</div></div>
+      <div class="card metric"><div class="ic b3">✅</div><div class="lbl">Tareas completadas</div>
+        <div class="big">48 <span class="up">▲ +18%</span></div><div class="foot">Total: 67</div></div>
+      <div class="card metric"><div class="ic b4">⭐</div><div class="lbl">Proyectos activos</div>
+        <div class="big">5</div><div class="foot">En proceso</div></div>
+    </section>
+
+    <!-- WELCOME + TEAM + ACTIVITY -->
+    <section class="grid row2">
+      <div class="welcome">
+        <svg class="lib" width="112" height="122"><use href="#libretin"/></svg>
+        <div class="txt">
+          <h2>¡Hola, Noemi! 👋</h2>
+          <p>Tu equipo de IA está listo para trabajar en nuevos proyectos para <b>ProfeTok</b>.</p>
+          <button class="btn-main" data-demo>🚀 Iniciar un nuevo proyecto</button>
+        </div>
+      </div>
+      <div style="display:grid;gap:16px">
+        <div class="card team">
+          <h2>👥 Estado del Equipo <span class="chip-ok">✔ Óptimo</span></h2>
+          <div class="st"><span class="ok">✓</span> Director IA <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok">✓</span> Agente Comercial <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok work">⚙</span> Agente Marketing <span class="chip-ok" style="background:rgba(251,191,36,.15);color:#fde68a">Trabajando…</span></div>
+          <div class="st"><span class="ok">✓</span> Agente Desarrollador <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok">✓</span> Agente Auditor <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok">✓</span> Agente Educativo <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok">✓</span> Agente Investigador <span class="chip-ok">Listo</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY full -->
+    <section class="grid" style="grid-template-columns:1fr;margin-bottom:16px">
+      <div class="card act">
+        <h2>🕐 Actividad Reciente <span class="link" data-demo>Ver todo →</span></h2>
+        <div class="item"><span class="ai" style="background:rgba(34,197,94,.16)">✅</span> Campaña para 30 colegios completada <span class="tm">Hace 5 min</span></div>
+        <div class="item"><span class="ai" style="background:rgba(5,150,105,.16)">&lt;/&gt;</span> Mejora en el reproductor de videos <span class="tm">Hace 12 min</span></div>
+        <div class="item"><span class="ai" style="background:rgba(147,51,234,.16)">📣</span> Nuevo material educativo creado <span class="tm">Hace 18 min</span></div>
+        <div class="item"><span class="ai" style="background:rgba(56,189,248,.16)">📊</span> Análisis de rendimiento de videos <span class="tm">Hace 25 min</span></div>
+        <div class="item"><span class="ai" style="background:rgba(251,191,36,.16)">📋</span> Informe comercial generado <span class="tm">Hace 32 min</span></div>
+      </div>
+    </section>
+
+    <!-- CHAT + DEPTS -->
+    <section class="grid row3">
+      <div class="card chat">
+        <h2>💬 Chat con el Director IA <span class="modepill">🧠 Modo: Inteligente ▾</span></h2>
+        <div class="bubble">
+          <svg class="lib" width="42" height="46"><use href="#libretin"/></svg>
+          <div><div class="when">Ahora mismo</div>
+            <p>Soy tu <b>Director IA</b>. ¿En qué puedo ayudarte hoy? Puedes pedirme que investigue, cree una campaña, analice el código, prepare un plan o lo que necesites para ProfeTok.</p></div>
+        </div>
+        <div class="inp">
+          <input placeholder="Escribe tu petición aquí… Ej: Consigue 20 colegios para ProfeTok" readonly data-demo>
+          <button class="send" data-demo>➤</button>
+        </div>
+        <div class="quick">
+          <b data-demo>🎯 Buscar colegios</b><b data-demo>🎬 Crear video</b><b data-demo>📊 Analizar resultados</b>
+          <b data-demo>&lt;/&gt; Revisar código</b><b data-demo>📚 Material educativo</b>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:16px">
+          <h2>🏢 Departamentos de Agentes <span class="link" data-demo>Ver detalle →</span></h2>
+          <div class="grid depts">
+            <div class="dept d-com" data-demo><span class="di">🤝</span><div class="dn">Comercial</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+            <div class="dept d-mkt" data-demo><span class="di">📣</span><div class="dn">Marketing</div><div class="ds"><span class="sdot w"></span>Trabajando…</div></div>
+            <div class="dept d-dev" data-demo><span class="di">&lt;/&gt;</span><div class="dn">Desarrollo</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+            <div class="dept d-aud" data-demo><span class="di">🛡️</span><div class="dn">Auditoría</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+            <div class="dept d-edu" data-demo><span class="di">📖</span><div class="dn">Educativo</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+            <div class="dept d-inv" data-demo><span class="di">🔍</span><div class="dn">Investigador</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKFLOW -->
+    <section class="grid" style="grid-template-columns:1fr;margin-bottom:16px">
+      <div class="card">
+        <h2>🏆 Flujo de Trabajo · Proyecto actual: <span style="color:var(--celeste)">Campaña 30 Colegios</span>
+          <span class="chip-ok" style="margin-left:8px;background:rgba(251,191,36,.15);color:#fde68a">En progreso…</span></h2>
+        <div class="flow">
+          <div class="flowline"></div>
+          <div class="step done"><div class="circle">✓</div><div class="sn">1. Planificación</div><div class="sr">Director IA</div></div>
+          <div class="step done"><div class="circle">🔍</div><div class="sn">2. Investigación</div><div class="sr">Comercial</div></div>
+          <div class="step cur"><div class="circle">✏️</div><div class="sn">3. Creación</div><div class="sr">Marketing</div></div>
+          <div class="step"><div class="circle">🛡️</div><div class="sn">4. Revisión</div><div class="sr">Auditoría</div></div>
+          <div class="step"><div class="circle">🚀</div><div class="sn">5. Resultado</div><div class="sr">Listo para usar</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS + KANBAN -->
+    <section class="grid row4">
+      <div class="card">
+        <h2>⭐ Centro de Proyectos <span class="link" data-demo>+ Nuevo</span></h2>
+        <div class="proj"><span class="pi" style="background:rgba(37,99,235,.2)">🏫</span>
+          <div style="flex:1"><div class="pn">Campaña 30 Colegios</div><div class="pm">Comercial · Marketing · Auditoría</div>
+            <div class="bar"><i style="width:60%"></i></div></div><span class="pp">60%</span></div>
+        <div class="proj"><span class="pi" style="background:rgba(147,51,234,.2)">📱</span>
+          <div style="flex:1"><div class="pn">Contenido redes (dic)</div><div class="pm">Marketing</div>
+            <div class="bar"><i style="width:40%"></i></div></div><span class="pp">40%</span></div>
+        <div class="proj"><span class="pi" style="background:rgba(2,132,199,.2)">🔬</span>
+          <div style="flex:1"><div class="pn">Investigación de mercado</div><div class="pm">Investigador · Educativo</div>
+            <div class="bar"><i style="width:80%"></i></div></div><span class="pp">80%</span></div>
+        <div class="proj"><span class="pi" style="background:rgba(5,150,105,.2)">🎥</span>
+          <div style="flex:1"><div class="pn">3 videos promocionales</div><div class="pm">Marketing · Desarrollo</div>
+            <div class="bar"><i style="width:25%"></i></div></div><span class="pp">25%</span></div>
+      </div>
+
+      <div class="card">
+        <h2>🧩 Sala de Colaboración <span class="muted" style="font-size:.76rem;font-weight:400;margin-left:auto">tablero de tareas</span></h2>
+        <div class="kan">
+          <div class="col"><h3>Pendiente <span class="n">2</span></h3>
+            <div class="task"><div class="tt">Lista de 30 directores</div><span class="tag com">🤝 Comercial</span></div>
+            <div class="task"><div class="tt">Guion video «3 pasos»</div><span class="tag mkt">📣 Marketing</span></div>
+          </div>
+          <div class="col"><h3>En curso <span class="n">2</span></h3>
+            <div class="task"><div class="tt">Afiche de campaña</div><span class="tag mkt">📣 Marketing</span></div>
+            <div class="task"><div class="tt">Benchmark competidores</div><span class="tag inv">🔍 Investigador</span></div>
+          </div>
+          <div class="col"><h3>En revisión <span class="n">1</span></h3>
+            <div class="task"><div class="tt">Presentación a directores</div><span class="tag aud">🛡️ Auditoría</span></div>
+          </div>
+          <div class="col"><h3>Aprobado <span class="n">2</span></h3>
+            <div class="task"><div class="tt">Argumentario pedagógico</div><span class="tag edu">📖 Educativo</span></div>
+            <div class="task"><div class="tt">Plan de prospección</div><span class="tag com">🤝 Comercial</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="foot-note">🔒 Maqueta visual · Apartado ProfeTok dentro de ShortForge · No conectado · No toca la plataforma educativa ProfeTok · Datos de ejemplo</div>
+  </main>
+</div>
+
+<div id="toast">🔎 Esto es solo una maqueta visual — todavía no está conectado.</div>
+<script>
+  // Único JS: menú móvil + aviso honesto de "maqueta" (NO simula agentes trabajando)
+  var t=document.getElementById('toast'),tm;
+  document.querySelectorAll('[data-demo]').forEach(function(el){
+    el.addEventListener('click',function(e){e.preventDefault();
+      t.classList.add('show');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('show')},2200);});
+  });
+</script>
+</body>
+</html>
