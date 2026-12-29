@@ -1,3 +1,6 @@
+9.275.0 · 📣 Comunicados al costado de la foto (Inicio de la familia)
+- Ahora Comunicados aparece arriba, a la derecha de la tarjeta del alumno (ese espacio quedaba vacío). En celular se acomoda solo debajo.
+
 9.274.0 · 📣 Comunicados arriba en el Inicio de la familia
 - En la vista de la familia, la sección de Comunicados ahora sale cerca del inicio (debajo de los indicadores), para que se vea de una sin bajar.
 
