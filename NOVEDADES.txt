@@ -1,3 +1,10 @@
+9.260.0 · 🧭 ProfeTok AI Command Center (Paso 1) — la sección «ProfeTok» de ShortForge ahora es un centro de mando con IA
+- La sección 🎓 ProfeTok del panel se renovó: ahora es el «AI Command Center» con tu mascota, estado del equipo y departamentos de agentes (Comercial, Marketing, Desarrollo, Auditoría, Educativo, Investigador y AI Video Studio).
+- 💬 El «Chat con el Director IA» YA FUNCIONA: le pides un plan para conseguir colegios, una campaña, un guion de video o un análisis, y responde en vivo usando tu IA gratis (las mismas claves de Ajustes → Claves). Si no responde, revisa que tengas una clave de IA puesta (ej. Gemini).
+- 🚧 Los demás departamentos y el AI Video Studio salen marcados «en construcción»: se irán activando por fases. Las cifras del tablero son de ejemplo (no son datos reales todavía).
+- 🔒 Nada de la plataforma educativa (localhost:3400), tus alumnos ni los demás módulos de ShortForge se tocó. Toda la configuración de siempre (encender ProfeTok, correo de dueño, enlace de prueba) sigue ahí, en el desplegable «⚙️ Configuración de la plataforma ProfeTok» al final de la vista.
+- Por dentro: reusa el orquestador Fase A (aislado) y lib/ai.js sin modificarlo. Tras instalar, haz Ctrl+F5 para ver la vista nueva.
+
 9.259.0 · 👋 Mensaje de bienvenida para cada usuario nuevo
 - Todo usuario que se registra (docente, director, secretaría) o entra por primera vez (familias y alumnos) ve un saludo de bienvenida dentro de la app, UNA sola vez, con un texto según su rol (al docente: crear aula → agregar alumnos → tomar asistencia; a la familia: seguir el avance y activar avisos).
 - Es dentro de la app, así que llega SIEMPRE (no depende de que el correo esté configurado). El correo de bienvenida existente se mantiene si el dueño configuró el envío.

@@ -719,6 +719,25 @@ async function api(u, q, U, r) {
     const nombre = decodeURIComponent(q.headers['x-name'] || 'archivo').slice(0, 120);
     return require('./lib/adjuntos').guardar(nombre, await body(q, 60e6));
   }
+  // 🧭 ProfeTok AI Command Center · Chat del Director IA (vista nueva, en construcción).
+  // Reusa el orquestador Fase A (profetok-ai/, aislado) que a su vez usa lib/ai.js SIN modificarlo.
+  if (u === '/api/profetok/director' && P) {
+    const o = await json(q);
+    const texto = String(o.texto || '').replace(/\s+/g, ' ').slice(0, 4000).trim();
+    if (!texto) throw new Error('Escribe tu pedido para el Director IA');
+    const sys = 'Eres el Director IA del ProfeTok AI Command Center de ShortForge. Coordinas un equipo de agentes (Comercial, Marketing, Desarrollo, Auditoría, Educativo, Investigador y AI Video Studio) para ayudar al dueño de ProfeTok a conseguir colegios, crear campañas y producir contenido. Responde en español peruano: claro, concreto y accionable, con pasos numerados cuando ayude. Esta vista está EN CONSTRUCCIÓN: si te piden ejecutar algo que todavía no está conectado (crear una campaña real, publicar, buscar colegios en vivo), no finjas que ya lo hiciste; explica el plan exacto que seguirías y qué agente lo haría. Nunca inventes datos reales de colegios, alumnos ni cifras.';
+    const messages = [{ role: 'system', content: sys }, { role: 'user', content: texto }];
+    r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' });
+    r.flushHeaders();
+    try {
+      const { crearOrquestador } = require('./profetok-ai/orquestador/orquestador');
+      const orq = (global.__orqProfetok = global.__orqProfetok || crearOrquestador());
+      const res = await orq.responder(messages, { rol: 'dueño', contexto: 'command-center' }, { stream: true, onDelta: d => r.write(d) });
+      if (res && res.llm === false) await ai.askStream(messages, d => r.write(d), { max: 1200 }); // si la clasificación lo mandó a voz/ocr, respondemos igual con texto
+    } catch (e) { r.write('\n\n⚠ El Director IA no pudo responder: ' + (e.message || 'revisa tus claves de IA en Ajustes → Claves') + '.'); }
+    r.end();
+    return STREAMED;
+  }
   if (u === '/api/chat') {
     const o = await json(q);
     const hist = (o.messages || []).slice(-20).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || ''), adj: m.adj }));

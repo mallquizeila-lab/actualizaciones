@@ -791,7 +791,8 @@ VIEWS.centroia = () => {
 };
 // ---- 🎓 Libretín (sistema para docentes y familias, se cobra por membresía) ----
 let LB = null, LBt = 0;
-const cargarLB = () => api('/api/libretin').then(r => { LB = r; LBt = Date.now(); if (tab === 'profetok') render(); }).catch(() => {});
+let ptMsgs = [], ptBusy = false; // 🧭 Command Center · chat del Director IA
+const cargarLB = () => api('/api/libretin').then(r => { LB = r; LBt = Date.now(); if (tab === 'profetok' && !ptBusy) render(); }).catch(() => {});
 function libretinCard() {
   if (!LB || Date.now() - LBt > 5000) cargarLB(); const l = LB || {};
   return `<div class="card" style="border:2px solid #7dd3fc"><h2>🎓 ProfeTok · sistema para docentes y familias</h2><p class="hint">Asistencia, notas, tareas, bitácora, alertas tempranas y panel para padres. Los docentes pagan su membresía por Yape/Plin y tú la apruebas en tu panel de dueño. Funciona aparte de Yupitok (sin anuncios).</p>
@@ -807,15 +808,77 @@ function libretinCard() {
   ${l.log?.length ? `<details style="margin-top:8px"${l.log.some(x => /error|Error|ERR|salió mal|EADDRINUSE|no se/i.test(x)) ? ' open' : ''}><summary class="hint" style="cursor:pointer">🩺 Registro de ProfeTok (para revisar errores)</summary><pre style="white-space:pre-wrap;font-size:.78rem;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:10px;max-height:240px;overflow:auto">${esc(l.log.join('\n'))}</pre></details>` : ''}
   <p class="hint" style="margin-top:8px">🌐 Para verlo en internet: en Cloudflare → Zero Trust → Networks → Tunnels → tu túnel → «Public Hostname» → agrega tu dominio (ej. profetok.com) con servicio <b>http://localhost:3400</b>. Es el mismo túnel de la página viral.</p></div>`;
 }
-VIEWS.profetok = () => `<h1>🎓 ProfeTok</h1><p class="sub">Tu sistema para docentes y familias (con membresías). Su personaje y asistente con IA es Libretín.</p>
-  ${libretinCard()}
+// 🧭 Chat del Director IA (funciona de verdad; reusa el orquestador + lib/ai.js)
+function ptMsgsHtml() {
+  if (!ptMsgs.length) return `<div class="ptempty">👋 Soy tu <b>Director IA</b>. Pídeme un plan para conseguir colegios, una campaña, un guion de video o un análisis. <span class="hint">El chat ya funciona con tu IA; los departamentos se irán activando.</span></div>`;
+  return ptMsgs.map((m, i) => `<div class="ptmsg ${m.role}${ptBusy && i === ptMsgs.length - 1 && m.role === 'assistant' ? ' live' : ''}">${m.role === 'assistant' ? (md(m.content) || '…') : esc(m.content)}</div>`).join('');
+}
+const PT_EQUIPO = [['🧠 Director IA', 'ok'], ['🤝 Agente Comercial', 'wip'], ['📣 Agente Marketing', 'wip'], ['💻 Agente Desarrollador', 'wip'], ['🛡️ Agente Auditor', 'wip'], ['🎓 Agente Educativo', 'wip'], ['🔎 Agente Investigador', 'wip'], ['🎬 AI Video Studio', 'wip']];
+const PT_DEPTOS = [['🤝', 'Comercial', '#f6c343'], ['📣', 'Marketing', '#b39ddb'], ['💻', 'Desarrollo', '#4dd0a7'], ['🛡️', 'Auditoría', '#ffb074'], ['🎓', 'Educativo', '#7fd1f0'], ['🔎', 'Investigador', '#f48fb1'], ['🎬', 'AI Video Studio', '#90caf9']];
+VIEWS.profetok = () => `<style>
+  .ptcc{--bg:#0f1b34;--pan:#17254a;--pan2:#1d2e58;--bd:#2b3f73;--tx:#eaf1ff;--mut:#9fb2d8;--brand:#ffd54a;color:var(--tx)}
+  .ptcc h1,.ptcc h2,.ptcc h3{color:var(--tx)}
+  .ptwrap{background:var(--bg);border-radius:18px;padding:18px;border:1px solid var(--bd)}
+  .ptbanner{background:#4a3a0e;border:1px solid #8a6d13;color:#ffe9a8;border-radius:12px;padding:9px 14px;font-size:.86rem;margin-bottom:14px}
+  .pthead{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .ptlogo{font-size:34px}
+  .ptname{font-size:1.5rem;font-weight:800;line-height:1.1}.ptname b{color:var(--brand)}
+  .ptname small{display:block;font-size:.8rem;font-weight:500;color:var(--mut)}
+  .pttiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:8px}
+  .pttile{background:var(--pan);border:1px solid var(--bd);border-radius:14px;padding:14px}
+  .pttile .n{font-size:1.9rem;font-weight:800}.pttile .t{color:var(--mut);font-size:.82rem}
+  .ptgrid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:860px){.ptgrid{grid-template-columns:1fr}}
+  .ptcard{background:var(--pan);border:1px solid var(--bd);border-radius:16px;padding:16px}
+  .ptcard h3{margin:0 0 10px;font-size:1rem}
+  .ptchat{display:flex;flex-direction:column;height:420px}
+  .ptmsgs{flex:1;overflow:auto;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+  .ptempty{color:var(--mut);font-size:.9rem;line-height:1.5}
+  .ptmsg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:.92rem;line-height:1.5;white-space:pre-wrap}
+  .ptmsg.user{align-self:flex-end;background:var(--brand);color:#1a1300;font-weight:500}
+  .ptmsg.assistant{align-self:flex-start;background:var(--pan2);border:1px solid var(--bd)}
+  .ptmsg.assistant p{margin:.3em 0}.ptmsg.assistant ol,.ptmsg.assistant ul{margin:.3em 0 .3em 1.1em}
+  .ptin{display:flex;gap:8px;margin-top:10px}
+  .ptin textarea{flex:1;height:48px;resize:vertical;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px}
+  .ptrow{display:flex;flex-direction:column;gap:8px}
+  .ptitem{display:flex;align-items:center;justify-content:space-between;background:var(--pan2);border:1px solid var(--bd);border-radius:10px;padding:8px 11px;font-size:.88rem}
+  .ptbadge{font-size:.72rem;padding:2px 9px;border-radius:999px;font-weight:700}
+  .ptbadge.ok{background:#17502f;color:#7cf0ad}.ptbadge.wip{background:#4a3a0e;color:#ffd98a}
+  .ptdeptos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+  .ptdep{border-radius:14px;padding:14px;color:#0c1326;font-weight:700;position:relative;min-height:74px}
+  .ptdep small{display:block;font-weight:600;font-size:.72rem;opacity:.85;margin-top:4px}
+  .ptquick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .ptquick button{background:var(--pan2);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer}
+</style>
+<div class="ptcc"><div class="ptwrap">
+  <div class="ptbanner">🚧 <b>Vista nueva en construcción.</b> El <b>Chat del Director IA</b> ya funciona de verdad (usa tu IA gratis). Los departamentos y el AI Video Studio se irán activando uno por uno. Las cifras de abajo son <b>de ejemplo</b>.</div>
+  <div class="pthead"><span class="ptlogo">🦉</span><div class="ptname"><span>ProfeTok <b>AI Command Center</b></span><small>Transformando la educación, creando oportunidades</small></div></div>
+  <div class="pttiles">
+    <div class="pttile"><div class="n">—</div><div class="t">🏫 Colegios en foco</div></div>
+    <div class="pttile"><div class="n">—</div><div class="t">📣 Campañas creadas</div></div>
+    <div class="pttile"><div class="n">—</div><div class="t">✅ Tareas completadas</div></div>
+    <div class="pttile"><div class="n">—</div><div class="t">⭐ Proyectos activos</div></div>
+  </div>
+  <div class="ptgrid">
+    <div class="ptcard"><h3>💬 Chat con el Director IA <span class="ptbadge ok">funciona</span></h3>
+      <div class="ptchat"><div class="ptmsgs" id="ptMsgs">${ptMsgsHtml()}</div>
+        <div class="ptin"><textarea id="ptIn" placeholder="Ej.: Dame un plan para conseguir 10 colegios este mes…" ${ptBusy ? 'disabled' : ''}></textarea><button class="b" data-act="ptSend" ${ptBusy ? 'disabled' : ''}>Enviar</button></div>
+        <div class="ptquick">${['Plan para conseguir 10 colegios este mes', 'Escribe un guion de video de 30s para Facebook', 'Ideas de campaña para directores de colegio'].map(x => `<button data-act="ptQuick" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      </div></div>
+    <div class="ptcard"><h3>👥 Estado del equipo</h3><div class="ptrow">${PT_EQUIPO.map(([n, s]) => `<div class="ptitem"><span>${n}</span><span class="ptbadge ${s}">${s === 'ok' ? 'Listo' : 'En construcción'}</span></div>`).join('')}</div></div>
+  </div>
+  <div class="ptcard" style="margin-top:14px"><h3>🗂️ Departamentos de agentes <span class="hint" style="color:var(--mut)">(se activan por fases)</span></h3>
+    <div class="ptdeptos">${PT_DEPTOS.map(([e, t, c]) => `<div class="ptdep" style="background:${c}">${e} ${t}<small>En construcción</small></div>`).join('')}</div></div>
+</div></div>
+<details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">⚙️ Configuración de la plataforma ProfeTok (encender, correo de dueño, enlace de prueba)</summary>
+  <div style="margin-top:12px">${libretinCard()}
   <div class="card"><h2>📋 Cómo probarlo y venderlo</h2><ol style="line-height:1.7;margin:0;padding-left:20px">
   <li><b>Enciéndelo</b> arriba con tu correo y tu Yape. Entra con «Abrir en este equipo».</li>
   <li><b>Como docente:</b> «Probar gratis» → crea un aula → pega la lista de alumnos → asistencia, notas y 🤖 Mi asistente.</li>
   <li><b>Como papá:</b> en Alumnos toca 👨‍👩‍👧 → copia el enlace → ábrelo en una ventana de incógnito.</li>
   <li><b>Como dueño:</b> entra con tu correo y la contraseña de arriba → apruebas pagos, cambias precios y envías campañas.</li>
   <li><b>Para internet:</b> compra el dominio (profetok.com y profetok.pe) y conéctalo al túnel de Cloudflare → <code>http://localhost:3400</code>.</li>
-  <li><b>Correos:</b> crea tu cuenta gratis en Brevo con hola@profetok.com y pega la API key en tu panel de dueño de ProfeTok.</li></ol></div>`;
+  <li><b>Correos:</b> crea tu cuenta gratis en Brevo con hola@profetok.com y pega la API key en tu panel de dueño de ProfeTok.</li></ol></div></div></details>`;
 VIEWS.viral = () => {
   if (!VS || Date.now() - VSt > 4000) loadViral().catch(() => {});
   const v = VS || {};
@@ -1973,7 +2036,28 @@ document.addEventListener('change', guard(async e => {
   if (t.dataset.actChange === 'date') { await api('/api/job/action', { id: t.dataset.id, action: 'date', date: t.value }); toast('Fecha cambiada'); await refresh(true); }
   if (t.dataset.cup) { readChannel(); await api('/api/channel', edit); await uploadFile(t.files[0], { kind: t.dataset.cup, channel: edit.id, char: t.dataset.cid }); await refresh(); edit = JSON.parse(JSON.stringify(S.channels.find(c => c.id === edit.id))); drawChannel(); toast('Imagen subida'); }
 }));
-document.addEventListener('keydown', e => { if (e.target.id === 'chatIn' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ACT.send(); } });
+// 🧭 Command Center · chat del Director IA
+Object.assign(ACT, {
+  ptQuick: el => { const i = $('#ptIn'); if (i) { i.value = el.dataset.q || ''; i.focus(); } },
+  ptSend: guard(async () => {
+    const el = $('#ptIn'); if (!el) return; const t = el.value.trim(); if (ptBusy || !t) return;
+    ptMsgs.push({ role: 'user', content: t }); el.value = ''; ptBusy = true;
+    const m = { role: 'assistant', content: '' }; ptMsgs.push(m); render();
+    try {
+      const r = await fetch('/api/profetok/director', { method: 'POST', headers: { 'x-sf': '1', 'content-type': 'application/json' }, body: JSON.stringify({ texto: t }) });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Error ' + r.status);
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        m.content += dec.decode(value, { stream: true });
+        const live = document.querySelector('.ptmsg.live');
+        if (live) { live.innerHTML = md(m.content); const box = $('#ptMsgs'); if (box) box.scrollTop = box.scrollHeight; } else if (tab === 'profetok') render();
+      }
+    } catch (e) { m.content += '⚠ ' + e.message; }
+    finally { ptBusy = false; ptMsgs = ptMsgs.slice(-40); if (tab === 'profetok') render(); }
+  })
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { if (e.target.id === 'chatIn') { e.preventDefault(); ACT.send(); } else if (e.target.id === 'ptIn') { e.preventDefault(); ACT.ptSend(); } } });
 
 refresh(true).catch(e => { $('#main').innerHTML = `<div class="card">No se pudo conectar con el servidor. ¿Está abierta la ventana de ShortForge? (${esc(e.message)})</div>`; });
 setInterval(() => refresh().catch(() => {}), 3000);
