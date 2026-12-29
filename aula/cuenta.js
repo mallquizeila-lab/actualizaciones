@@ -31,6 +31,18 @@ function crear({ db, q, q1, run, hashPass, nuevaSesion, correo, getS, limpio, ve
     const ok = u.rol === 'dueno' || (['docente', 'director'].includes(u.rol) && v.rol === 'padre' && q('select alumno_id from familia where padre_id=?', v.id).some(f => veAlumno(u, f.alumno_id))) || (u.rol === 'director' && v.colegio_id === u.colegio_id && ['docente', 'secretaria'].includes(v.rol));
     if (!ok) throw 403; audit(u.id, 'enlace de contraseña', 'para ' + v.id); return { url: enlace(v.id, 24), nombre: v.nombre, telefono: v.telefono || '' };
   };
+  // 📧 enviar el enlace de recuperación DIRECTO al correo del usuario (dueño a cualquiera; director a su equipo/familias). Nunca mostramos la contraseña: va cifrada.
+  API['POST /api/clave-correo'] = async ({ u, b }) => {
+    const v = b.email && u.rol === 'dueno' ? q1('select * from usuarios where email=?', String(b.email).toLowerCase().trim()) : q1('select * from usuarios where id=?', +b.usuario_id); if (!v) throw 404;
+    const ok = u.rol === 'dueno' || (['docente', 'director'].includes(u.rol) && v.rol === 'padre' && q('select alumno_id from familia where padre_id=?', v.id).some(f => veAlumno(u, f.alumno_id))) || (u.rol === 'director' && v.colegio_id === u.colegio_id && ['docente', 'secretaria'].includes(v.rol));
+    if (!ok) throw 403;
+    if (!v.email || !emailOk(v.email)) throw 'Esta cuenta no tiene un correo válido. Usa el enlace por WhatsApp o copiándolo.';
+    if (v.no_correo) throw 'Esta familia marcó que no recibe correos. Usa el enlace por WhatsApp o copiándolo.';
+    if (!correo.listo() || !base()) throw 'El correo todavía no está configurado (ve a 📧 Correos y conecta Brevo gratis). Mientras tanto, usa el enlace por WhatsApp o copiándolo.';
+    const url = enlace(v.id, 24), { html, texto } = correo.plantilla({ colegio: 'ProfeTok', titulo: '🔑 Crea tu nueva contraseña', saludo: `Hola ${String(v.nombre || '').split(' ')[0]} 👋`, cuerpo: 'Te enviamos un enlace para crear una nueva contraseña de tu cuenta de ProfeTok (vale 24 horas y se usa una sola vez).\n\nSi no lo pediste, ignora este correo: tu contraseña sigue igual.', boton: 'Crear nueva contraseña', enlace: url, tipo: 'otro' });
+    await correo.enviar({ para: v.email, asunto: '🔑 Tu enlace para cambiar la contraseña de ProfeTok', html, texto, deNombre: 'ProfeTok' });
+    audit(u.id, 'envió enlace de contraseña por correo', 'a ' + v.id); return { ok: 1, email: v.email };
+  };
   return { API, LIBRES };
 }
 module.exports = { crear };

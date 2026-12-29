@@ -1,3 +1,7 @@
+9.283.0 · 📧 Enviar el enlace de nueva contraseña al correo (1 clic)
+- En el botón 🔑 (panel del dueño: Cuentas; y en el equipo/familias del director) ahora hay un botón «📧 Enviar al correo»: manda el enlace de recuperación directo al correo del usuario. También queda WhatsApp y Copiar.
+- Nota de seguridad: las contraseñas NO se muestran en texto (van cifradas, Ley 29733). Lo correcto es este enlace de un solo uso (vale 24 h) para que la persona cree su nueva contraseña.
+
 9.282.0 · 🔒 Mensajes a Secretaría: ya NO llegan a la dirección
 - Un mensaje de la familia dirigido a Secretaría lo ve SOLO la secretaria. La dirección lo ve únicamente si el colegio no tiene secretaria (respaldo), y el docente solo si no hay ni secretaria ni dirección. Afecta bandeja, badge «Familias» y la campanita.
 
