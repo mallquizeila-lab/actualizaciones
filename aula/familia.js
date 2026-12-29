@@ -7,6 +7,14 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   create index if not exists ju_al on justificaciones(alumno_id, estado); create index if not exists me_doc on mensajes(docente_id, id); create index if not exists me_pa on mensajes(padre_id, id);`);
   try { db.exec("alter table mensajes add column de text default 'padre'"); } catch (e) {} // quién inició el mensaje: 'padre' (lo habitual) o 'docente' (cuando la docente escribe a la familia desde la ficha)
   const aulaDeAlumno = id => q1('select x.* from alumnos a join aulas x on x.id=a.aula_id where a.id=?', +id);
+  // 👩‍🏫 Docentes del alumno: el tutor del aula + los docentes de área asignados por cobertura. El padre elige a cuál escribir.
+  const docentesDeAula = au => {
+    if (!au) return []; const out = [], vistos = new Set();
+    const add = id => { if (!id || vistos.has(id)) return; vistos.add(id); const d = q1("select id, nombre, especialidad from usuarios where id=? and activo=1 and rol='docente'", id); if (d) out.push({ id: d.id, nombre: d.nombre, especialidad: d.especialidad || '', tutor: id === au.docente_id }); };
+    add(au.docente_id);
+    for (const r of q('select usuario_id from cobertura where aula_id=?', au.id)) add(r.usuario_id);
+    return out;
+  };
   const pila = n => String(n || '').trim().split(/\s+/)[0] || '';
   const esPadre = u => ['padre', 'alumno'].includes(u.rol);
   const avisarDocente = (did, titulo, cuerpo) => pushUsuario(did, { title: titulo, body: cuerpo, url: '/#/inicio', icon: '/icono-192.png', tag: 'profetok-docente', vibrate: [120, 80, 120, 80, 320] }).catch(() => {});
@@ -58,14 +66,17 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
     if (!esPadre(u) || !veAlumno(u, b.alumno_id)) throw 403; const texto = limpio(b.texto, 1500); if (texto.length < 3) throw 'Escribe tu mensaje';
     const au = aulaDeAlumno(b.alumno_id); if (!au?.docente_id) throw 'El aula aún no tiene docente asignado';
     if (q1("select count(*) n from mensajes where padre_id=? and creado>datetime('now','-1 day')", u.id).n >= 10) throw 'Enviaste muchos mensajes hoy. Espera la respuesta de la docente 🙂';
-    const tipo = ['reunion', 'secretaria'].includes(b.tipo) ? b.tipo : 'mensaje', id = run('insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto) values(?,?,?,?,?)', +b.alumno_id, u.id, au.docente_id, tipo, texto).lastInsertRowid;
+    const tipo = ['reunion', 'secretaria'].includes(b.tipo) ? b.tipo : 'mensaje';
+    // 👩‍🏫 ¿a qué docente? el padre puede elegir entre los docentes del alumno; si no elige o no es válido, va al tutor del aula.
+    const docs = docentesDeAula(au), elegido = docs.find(d => d.id === +b.docente_id); const destDoc = (tipo !== 'secretaria' && elegido) ? elegido.id : au.docente_id;
+    const id = run('insert into mensajes(alumno_id, padre_id, docente_id, tipo, texto) values(?,?,?,?,?)', +b.alumno_id, u.id, destDoc, tipo, texto).lastInsertRowid;
     const al = q1('select nombres from alumnos where id=?', +b.alumno_id);
     if (tipo === 'secretaria') { // va SOLO a la secretaría; si no hay, a la dirección; si tampoco, al docente (para que nunca se pierda)
       const secs = q("select id from usuarios where colegio_id=? and rol='secretaria' and activo=1", au.colegio_id);
       const dest = secs.length ? secs : q("select id from usuarios where colegio_id=? and rol='director' and activo=1", au.colegio_id);
       if (dest.length) dest.forEach(s => avisarDocente(s.id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120)));
       else avisarDocente(au.docente_id, `💼 Mensaje para Secretaría · ${pila(al.nombres)}`, texto.slice(0, 120));
-    } else avisarDocente(au.docente_id, tipo === 'reunion' ? `📅 Pedido de reunión · ${pila(al.nombres)}` : `💬 Mensaje de la familia de ${pila(al.nombres)}`, texto.slice(0, 120));
+    } else avisarDocente(destDoc, tipo === 'reunion' ? `📅 Pedido de reunión · ${pila(al.nombres)}` : `💬 Mensaje de la familia de ${pila(al.nombres)}`, texto.slice(0, 120));
     return { id };
   };
   API['POST /api/mensaje-responder'] = async ({ u, b }) => {
@@ -97,22 +108,26 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   };
   // bandeja del docente: justificaciones pendientes y mensajes
   API['GET /api/bandeja'] = async ({ u }) => {
-    if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
-    const enA = `(${aulas.join(',')})`;
+    if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria';
+    const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id);
+    const enA = aulas.length ? `(${aulas.join(',')})` : '(0)';
     // Los mensajes «para Secretaría» los ve SOLO la secretaria; la dirección solo si no hay secretaria; el docente solo si no hay ni secretaria ni dirección.
     const filtroSec = veSecretaria(u) ? '' : " and coalesce(m.tipo,'mensaje') <> 'secretaria'";
     const just = q(`select j.*, a.nombres, a.apellidos, p.nombre padre from justificaciones j join alumnos a on a.id=j.alumno_id join usuarios p on p.id=j.padre_id where a.aula_id in ${enA} and j.estado='pendiente' order by j.id desc limit 50`);
-    const msj = q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA}${filtroSec} order by (m.respuesta is null) desc, m.id desc limit 50`);
+    // Dirección/secretaría: todos los mensajes de sus aulas. Docente: SOLO los dirigidos a él (como tutor o como docente de área por cobertura).
+    const msj = verTodo
+      ? q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA}${filtroSec} order by (m.respuesta is null) desc, m.id desc limit 50`)
+      : q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where m.docente_id=?${filtroSec} order by (m.respuesta is null) desc, m.id desc limit 50`, u.id);
     return { justificaciones: just, mensajes: msj, pendientes: just.length + msj.filter(m => !m.respuesta && !m.leido_docente).length };
   };
   // lo que ve la familia en la ficha de su hijo
   API['GET /api/familia-extra'] = async ({ u, url }) => {
     const aid = +url.searchParams.get('alumno'); if (!veAlumno(u, aid)) throw 403;
     const auX = aulaDeAlumno(aid); const tieneSec = auX ? q1("select count(*) n from usuarios where colegio_id=? and rol='secretaria' and activo=1", auX.colegio_id).n : 0;
-    return { secretaria: tieneSec > 0, leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
+    return { secretaria: tieneSec > 0, docentes: docentesDeAula(auX), leidos: q('select comunicado_id from leidos where usuario_id=?', u.id).map(x => x.comunicado_id),
       faltas: q("select s.fecha, s.estado, (select estado from justificaciones j where j.alumno_id=s.alumno_id and j.fecha=s.fecha order by id desc limit 1) just from asistencia s where s.alumno_id=? and s.estado in ('F','J') and s.fecha>=date('now','-30 days') order by s.fecha desc", aid),
       // Canal privado docente ↔ apoderado (hablan del alumno): cada apoderado ve solo SU conversación; el historial queda guardado, no se borra en el uso normal.
-      mensajes: esPadre(u) ? q("select id, tipo, texto, respuesta, creado, respondido, coalesce(de,'padre') de from mensajes where alumno_id=? and (padre_id=? or (coalesce(de,'padre')='docente' and padre_id is null)) order by id desc limit 40", aid, u.id) : [] };
+      mensajes: esPadre(u) ? q("select m.id, m.tipo, m.texto, m.respuesta, m.creado, m.respondido, coalesce(m.de,'padre') de, d.nombre docenteNombre, d.especialidad docenteEsp from mensajes m left join usuarios d on d.id=m.docente_id where m.alumno_id=? and (m.padre_id=? or (coalesce(m.de,'padre')='docente' and m.padre_id is null)) order by m.id desc limit 40", aid, u.id) : [] };
   };
   return { API };
 }

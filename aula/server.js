@@ -388,7 +388,12 @@ API['GET /api/yo'] = async ({ u }) => {
   if (esStaff(u) && u.colegio_id) r.editaColegio = ['director', 'secretaria'].includes(u.rol) || (u.rol === 'docente' && !q1("select 1 from usuarios where colegio_id=? and rol in ('director','secretaria') and id<>? and activo=1", u.colegio_id, u.id));
   if (esStaff(u) && u.colegio_id) { const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const au = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); // 📬 mensajes de familias sin responder + justificaciones pendientes (para el badge del menú «Familias»)
     const fSec = filtroSecSQL(u); // los mensajes para Secretaría solo cuentan para quien corresponde
-    r.msjPend = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec}) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0; }
+    const enA = au.length ? `(${au.join(',')})` : '(0)';
+    // Dirección/secretaría: mensajes de sus aulas. Docente: SOLO los dirigidos a él (tutor o docente de área). Justificaciones: siempre por aula (tutoría).
+    const mCount = verTodo
+      ? `(select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in ${enA} and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec})`
+      : `(select count(*) from mensajes m where m.docente_id=${+u.id} and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec})`;
+    r.msjPend = q1(`select ${mCount} + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in ${enA} and j.estado='pendiente') n`).n; }
   if (u.rol === 'padre' || u.rol === 'alumno') { const cc = {}; r.hijos = q('select a.id, a.nombres, a.apellidos, a.foto is not null foto, x.nombre aula, x.grado, x.vacacional, x.colegio_id from familia f join alumnos a on a.id=f.alumno_id join aulas x on x.id=a.aula_id where f.padre_id=?', u.id).filter(h => !h.vacacional || vacacionalActivo(cc[h.colegio_id] || (cc[h.colegio_id] = q1('select * from colegios where id=?', h.colegio_id)))); }
   if (esStaff(u)) r.aulas = q(`select x.*, (select count(*) from alumnos where aula_id=x.id) alumnos, coalesce(nullif(x.docente_nombre,''), u.nombre) docente from aulas x left join usuarios u on u.id=x.docente_id where ${u.rol === 'docente' ? 'x.id in (select id from aulas where docente_id=? union select aula_id from cobertura where usuario_id=?)' : (u.rol === 'director' || u.rol === 'secretaria') ? 'x.colegio_id=?' : '1=1 or ?'} order by x.id`, ...(u.rol === 'docente' ? [u.id, u.id] : [u.colegio_id || 0]));
   if (u.rol === 'director' || u.rol === 'secretaria') { r.docentes = q("select id, nombre, email, carrera, alcance, (select group_concat(aula_id) from cobertura where usuario_id=usuarios.id) coberturaAulas from usuarios where colegio_id=? and rol='docente' and activo=1", u.colegio_id); r.secretarias = q("select id, nombre, email from usuarios where colegio_id=? and rol='secretaria' and activo=1", u.colegio_id); }
@@ -413,7 +418,11 @@ API['GET /api/pendientes'] = async ({ u }) => {
   const verTodo = u.rol === 'director' || u.rol === 'secretaria';
   const au = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id);
   const fSec = filtroSecSQL(u); // los mensajes para Secretaría solo cuentan para quien corresponde (secretaria; dirección si no hay secretaria)
-  const msj = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec}) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0;
+  const enA = au.length ? `(${au.join(',')})` : '(0)';
+  const mCount = verTodo
+    ? `(select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in ${enA} and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec})`
+    : `(select count(*) from mensajes m where m.docente_id=${+u.id} and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec})`;
+  const msj = q1(`select ${mCount} + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in ${enA} and j.estado='pendiente') n`).n;
   let rec = 0; try { rec = recadosM.pendientesDe(u) || 0; } catch (e) {}
   return { n: msj + rec, msj, rec }; // desglose para refrescar en vivo los badges «Familias» y «Recados»
 };

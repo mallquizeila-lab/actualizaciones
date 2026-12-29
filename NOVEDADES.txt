@@ -1,3 +1,7 @@
+9.287.0 · 💬 La familia elige a qué docente escribir (varios docentes)
+- En secundaria/instituto el alumno tiene varios docentes. Ahora, en el canal de comunicación, la familia elige a cuál docente (por especialidad) o a Secretaría. El mensaje llega SOLO a ese docente, que lo ve y responde en su bandeja.
+- Si el alumno tiene un solo docente (tutor), todo sigue igual que antes. Los docentes de área (por cobertura) ya reciben los mensajes dirigidos a ellos.
+
 9.286.0 · 🪪 El docente ya puede crear los carnets/QR de SUS alumnos
 - Nueva pestaña «Carnets» para el docente, con alcance solo a los alumnos de sus aulas (no ve al personal ni a otras aulas). Puede subir la foto, generar el QR de asistencia, marcar emitido, dar de baja e imprimir los fotochecks de su aula.
 - La secretaría y la dirección siguen viendo toda la institución, como antes.
