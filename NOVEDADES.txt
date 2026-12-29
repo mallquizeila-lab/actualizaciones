@@ -1,3 +1,8 @@
+9.269.0 · 🔔 El docente ve los mensajes nuevos al instante (sin refrescar)
+- Antes, cuando una familia escribía, al docente le sonaba la campanita pero la bandeja «📬 Mensajes de las familias» no se actualizaba hasta refrescar la página (F5). Ahora la bandeja se recarga sola al llegar el mensaje, sin tocar nada.
+- El contador de pendientes ahora también baja al usar «✓ Marcar como leído» (antes solo bajaba al responder).
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.268.0 · 🏫 Bandeja del docente en columnas por aula
 - La separación por aula ahora es en COLUMNAS verticales lado a lado: cada aula (ej. «🏫 3A», «🏫 1B») es su propia columna con sus familias debajo, una al costado de la otra (como se pidió). En el celular las columnas se apilan solas.
 - Cada columna conserva su encabezado (familias, «al día» / «sin leer»), la línea por familia con parpadeo, el historial al tocar y el botón «✓ Marcar como leído».

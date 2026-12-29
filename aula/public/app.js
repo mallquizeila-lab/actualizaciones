@@ -1885,7 +1885,7 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const refrescarBadgeNov = () => { document.querySelectorAll('.menu a[href="#/novedades"]').forEach(a => { a.textContent = '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : ''); }); };
   const alLlegarAviso = n => { if (!YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return; sonar();
     if (['padre', 'alumno'].includes(YO.usuario.rol)) { if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); refrescarBadgeNov(); if (location.hash.startsWith('#/novedades')) novedades(); }
-    else toast('🔔 Tienes una novedad nueva'); };
+    else { toast('🔔 Nuevo mensaje de una familia'); bandeja(); } }; // staff: recarga la bandeja al instante, sin refrescar la página
   // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
   navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
   // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 3 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados) y suena al instante.

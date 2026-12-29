@@ -398,7 +398,7 @@ API['GET /api/pendientes'] = async ({ u }) => {
   if (!esStaff(u) || u.rol === 'dueno' || !u.colegio_id) return { n: 0 };
   const verTodo = u.rol === 'director' || u.rol === 'secretaria';
   const au = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id);
-  const msj = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0;
+  const msj = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0;
   let rec = 0; try { rec = recadosM.pendientesDe(u) || 0; } catch (e) {}
   return { n: msj + rec };
 };
