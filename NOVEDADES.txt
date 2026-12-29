@@ -1,3 +1,7 @@
+9.285.0 · 🎙️ «Dicta y yo lo ordeno»: escucha mucho mejor
+- El dictado por voz ya no se corta solo en el celular: ahora sigue escuchando hasta que tocas «terminar» (se reinicia solo tras cada pausa) y NO pierde lo que ya dijiste. Antes se cortaba tras una pausa y a la IA le llegaba el texto a medias, por eso respondía incoherencias.
+- Consejo: habla con calma y haz pausas normales; toca el micrófono otra vez solo cuando termines.
+
 9.284.0 · 📌 Badge de Recados en vivo + panel de correos más claro
 - El número de la pestaña «Recados (N)» ahora se actualiza solo al instante (antes había que recargar). También el aviso distingue si es recado del equipo o mensaje de familia.
 - Panel del dueño (📧 Correos): avisa exactamente qué falta para que los correos salgan y rellena sola la «Dirección pública» (sin ella no se envía la recuperación de contraseña, la trampa más común).

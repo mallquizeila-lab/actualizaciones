@@ -961,17 +961,21 @@ ${pares0.map((p, k) => `<div class="fila" style="gap:6px;margin:3px 0"><input na
 <textarea id="dTexto" rows="5" placeholder="Ej: Hoy faltaron Diego y Camila, Mateo llegó tarde. En Matemática: María 18, Luis 15. Sebastián ayudó a sus compañeros."></textarea>
 <details style="margin:6px 0"><summary class="small" style="cursor:pointer">💡 Ejemplos de lo que puedes decir</summary>${EJ.map(e => `<button type="button" class="chip ej" data-ej="${esc(e)}" style="margin:4px 4px 0 0;cursor:pointer;text-align:left">${esc(e)}</button>`).join('')}</details>
 <button class="btn" id="dOrdenar" style="width:100%;margin-top:8px">✨ Ordenar con Libretín</button></div><div id="dProp"></div>`;
-    const tx = $('#dTexto'), est = $('#dEstado'); let rec = null, base = '';
+    const tx = $('#dTexto'), est = $('#dEstado'); let rec = null, activo = false, finalTxt = '';
     T.querySelectorAll('[data-ej]').forEach(b => b.onclick = () => { tx.value = (tx.value ? tx.value.trim() + ' ' : '') + b.dataset.ej; });
-    if (SR) $('#dMic').onclick = () => {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = 'es-PE'; rec.continuous = true; rec.interimResults = true; base = tx.value ? tx.value.trim() + ' ' : '';
-      rec.onresult = e => { let fin = '', tmp = ''; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript + ' ') : (tmp += e.results[i][0].transcript)); tx.value = base + fin + tmp; };
-      rec.onerror = e => { est.textContent = e.error === 'not-allowed' ? '⚠️ Da permiso al micrófono en tu navegador.' : '⚠️ No te escuché bien. Intenta de nuevo.'; };
-      rec.onend = () => { rec = null; $('#dMic')?.classList.remove('on'); if (est.isConnected && !/⚠️/.test(est.textContent)) est.textContent = '✅ Listo. Revisa el texto y toca «Ordenar con Libretín».'; };
-      rec.start(); $('#dMic').classList.add('on'); est.textContent = '🔴 Te escucho… habla con calma. Toca otra vez para terminar.';
-    };
-    $('#dOrdenar').onclick = async ev => { if (rec) rec.stop(); await conBoton(ev.target, async () => {
+    // 🎙️ Dictado continuo: en el celular el reconocimiento se corta solo tras una pausa. Lo reiniciamos nosotros para que SIGA escuchando hasta que el docente toque «terminar», acumulando lo ya dicho (así no se pierden frases ni llega texto cortado a la IA).
+    const detener = () => { activo = false; try { rec && rec.stop(); } catch (e) {} $('#dMic')?.classList.remove('on'); if (est.isConnected && !/⚠️/.test(est.textContent)) est.textContent = '✅ Listo. Revisa el texto y toca «Ordenar con Libretín».'; };
+    if (SR) {
+      const arrancar = () => {
+        rec = new SR(); rec.lang = 'es-PE'; rec.continuous = true; rec.interimResults = true; try { rec.maxAlternatives = 1; } catch (e) {}
+        rec.onresult = e => { let tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finalTxt += r[0].transcript.trim() + ' '; else tmp += r[0].transcript; } tx.value = (finalTxt + tmp).replace(/[ \t]+/g, ' ').trimStart(); tx.scrollTop = tx.scrollHeight; };
+        rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { activo = false; est.textContent = '⚠️ Da permiso al micrófono en tu navegador.'; } else if (ev.error !== 'no-speech' && ev.error !== 'aborted' && est.isConnected) { est.textContent = '🔴 Te sigo escuchando…'; } };
+        rec.onend = () => { if (activo) { try { rec.start(); } catch (e) { setTimeout(() => { if (activo) try { rec.start(); } catch (_) {} }, 350); } } else { rec = null; } };
+        try { rec.start(); } catch (e) {}
+      };
+      $('#dMic').onclick = () => { if (activo) return detener(); activo = true; finalTxt = tx.value ? tx.value.trim() + ' ' : ''; $('#dMic').classList.add('on'); est.textContent = '🔴 Te escucho… habla con calma, haz pausas normales. Cuando termines, toca el micrófono otra vez.'; arrancar(); };
+    }
+    $('#dOrdenar').onclick = async ev => { if (activo) detener(); await conBoton(ev.target, async () => {
       const P = await api('dictado/interpretar', { aula_id: D.aula.id, texto: tx.value, fecha: $('#dFecha').value }); pintar(P); }); };
     function pintar(P) {
       const Z = $('#dProp'), vacio = !P.asistencia.length && !P.notas.length && !P.bitacora.length && !P.tareas.length && !P.demas_presentes;
