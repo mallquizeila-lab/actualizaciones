@@ -33,6 +33,10 @@ Cada actualización sube `VERSION` y agrega su nota arriba en `NOVEDADES.txt` (e
 - Para TODO video promocional de juegos usar la voz del usuario de `voces/promo_juegos_yupicards.mp3` (canción de Suno con música; `voces/promo_juegos_solo_voz.mp3` = solo voz separada). No usar voces de edge-tts en promos de juegos.
 - Flujo: escribir el guion → el usuario genera la voz/canción en Suno con esa misma voz → yo corto las escenas en las pausas de la voz (silencedetect sobre la voz separada) y uso su audio completo como banda sonora.
 
+## 🎬 Música y efectos en videos de marketing (de ahora en adelante)
+- Todo video de marketing lleva **música de ProfeTok de fondo a bajo volumen** (pistas Suno en `marketing/musica/*.mp3`; para ProfeTok usar las `suno-*.mp3`, no `Yupi_Cards` que es de juegos). Volumen ~0.09–0.12, con lowpass y **ducking** bajo la voz para que no tape la narración.
+- Meterle **más efectos**: whooshes en las transiciones de escena, pops al aparecer elementos, campanita en el cierre. Que no quede aburrido.
+
 ## Reglas del usuario (no romper)
 - Nunca pedir claves o tokens por el chat: van en sus paneles o en el formulario seguro.
 - No poner su número de WhatsApp en el código. No enviar apellidos ni datos sensibles de alumnos a IAs (Ley 29733).
