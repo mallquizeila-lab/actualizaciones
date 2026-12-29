@@ -1,3 +1,8 @@
+9.268.0 · 🏫 Bandeja del docente en columnas por aula
+- La separación por aula ahora es en COLUMNAS verticales lado a lado: cada aula (ej. «🏫 3A», «🏫 1B») es su propia columna con sus familias debajo, una al costado de la otra (como se pidió). En el celular las columnas se apilan solas.
+- Cada columna conserva su encabezado (familias, «al día» / «sin leer»), la línea por familia con parpadeo, el historial al tocar y el botón «✓ Marcar como leído».
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.267.0 · 🏫 Bandeja del docente dividida por aula
 - En «📬 Mensajes de las familias», los mensajes ahora se separan por AULA/sección: un encabezado por cada aula (ej. «🏫 3A», «🏫 1B») con las familias de esa aula debajo. Cada encabezado muestra cuántas familias tiene y si está «al día» o cuántas quedan «sin leer».
 - Dentro de cada aula sigue todo igual: una línea por familia con su último mensaje, parpadea si hay algo sin responder, se abre el historial al tocar, filas alternadas y el botón «✓ Marcar como leído».
