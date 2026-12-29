@@ -94,6 +94,7 @@ try { db.exec("alter table colegios add column vacacional_manual text"); } catch
 //    alcance = {"tipo":"auxiliar"}                          → auxiliar: asistencia + conducta + comunicados, SIN notas ni contenido.
 //    Las aulas que cubre (además de su tutoría) van en la tabla "cobertura". Un docente normal no tiene filas aquí: su comportamiento no cambia.
 try { db.exec("alter table usuarios add column alcance text"); } catch (e) {}
+try { db.exec("alter table usuarios add column especialidad text"); } catch (e) {} // 🎓 curso/especialidad que enseña el docente (ej. «Matemática»), visible para familias
 // 👋 Bienvenida: todo usuario NUEVO la recibe (default 1); a los que ya existían los dejamos en 0 para no molestarlos.
 try { db.exec("alter table usuarios add column bienvenida integer default 1"); db.exec("update usuarios set bienvenida=0"); } catch (e) {}
 try { db.exec("create table if not exists cobertura (usuario_id integer, aula_id integer, primary key(usuario_id, aula_id))"); } catch (e) {}
@@ -280,7 +281,8 @@ function fichaAlumno(aid, u) {
   const tareas = q("select t.id, t.titulo, t.descripcion, t.entrega, c.nombre curso, coalesce(e.estado,'pendiente') estado from tareas t left join cursos c on c.id=t.curso_id left join entregas e on e.tarea_id=t.id and e.alumno_id=? where t.aula_id=? order by t.entrega desc limit 60", aid, al.aula_id);
   const inc = q('select fecha, tipo, descripcion from incidencias where alumno_id=? ' + (esStaff(u) ? '' : 'and visible_padre=1 ') + 'order by fecha desc limit 60', aid);
   const com = q('select id, titulo, texto, creado from comunicados where aula_id=? or (aula_id is null and colegio_id=?) order by id desc limit 30', al.aula_id, al.colegio_id);
-  return { alumno: { id: al.id, nombres: al.nombres, apellidos: al.apellidos, foto: !!al.foto, nacimiento: al.nacimiento }, aula: { id: au.id, nombre: au.nombre, grado: au.grado, seccion: au.seccion, nivel: au.nivel, escala: au.escala, meet: au.meet, horario: au.horario, periodos: au.periodos || 4 }, colegio: { nombre: col.nombre, color: col.color, logo: !!col.logo, lema: col.lema, whatsapp: col.whatsapp }, docente: (au.docente_nombre && au.docente_nombre.trim()) || q1('select nombre from usuarios where id=?', au.docente_id)?.nombre, cursos, asistencia: asis, tareas, incidencias: inc, comunicados: com, riesgo: riesgo(aid), logros: logros(aid) };
+  const doc = (au.docente_id && q1('select nombre, especialidad from usuarios where id=?', au.docente_id)) || {};
+  return { alumno: { id: al.id, nombres: al.nombres, apellidos: al.apellidos, foto: !!al.foto, nacimiento: al.nacimiento }, aula: { id: au.id, nombre: au.nombre, grado: au.grado, seccion: au.seccion, nivel: au.nivel, escala: au.escala, meet: au.meet, horario: au.horario, periodos: au.periodos || 4 }, colegio: { nombre: col.nombre, color: col.color, logo: !!col.logo, lema: col.lema, whatsapp: col.whatsapp }, docente: (au.docente_nombre && au.docente_nombre.trim()) || doc.nombre, docenteEsp: doc.especialidad || '', cursos, asistencia: asis, tareas, incidencias: inc, comunicados: com, riesgo: riesgo(aid), logros: logros(aid) };
 }
 
 // ---------- HTTP ----------
@@ -375,7 +377,7 @@ API['POST /api/aceptar'] = async ({ b, ip }) => {
 // --- quién soy ---
 API['GET /api/yo'] = async ({ u }) => {
   const col = u.colegio_id ? q1('select * from colegios where id=?', u.colegio_id) : null;
-  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '', terminos: u.terminos == null ? 1 : u.terminos, alcance: alcanceDe(u) }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, academico: academico.config(col && col.tipo), membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
+  const r = { usuario: { id: u.id, nombre: u.nombre, email: u.email, rol: u.rol, telefono: u.telefono || '', terminos: u.terminos == null ? 1 : u.terminos, alcance: alcanceDe(u), especialidad: u.especialidad || '' }, colegio: col && { id: col.id, nombre: col.nombre, color: col.color, lema: col.lema, logo: !!col.logo, whatsapp: col.whatsapp, tipo: col.tipo || 'colegio' }, academico: academico.config(col && col.tipo), membresia: membresia(col), planes: PLANES, soporte: E.AULA_WHATSAPP || getS('soporteWa', ''), mp: pagosM.listo(), izipay: izipay.listo(), bonoPronto: BONO_PRONTO, ...(['docente', 'director'].includes(u.rol) ? { saldo: saldoM.saldoDe(u.colegio_id), ultimoPago: q1("select plan, meses, metodo, monto from pagos where colegio_id=? and estado='aprobado' order by id desc limit 1", u.colegio_id) || null, auto: pagosM.suscripcion(u.colegio_id) } : {}) };
   r.bienvenida = !!u.bienvenida && u.rol !== 'dueno'; // 👋 ¿mostrarle el saludo de bienvenida (una sola vez)?
   if (u.rol === 'padre' || u.rol === 'alumno') r.noLeidos = q1('select count(*) n from avisos where padre_id=? and leido is null', u.id).n;
   if (esStaff(u) && u.rol !== 'dueno' && u.colegio_id) r.recadosPend = recadosM.pendientesDe(u);
@@ -390,6 +392,14 @@ API['GET /api/yo'] = async ({ u }) => {
   if (['docente', 'director'].includes(u.rol) && u.colegio_id) { try { r.facturacion = pagosM.precio(u.rol === 'director' ? 'colegio' : 'docente', 1, '', u.colegio_id); } catch (e) {} }
   if (esStaff(u) && col) r.vacacional = { activo: vacacionalActivo(col), manual: col.vacacional_manual || '' };
   return r;
+};
+
+// 🎓 El docente (o cualquier staff) guarda su propio curso/especialidad, para que las familias sepan qué enseña.
+API['POST /api/mi-especialidad'] = async ({ u, b }) => {
+  if (!esStaff(u)) throw 403;
+  const esp = String(b.especialidad || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  run('update usuarios set especialidad=? where id=?', esp || null, u.id);
+  return { ok: 1, especialidad: esp };
 };
 
 // 🔔 Contador liviano de pendientes (para sonar la campanita AL LLEGAR, con la app abierta).

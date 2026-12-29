@@ -867,6 +867,7 @@ create table usuarios (
   usuario text,
   terminos bigint default 1,
   alcance text,
+  especialidad text,
   no_correo bigint default 0,
   ref text,
   codigo text,

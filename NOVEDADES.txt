@@ -1,3 +1,7 @@
+9.281.0 · 🎓 Curso/especialidad del docente (visible para las familias)
+- Cada docente puede indicar en su Inicio qué curso o especialidad enseña (ej. «Matemática»). Si no lo puso, le aparece un aviso para agregarlo, con atajos a los cursos del CNEB.
+- Las familias ahora ven «Docente: … · 📘 Matemática» en la ficha del alumno y en la libreta.
+
 9.280.0 · 💼 Los mensajes para Secretaría ya no le llegan al docente
 - Cuando la familia elige «Mensaje a Secretaría», ahora SOLO lo ven la secretaría y la dirección en su bandeja (ya no aparece en la del docente ni le cuenta en su badge).
 - Si el colegio no tiene secretaría ni dirección, el docente sigue viéndolo (respaldo), para que nunca se pierda un mensaje.
