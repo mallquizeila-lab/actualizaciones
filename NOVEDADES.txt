@@ -1,3 +1,8 @@
+9.277.0 · 🗂️ Planificador alineado al CNEB real (sesión, unidad y anual bien diferenciadas)
+- Ahora el Planificador recibe las competencias y capacidades OFICIALES del CNEB de cada área (Comunicación, Matemática, Ciencia y Tecnología, Personal Social, Ciencias Sociales, DPCC, Arte, Ed. Física, Inglés, Religión, EPT) y las copia tal cual, sin inventarlas ni fusionarlas.
+- Los 7 enfoques transversales ahora son los oficiales (ya no inventados).
+- Se diferencia bien cada documento: la Sesión es una sola clase (Inicio-Desarrollo-Cierre); la Unidad es una secuencia de sesiones con situación significativa; la Programación Anual organiza las unidades de TODO el año y ya NO mete los momentos de una clase.
+
 9.276.0 · 🗂️ Planificador: competencias oficiales del CNEB y formato limpio para Word
 - El Planificador ahora usa estrictamente las competencias, capacidades y desempeños OFICIALES del CNEB del grado y área, sin fusionarlos ni inventarlos, con momentos didácticos y criterios de evaluación observables.
 - Formato limpio, sin asteriscos, guiones ni etiquetas: solo encabezados y tablas que se vuelven reales en Word. Listo para exportar y editar.

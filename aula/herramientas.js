@@ -4,6 +4,7 @@
 // Devuelven contenido estructurado del CNEB, listo para guardar (con /api/centro/trabajo) e imprimir.
 // Privacidad (Ley 29733): a la IA solo va el TEMA y parámetros pedagógicos; NUNCA datos de alumnos.
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
+const cneb = require('./cneb'); // competencias/capacidades oficiales del CNEB para inyectarlas en el Planificador
 function crear({ limpio, ia, tope, leerClave, E }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
@@ -25,18 +26,43 @@ function crear({ limpio, ia, tope, leerClave, E }) {
     const grado = limpio(b.grado, 30), area = limpio(b.area, 50), bim = limpio(b.bimestre, 20), tema = limpio(b.tema, 300), dur = limpio(b.duracion, 30), extra = limpio(b.extra, 500);
     if (!tema) throw 'Escribe el tema o la situación significativa.';
     const nombreTipo = { anual: 'una PROGRAMACIÓN ANUAL', unidad: 'una UNIDAD DIDÁCTICA', sesion: 'una SESIÓN DE APRENDIZAJE' }[tipo];
+    // Qué es cada documento y qué alcance tiene (para no confundir una sesión con una unidad ni con el anual).
     const campos = {
-      anual: 'Incluye: datos generales, descripción general, organización de unidades por bimestre con sus títulos y situaciones significativas, competencias y enfoques transversales del CNEB, y un calendario tentativo.',
-      unidad: 'Incluye: título, situación significativa, propósitos de aprendizaje (competencias, capacidades y desempeños del CNEB), enfoques transversales, secuencia de sesiones, evidencias y criterios de evaluación.',
-      sesion: 'Incluye: título, propósito de aprendizaje, competencia y capacidades, desempeños, criterios de evaluación, evidencia, y los momentos INICIO–DESARROLLO–CIERRE con tiempos y materiales, más la reflexión final.'
+      anual: `Una PROGRAMACIÓN ANUAL es la planificación de TODO EL AÑO escolar de un área y grado: distribuye las unidades en los bimestres/periodos. Estructura:
+## DATOS GENERALES (tabla: institución, nivel, grado, área, docente, año lectivo, n.º de horas/periodos).
+## PRESENTACIÓN / DESCRIPCIÓN DEL ÁREA (propósito del área en ese grado).
+## COMPETENCIAS Y CAPACIDADES DEL ÁREA (las que se desarrollarán durante el año, con sus capacidades).
+## ENFOQUES TRANSVERSALES (los pertinentes, de los siete oficiales).
+## ORGANIZACIÓN DE LAS UNIDADES (una tabla por bimestre/periodo: n.º de unidad, título, situación significativa, duración aprox. y las competencias que prioriza cada unidad).
+## CALENDARIZACIÓN (tabla con los periodos y semanas tentativas).
+## VÍNCULOS CON EL PROYECTO CURRICULAR Y MATERIALES. NO desarrolles ninguna sesión paso a paso (nada de Inicio-Desarrollo-Cierre minuto a minuto): eso NO va en el anual.`,
+      unidad: `Una UNIDAD DIDÁCTICA es un conjunto de VARIAS sesiones (unas 2 a 5 semanas) en torno a una situación significativa. Estructura:
+## DATOS GENERALES. ## TÍTULO DE LA UNIDAD. ## SITUACIÓN SIGNIFICATIVA (reto o problema del contexto y el producto/evidencia final).
+## PROPÓSITOS DE APRENDIZAJE (tabla con: competencia, sus capacidades y los desempeños del grado).
+## ENFOQUES TRANSVERSALES. ## SECUENCIA DE SESIONES (lista numerada: título y una o dos líneas de lo que se hará en cada sesión; SIN desarrollar los momentos minuto a minuto).
+## EVIDENCIAS DE APRENDIZAJE. ## CRITERIOS DE EVALUACIÓN E INSTRUMENTOS (tabla). NO desarrolles una sola clase con su Inicio-Desarrollo-Cierre detallado: eso es la sesión.`,
+      sesion: `Una SESIÓN DE APRENDIZAJE es UNA sola clase (una o dos horas pedagógicas). Estructura:
+## DATOS GENERALES (área, grado, duración, fecha). ## TÍTULO Y PROPÓSITO DE APRENDIZAJE.
+## COMPETENCIA, CAPACIDADES Y DESEMPEÑOS (los del grado, en tabla). ## CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO.
+## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE, cada uno con su tiempo, las actividades y los materiales/recursos.
+## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
     const anio = new Date().getFullYear();
-    const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB). Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
-Usa ESTRICTAMENTE las competencias, capacidades y desempeños OFICIALES del CNEB que correspondan al grado y área indicados: nómbralos tal como aparecen en el currículo, SIN fusionarlos entre sí ni inventarlos. ${campos} Incluye momentos didácticos claros y criterios de evaluación observables (redactados en tercera persona).
-FORMATO (importante: el documento se exporta y se edita en Word). Entrega texto limpio, SIN marcas de formato: no uses asteriscos (* ni **), no uses guiones ni viñetas con «-», y no escribas etiquetas HTML. Lo único permitido es «## » al inicio de la línea para los títulos de sección y tablas con «|» para datos estructurados (como los criterios de evaluación); ambos se convierten en encabezados y tablas reales de Word, sin símbolos visibles. Para enumerar, usa números (1., 2., 3.) o frases cortas en líneas aparte.
+    const refCNEB = cneb.referencia(area, nivel);
+    const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB) del MINEDU. Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
+
+QUÉ DEBES ENTREGAR:
+${campos}
+
+MARCO CURRICULAR OBLIGATORIO (CNEB oficial — úsalo al pie de la letra):
+${refCNEB}
+Reglas de rigor curricular: no inventes ni fusiones competencias ni capacidades; cópialas EXACTAMENTE como figuran arriba. Elige solo las pertinentes al tema y grado. Los desempeños deben ser propios del grado indicado, observables, en tercera persona y coherentes con la capacidad a la que pertenecen. Los criterios de evaluación se derivan de los desempeños y también son observables.
+
+FORMATO (el documento se exporta y se edita en Word): entrega texto limpio, SIN marcas de formato: no uses asteriscos (* ni **), no uses guiones ni viñetas con «-», y no escribas etiquetas HTML (nada de <br>, <b>, etc.). Lo único permitido es «## » al inicio de la línea para los títulos de sección y tablas con «|» para los datos estructurados; ambos se vuelven encabezados y tablas reales de Word, sin símbolos visibles. Para enumerar usa números (1., 2., 3.).
+
 Es una propuesta EDITABLE: no la presentes como documento normativo oficial validado. Devuelve solo el contenido, listo para imprimir y editar.`;
     const pedido = `Nivel: ${nivel || '(no indicado)'} · Grado: ${grado || '(no indicado)'} · Área: ${area || '(no indicada)'}${bim ? ' · ' + bim : ''}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema}${extra ? '\nConsideraciones: ' + extra : ''}`;
-    return generar(u, sistema, pedido, 3500);
+    return generar(u, sistema, pedido, 3800);
   };
 
   // 📄 Generador de fichas de trabajo por área, grado, dificultad y cantidad de ejercicios.
