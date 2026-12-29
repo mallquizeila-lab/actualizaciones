@@ -1,3 +1,8 @@
+9.257.0 · 🔔 La campanita suena ANTES de ver la notificación
+- Cuando llega un aviso con push, el service worker ahora avisa PRIMERO a la app (suena la campanita) y recién después dibuja la notificación: lo oyes antes de verla.
+- El sondeo de respaldo (con la app abierta, sin push) bajó de 15 s a 6 s, así suena casi al instante aunque no tengas los avisos del celular activados.
+- Aplica a familias y a docentes/dirección/secretaría.
+
 9.256.0 · 🔔 La campanita de ProfeTok ahora suena AL LLEGAR también a los docentes (no solo a las familias)
 - Antes el sonido al llegar estaba limitado a padres/alumnos. Ahora también suena a docentes, dirección y secretaría cuando, con ProfeTok abierto, llega un mensaje de una familia, una justificación o un recado.
 - Recuerda: el navegador solo deja sonar tras el primer toque en la página (por eso al abrir ProfeTok ya queda «desbloqueado»). Con la app cerrada en el celular, el aviso usa el sonido del sistema; en Android puedes poner el tono «ProfeTok» como sonido de la notificación (Ajustes → Apps → Chrome → Notificaciones → Sonido).

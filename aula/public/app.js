@@ -1855,7 +1855,7 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
     let r; try { r = await api('pendientes'); } catch (e) { return; }
     if (_nAv == null) { _nAv = r.n; return; } // primera medición: sin sonar
     if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n;
-  }, 15000);
+  }, 6000);
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
     const android = /Android/i.test(navigator.userAgent), iOS = /iPhone|iPad/.test(navigator.userAgent);
