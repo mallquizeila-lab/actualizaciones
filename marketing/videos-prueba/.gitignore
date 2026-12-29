@@ -1,0 +1,4 @@
+# intermedios/renders pesados (se regeneran con stage.html + gen_voz.py + compose_final.sh)
+v2-fracciones/out/
+v2-fracciones/escenas/
+v2-fracciones/qa/

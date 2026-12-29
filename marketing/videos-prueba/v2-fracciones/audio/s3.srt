@@ -1,0 +1,16 @@
+1
+00:00:00,100 --> 00:00:03,882
+Ahora, con mucho cuidado, la cortamos por la mitad.
+
+2
+00:00:03,832 --> 00:00:05,013
+Así!
+
+3
+00:00:05,013 --> 00:00:07,196
+En dos partes iguales.
+
+4
+00:00:07,196 --> 00:00:10,338
+Fíjense: las dos tienen el mismo tamaño.
+

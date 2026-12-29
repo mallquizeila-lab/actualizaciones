@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:04,439
+Si tomamos solo una de esas dos partes iguales, tenemos un medio.
+
+2
+00:00:04,389 --> 00:00:06,940
+Se escribe uno, sobre dos.
+
+3
+00:00:06,940 --> 00:00:08,288
+Un medio!
+

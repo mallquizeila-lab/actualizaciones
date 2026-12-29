@@ -1,0 +1,33 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Def,DejaVu Sans,52,&H00FFFFFF,&H000000FF,&H00301A0A,&HAA000000,-1,0,0,0,100,100,0,0,3,7,3,2,80,80,110,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:02.08,Def,,0,0,0,,Hola, amiguitos!
+Dialogue: 0,0:00:02.03,0:00:04.95,Def,,0,0,0,,Soy Libretín, tu amigo de ProfeTok.
+Dialogue: 0,0:00:04.95,0:00:08.43,Def,,0,0,0,,Hoy vamos a aprender algo riquísimo… ¡las {\c&HFF9A2A&\b1}fracciones!{\c&HFFFFFF&}
+Dialogue: 0,0:00:08.43,0:00:09.99,Def,,0,0,0,,Me acompañan?
+Dialogue: 0,0:00:10.17,0:00:12.44,Def,,0,0,0,,Miren esta deliciosa pizza.
+Dialogue: 0,0:00:12.39,0:00:14.88,Def,,0,0,0,,Está {\c&HFF9A2A&\b1}completita,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}enterita.{\c&HFFFFFF&}
+Dialogue: 0,0:00:14.88,0:00:18.43,Def,,0,0,0,,A una cosa completa como esta la llamamos: un {\c&HFF9A2A&\b1}todo.{\c&HFFFFFF&}
+Dialogue: 0,0:00:18.60,0:00:22.38,Def,,0,0,0,,Ahora, con mucho cuidado, la cortamos por la {\c&HFF9A2A&\b1}mitad.{\c&HFFFFFF&}
+Dialogue: 0,0:00:22.33,0:00:23.51,Def,,0,0,0,,Así!
+Dialogue: 0,0:00:23.51,0:00:25.70,Def,,0,0,0,,En {\c&HFF9A2A&\b1}dos{\c&HFFFFFF&} partes {\c&HFF9A2A&\b1}iguales.{\c&HFFFFFF&}
+Dialogue: 0,0:00:25.70,0:00:28.84,Def,,0,0,0,,Fíjense: las {\c&HFF9A2A&\b1}dos{\c&HFFFFFF&} tienen el mismo tamaño.
+Dialogue: 0,0:00:29.00,0:00:33.34,Def,,0,0,0,,Si tomamos solo una de esas {\c&HFF9A2A&\b1}dos{\c&HFFFFFF&} partes {\c&HFF9A2A&\b1}iguales,{\c&HFFFFFF&} tenemos un {\c&HFF9A2A&\b1}medio.{\c&HFFFFFF&}
+Dialogue: 0,0:00:33.29,0:00:35.84,Def,,0,0,0,,Se escribe uno, sobre {\c&HFF9A2A&\b1}dos.{\c&HFFFFFF&}
+Dialogue: 0,0:00:35.84,0:00:37.19,Def,,0,0,0,,Un {\c&HFF9A2A&\b1}medio!{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.33,0:00:39.85,Def,,0,0,0,,Pero podemos cortar un poquito más.
+Dialogue: 0,0:00:39.80,0:00:42.48,Def,,0,0,0,,Ahora tenemos {\c&HFF9A2A&\b1}cuatro{\c&HFFFFFF&} partes {\c&HFF9A2A&\b1}iguales!{\c&HFFFFFF&}
+Dialogue: 0,0:00:42.48,0:00:45.89,Def,,0,0,0,,Una sola de ellas es un {\c&HFF9A2A&\b1}cuarto:{\c&HFFFFFF&} uno sobre {\c&HFF9A2A&\b1}cuatro.{\c&HFFFFFF&}
+Dialogue: 0,0:00:46.03,0:00:52.29,Def,,0,0,0,,Entonces: la pizza entera es el {\c&HFF9A2A&\b1}todo,{\c&HFFFFFF&} un {\c&HFF9A2A&\b1}medio{\c&HFFFFFF&} es una de {\c&HFF9A2A&\b1}dos{\c&HFFFFFF&} partes, y un {\c&HFF9A2A&\b1}cuarto{\c&HFFFFFF&} es una de {\c&HFF9A2A&\b1}cuatro.{\c&HFFFFFF&}
+Dialogue: 0,0:00:52.24,0:00:54.57,Def,,0,0,0,,Lo lograron, {\c&HFF9A2A&\b1}campeones!{\c&HFFFFFF&}
+Dialogue: 0,0:00:54.57,0:00:58.00,Def,,0,0,0,,Nos vemos en la próxima, con Libretín y ProfeTok.

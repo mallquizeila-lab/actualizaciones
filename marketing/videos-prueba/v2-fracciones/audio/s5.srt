@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:02,612
+Pero podemos cortar un poquito más.
+
+2
+00:00:02,562 --> 00:00:05,247
+Ahora tenemos cuatro partes iguales!
+
+3
+00:00:05,247 --> 00:00:08,656
+Una sola de ellas es un cuarto: uno sobre cuatro.
+

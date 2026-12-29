@@ -1,0 +1,12 @@
+1
+00:00:00,100 --> 00:00:06,355
+Entonces: la pizza entera es el todo, un medio es una de dos partes, y un cuarto es una de cuatro.
+
+2
+00:00:06,305 --> 00:00:08,634
+Lo lograron, campeones!
+
+3
+00:00:08,634 --> 00:00:12,065
+Nos vemos en la próxima, con Libretín y ProfeTok.
+
