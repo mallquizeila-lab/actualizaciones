@@ -128,6 +128,35 @@
   .d-aud{background:linear-gradient(135deg,#b45309,#d97706)}
   .d-edu{background:linear-gradient(135deg,#0369a1,#0284c7)}
   .d-inv{background:linear-gradient(135deg,#7e22ce,#a21caf)}
+  .d-vid{background:linear-gradient(120deg,#be123c,#e11d48 45%,#f97316);min-height:auto}
+  .dept.feat{display:flex;align-items:center;gap:14px}
+  .dept.feat .di{margin-bottom:0;font-size:30px}
+  .tagprin{background:rgba(0,0,0,.28);color:#ffe8c2;font-size:.6rem;font-weight:800;padding:2px 8px;border-radius:20px;margin-left:6px;vertical-align:middle;text-transform:uppercase;letter-spacing:.4px}
+
+  /* ===== Video Studio ===== */
+  .studio{background:linear-gradient(135deg,rgba(190,18,60,.16),rgba(249,115,22,.08));border:1px solid rgba(251,146,60,.3)}
+  .studio h2 .badge2{background:linear-gradient(135deg,#e11d48,#f97316);color:#fff;font-size:.62rem;font-weight:800;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+  .studio .intro{color:var(--txt2);font-size:.86rem;margin:-4px 0 14px}
+  .pipe{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:16px}
+  .role{background:var(--card2);border:1px solid rgba(251,146,60,.22);border-radius:12px;padding:11px 8px;text-align:center;position:relative}
+  .role .rn{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:19px;height:19px;border-radius:50%;background:linear-gradient(135deg,#e11d48,#f97316);color:#fff;font-size:.64rem;font-weight:800;display:grid;place-items:center}
+  .role .ri{font-size:20px;display:block;margin:6px 0 5px}
+  .role .rt{font-size:.68rem;font-weight:700;line-height:1.2}
+  .studio-cols{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+  .prodcard{background:var(--card2);border:1px solid rgba(251,146,60,.2);border-radius:13px;padding:13px}
+  .prodcard .ph{display:flex;align-items:center;gap:9px;font-weight:700;font-size:.9rem;margin-bottom:10px}
+  .pstage{display:flex;align-items:center;gap:8px;font-size:.78rem;padding:5px 0;color:var(--txt2)}
+  .pstage .pd{width:16px;height:16px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font-size:9px;background:rgba(255,255,255,.12)}
+  .pstage.ok .pd{background:var(--verde);color:#042a12;font-weight:900}
+  .pstage.now{color:#fff;font-weight:700}.pstage.now .pd{background:var(--amarillo);color:#5a3b00}
+  .lib-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .thumb{aspect-ratio:16/10;border-radius:10px;position:relative;overflow:hidden;display:grid;place-items:end start;padding:7px;font-size:.66rem;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+  .thumb span{position:relative;z-index:2}.thumb::after{content:'▶';position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:rgba(255,255,255,.85);z-index:1}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .chips b{background:var(--card2);border:1px solid rgba(251,146,60,.25);border-radius:20px;padding:5px 11px;font-size:.73rem;font-weight:600}
+  .reuse{display:flex;align-items:center;gap:8px;background:rgba(56,189,248,.1);border:1px dashed var(--borde);border-radius:11px;padding:10px 13px;margin-top:14px;font-size:.8rem;color:var(--celeste2)}
+  @media(max-width:1050px){.pipe{grid-template-columns:repeat(4,1fr)}.studio-cols{grid-template-columns:1fr}}
+  @media(max-width:720px){.pipe{grid-template-columns:repeat(2,1fr)}}
 
   /* workflow */
   .flow{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:6px;position:relative}
@@ -297,6 +326,7 @@
           <div class="st"><span class="ok">✓</span> Agente Auditor <span class="chip-ok">Listo</span></div>
           <div class="st"><span class="ok">✓</span> Agente Educativo <span class="chip-ok">Listo</span></div>
           <div class="st"><span class="ok">✓</span> Agente Investigador <span class="chip-ok">Listo</span></div>
+          <div class="st"><span class="ok work">⚙</span> 🎬 AI Video Studio <span class="chip-ok" style="background:rgba(251,191,36,.15);color:#fde68a">Produciendo…</span></div>
         </div>
       </div>
     </section>
@@ -341,8 +371,67 @@
             <div class="dept d-aud" data-demo><span class="di">🛡️</span><div class="dn">Auditoría</div><div class="ds"><span class="sdot"></span>Listo</div></div>
             <div class="dept d-edu" data-demo><span class="di">📖</span><div class="dn">Educativo</div><div class="ds"><span class="sdot"></span>Listo</div></div>
             <div class="dept d-inv" data-demo><span class="di">🔍</span><div class="dn">Investigador</div><div class="ds"><span class="sdot"></span>Listo</div></div>
+            <div class="dept d-vid feat" data-demo style="grid-column:1/-1"><span class="di">🎬</span>
+              <div><div class="dn">AI Video Studio <span class="tagprin">Departamento principal</span></div>
+              <div class="ds"><span class="sdot w"></span>Produciendo… · 8 agentes audiovisuales</div></div></div>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- VIDEO STUDIO (departamento principal) -->
+    <section class="grid" style="grid-template-columns:1fr;margin-bottom:16px">
+      <div class="card studio">
+        <h2>🎬 ProfeTok AI Video Studio <span class="badge2">Departamento principal</span>
+          <span class="link" data-demo>Abrir estudio →</span></h2>
+        <p class="intro">Fábrica audiovisual coordinada por 8 agentes. El Director IA le encarga una producción completa, supervisa cada etapa y te la entrega para tu aprobación.</p>
+
+        <!-- 8 agentes en pipeline -->
+        <div class="pipe">
+          <div class="role"><span class="rn">1</span><span class="ri">🎬</span><div class="rt">Director creativo</div></div>
+          <div class="role"><span class="rn">2</span><span class="ri">✍️</span><div class="rt">Guionista audiovisual</div></div>
+          <div class="role"><span class="rn">3</span><span class="ri">🎞️</span><div class="rt">Escenas y storyboard</div></div>
+          <div class="role"><span class="rn">4</span><span class="ri">🎨</span><div class="rt">Diseñador visual</div></div>
+          <div class="role"><span class="rn">5</span><span class="ri">🖼️</span><div class="rt">Imágenes y video IA</div></div>
+          <div class="role"><span class="rn">6</span><span class="ri">🎙️</span><div class="rt">Voces y audio</div></div>
+          <div class="role"><span class="rn">7</span><span class="ri">✂️</span><div class="rt">Editor / productor</div></div>
+          <div class="role"><span class="rn">8</span><span class="ri">🛡️</span><div class="rt">Auditor de calidad</div></div>
+        </div>
+
+        <div class="studio-cols">
+          <!-- producción en curso -->
+          <div class="prodcard">
+            <div class="ph">🎥 Producción: <span style="color:var(--amarillo2)">«Libretín salva la noche» (promo 30s)</span></div>
+            <div class="pstage ok"><span class="pd">✓</span> Guion audiovisual aprobado</div>
+            <div class="pstage ok"><span class="pd">✓</span> Storyboard · 4 escenas</div>
+            <div class="pstage ok"><span class="pd">✓</span> Personajes y referencias visuales</div>
+            <div class="pstage now"><span class="pd">●</span> Generando imágenes y video (escena 3/4)</div>
+            <div class="pstage"><span class="pd"></span> Voz, música y subtítulos</div>
+            <div class="pstage"><span class="pd"></span> Edición final y exportación (9:16 · 4:5)</div>
+            <div class="pstage"><span class="pd"></span> Auditoría de calidad → tu aprobación</div>
+          </div>
+          <!-- biblioteca audiovisual -->
+          <div class="prodcard">
+            <div class="ph">🗂️ Biblioteca audiovisual</div>
+            <div class="lib-grid">
+              <div class="thumb" style="background:linear-gradient(135deg,#1e3a8a,#2563eb)"><span>Escena nocturna</span></div>
+              <div class="thumb" style="background:linear-gradient(135deg,#0369a1,#38bdf8)"><span>Libretín 3D</span></div>
+              <div class="thumb" style="background:linear-gradient(135deg,#b45309,#f59e0b)"><span>Aula luz cálida</span></div>
+              <div class="thumb" style="background:linear-gradient(135deg,#7c3aed,#a855f7)"><span>Intro logo</span></div>
+              <div class="thumb" style="background:linear-gradient(135deg,#047857,#10b981)"><span>Testimonio</span></div>
+              <div class="thumb" style="background:linear-gradient(135deg,#be123c,#f97316)"><span>CTA WhatsApp</span></div>
+            </div>
+            <div style="text-align:right;margin-top:8px"><span class="link" data-demo>Ver historial completo →</span></div>
+          </div>
+        </div>
+
+        <!-- qué gestiona -->
+        <div class="chips">
+          <b>🎬 Proyectos</b><b>🎞️ Escenas</b><b>🧑‍🎨 Personajes</b><b>🖼️ Referencias</b>
+          <b>🔗 Continuidad</b><b>🎙️ Voces</b><b>🎵 Música</b><b>💬 Subtítulos</b><b>✂️ Edición</b><b>📤 Exportaciones</b>
+        </div>
+
+        <div class="reuse">🔁 Integrado con la fábrica de ShortForge (Crear videos, Voces, Reeditar, FFmpeg) — <b>no duplica</b> editores ni motores de producción.</div>
       </div>
     </section>
 
