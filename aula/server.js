@@ -415,7 +415,7 @@ API['GET /api/pendientes'] = async ({ u }) => {
   const fSec = filtroSecSQL(u); // los mensajes para Secretaría solo cuentan para quien corresponde (secretaria; dirección si no hay secretaria)
   const msj = au.length ? q1(`select (select count(*) from mensajes m join alumnos a on a.id=m.alumno_id where a.aula_id in (${au.join(',')}) and coalesce(m.de,'padre')='padre' and m.respuesta is null and m.leido_docente is null${fSec}) + (select count(*) from justificaciones j join alumnos a on a.id=j.alumno_id where a.aula_id in (${au.join(',')}) and j.estado='pendiente') n`).n : 0;
   let rec = 0; try { rec = recadosM.pendientesDe(u) || 0; } catch (e) {}
-  return { n: msj + rec };
+  return { n: msj + rec, msj, rec }; // desglose para refrescar en vivo los badges «Familias» y «Recados»
 };
 
 // 👋 El usuario ya vio su saludo de bienvenida: no mostrarlo de nuevo.

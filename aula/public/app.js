@@ -1921,17 +1921,24 @@ ${r.motivos.length ? `<div class="card alerta ${r.nivel}" style="margin-bottom:1
   const refrescarBadgeNov = () => { document.querySelectorAll('.menu a[href="#/novedades"]').forEach(a => { a.textContent = '🔔 Novedades' + (YO.noLeidos ? ` (${YO.noLeidos})` : ''); }); };
   // 👨‍👩‍👧 Contador del menú «Familias (N)» para el staff: se actualiza en vivo al responder o marcar leído, sin refrescar la página.
   const refrescarBadgeFam = () => { document.querySelectorAll('.menu a[href="#/familias"]').forEach(a => { a.textContent = '👨‍👩‍👧 Familias' + (YO.msjPend ? ` (${YO.msjPend})` : ''); }); };
-  const alLlegarAviso = n => { if (!YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return; sonar();
-    if (['padre', 'alumno'].includes(YO.usuario.rol)) { if (n != null) YO.noLeidos = n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); refrescarBadgeNov(); if (location.hash.startsWith('#/novedades')) novedades(); }
-    else { toast('🔔 Nuevo mensaje de una familia'); bandeja(); } }; // staff: recarga la bandeja al instante, sin refrescar la página
+  // 📌 Contador del menú «Recados (N)» para el staff: al día en vivo, sin recargar la página.
+  const refrescarBadgeRec = () => { document.querySelectorAll('.menu a[href="#/recados"]').forEach(a => { a.textContent = '📌 Recados' + (YO.recadosPend ? ` (${YO.recadosPend})` : ''); }); };
+  // mantiene los badges del staff sincronizados con el servidor en cada sondeo
+  const sincronizarPend = r => { if (!YO || !YO.usuario || ['padre', 'alumno'].includes(YO.usuario.rol)) return; if (r.msj != null) { YO.msjPend = r.msj; refrescarBadgeFam(); } if (r.rec != null) { YO.recadosPend = r.rec; refrescarBadgeRec(); } };
+  let _pend = { msj: 0, rec: 0 };
+  const alLlegarAviso = async r => { if (!YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return; if (!r || typeof r !== 'object') { try { r = await api('pendientes'); } catch (e) { r = {}; } } sonar();
+    if (['padre', 'alumno'].includes(YO.usuario.rol)) { if (r.n != null) YO.noLeidos = r.n; else YO.noLeidos = (YO.noLeidos || 0) + 1; toast('🔔 Tienes una novedad nueva'); refrescarBadgeNov(); if (location.hash.startsWith('#/novedades')) novedades(); return; }
+    const subioRec = (r.rec || 0) > (_pend.rec || 0); sincronizarPend(r); // staff: refresca badges y recarga la vista al instante
+    if (subioRec) { toast('📌 Nuevo recado del equipo'); if (location.hash.startsWith('#/recados')) recadosV(); else bandeja(); }
+    else { toast('🔔 Nuevo mensaje de una familia'); bandeja(); } };
   // 🔔 Cuando llega un aviso (push) y ProfeTok está abierto: suena la campanita AL LLEGAR.
   navigator.serviceWorker?.addEventListener('message', ev => { if (ev.data?.pt === 'aviso') alLlegarAviso(); });
-  // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 3 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados) y suena al instante.
+  // 🔁 Respaldo sin push: con ProfeTok abierto, revisa cada 3 s si llegó algo nuevo (familias: avisos; staff: mensajes/justificaciones/recados), suena al instante y mantiene los badges al día.
   let _nAv = null, _revisando = false;
   setInterval(async () => {
     if (_revisando || document.visibilityState !== 'visible' || !YO || !YO.usuario || !CON_SONIDO.includes(YO.usuario.rol)) return;
     _revisando = true;
-    try { const r = await api('pendientes'); if (_nAv == null) { _nAv = r.n; } else { if (r.n > _nAv) alLlegarAviso(r.n); _nAv = r.n; } } catch (e) {} finally { _revisando = false; }
+    try { const r = await api('pendientes'); if (_nAv != null && r.n > _nAv) { await alLlegarAviso(r); } else { sincronizarPend(r); } _nAv = r.n; _pend = { msj: r.msj || 0, rec: r.rec || 0 }; } catch (e) {} finally { _revisando = false; }
   }, 3000);
   async function novedades() {
     app.innerHTML = marco(menuFamilia(), '#/novedades'); const M = $('#main'), R = await api('avisos'); if (!M.isConnected) return; const P = R.prefs;
@@ -2434,12 +2441,13 @@ ${(S => `<div class="card" style="margin-bottom:12px"><h3>🛡️ Seguridad</h3>
     M.querySelectorAll('form[data-f]').forEach(f => f.onsubmit = async e => { e.preventDefault(); await api('dueno', { accion: f.dataset.f, ...form(f) }); toast('✅ Guardado'); dueno(); });
     nubeCfg();
     const C = await api('correo-config'), box = $('#mailcfg'); if (!box) return;
-    box.innerHTML = `<h3>📧 Correos y email marketing ${C.listo ? '<span class="chip bajo">✅ Activo</span>' : '<span class="chip alto">Sin configurar</span>'}</h3><div class="grid g2"><form id="mcfg"><p class="small muted">Recomendado: <b>Brevo</b> (gratis 300 correos al día). Crea tu cuenta en brevo.com → verifica tu remitente → SMTP y API → crea una «API key» y pégala aquí. Se guarda solo en tu servidor.</p>
+    const falta = []; if (!C.remitente) falta.push('el correo remitente verificado'); if (!C.tieneClave && C.proveedor !== 'smtp') falta.push('la API key de Brevo'); if (!C.urlPublica) falta.push('la dirección pública (URL)');
+    box.innerHTML = `<h3>📧 Correos y email marketing ${C.listo && C.urlPublica ? '<span class="chip bajo">✅ Activo</span>' : '<span class="chip alto">Sin configurar</span>'}</h3>${falta.length ? `<div class="card" style="background:#fffbeb;border:1px solid #fde68a;margin-bottom:10px"><b>⚠️ Los correos todavía no se envían.</b> Falta: ${falta.join(', ')}. Sin esto, la recuperación de contraseña y los avisos a familias <b>no salen</b>. Complétalo abajo y guarda.</div>` : ''}<div class="grid g2"><form id="mcfg"><p class="small muted">Recomendado: <b>Brevo</b> (gratis 300 correos al día). Crea tu cuenta en brevo.com → verifica tu remitente → SMTP y API → crea una «API key» y pégala aquí. Se guarda solo en tu servidor.</p>
 <label>Proveedor</label><select name="proveedor"><option value="brevo">Brevo (API)</option><option value="smtp" ${C.proveedor === 'smtp' ? 'selected' : ''}>SMTP (Gmail o correo de tu dominio, puerto 465)</option></select>
 <label>Correo remitente (verificado)</label><input name="remitente" value="${esc(C.remitente)}" placeholder="hola@libretin.pe"><label>Nombre del remitente</label><input name="nombre" value="${esc(C.nombre)}">
 <label>API key de Brevo ${C.tieneClave ? '(ya guardada: déjala vacía para no cambiarla)' : ''}</label><input name="apiKey" type="password" autocomplete="off">
 <details><summary class="small">Datos SMTP (solo si no usas Brevo)</summary><label>Servidor</label><input name="host" value="${esc(C.host)}" placeholder="smtp.gmail.com"><label>Puerto</label><input name="port" value="${C.port}"><label>Usuario</label><input name="user" value="${esc(C.user)}"><label>Contraseña (de aplicación)</label><input name="pass" type="password" autocomplete="off"></details>
-<label>Dirección pública de ProfeTok (para los enlaces)</label><input name="urlPublica" value="${esc(C.urlPublica)}" placeholder="https://libretin.pe">
+<label>Dirección pública de ProfeTok (para los enlaces de recuperación) <b style="color:#b45309">· obligatorio</b></label><input name="urlPublica" value="${esc(C.urlPublica || location.origin)}" placeholder="https://profetok.yupitok.com"><p class="small muted" style="margin:2px 0 0">Sin esto, el enlace de "¿Olvidaste tu contraseña?" no se envía aunque el correo esté bien.</p>
 <div class="fila" style="margin-top:10px"><button class="btn">💾 Guardar</button><button class="btn sec" type="button" data-probar>📨 Guardar y enviarme una prueba</button></div></form>
 <form id="mcamp"><h3>📣 Campaña a docentes</h3><label>¿A quiénes?</label><select name="segmento"><option value="todos">Todos los docentes y directores</option><option value="prueba">En prueba gratis (para que se suscriban)</option><option value="vencidos">Con membresía vencida (para que renueven)</option><option value="pagando">Clientes activos</option></select><label>Asunto</label><input name="asunto" placeholder="🎁 Tu prueba de ProfeTok termina pronto" required><label>Mensaje</label><textarea name="cuerpo" rows="6" placeholder="Hola {nombre}, ..." required></textarea><label>Enlace del botón</label><input name="url" value="${esc(C.urlPublica ? C.urlPublica + '/#/plan' : '')}"><label>Texto del botón</label><input name="boton" value="Ver planes"><button class="btn" style="margin-top:10px">🚀 Enviar campaña</button>
 ${C.campanas.length ? `<div class="lista" style="margin-top:10px">${C.campanas.map(c => `<div><small>${esc(c.creado.slice(0, 16))} · <b>${esc(c.asunto)}</b> · ${c.enviados}/${c.total}${c.fallidos ? ' · ⚠️' + c.fallidos : ''}</small></div>`).join('')}</div>` : ''}</form></div>`;

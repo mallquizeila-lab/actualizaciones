@@ -1,3 +1,7 @@
+9.284.0 · 📌 Badge de Recados en vivo + panel de correos más claro
+- El número de la pestaña «Recados (N)» ahora se actualiza solo al instante (antes había que recargar). También el aviso distingue si es recado del equipo o mensaje de familia.
+- Panel del dueño (📧 Correos): avisa exactamente qué falta para que los correos salgan y rellena sola la «Dirección pública» (sin ella no se envía la recuperación de contraseña, la trampa más común).
+
 9.283.0 · 📧 Enviar el enlace de nueva contraseña al correo (1 clic)
 - En el botón 🔑 (panel del dueño: Cuentas; y en el equipo/familias del director) ahora hay un botón «📧 Enviar al correo»: manda el enlace de recuperación directo al correo del usuario. También queda WhatsApp y Copiar.
 - Nota de seguridad: las contraseñas NO se muestran en texto (van cifradas, Ley 29733). Lo correcto es este enlace de un solo uso (vale 24 h) para que la persona cree su nueva contraseña.
