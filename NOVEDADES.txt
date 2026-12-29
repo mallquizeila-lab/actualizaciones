@@ -1,3 +1,8 @@
+9.262.0 · 🔔 Arreglos en la app de las familias (Novedades y caja de comunicación)
+- 🔔 La campanita «Novedades» ahora se actualiza SOLA al llegar un aviso: antes sonaba la notificación pero el número «Novedades (N)» del menú no cambiaba hasta refrescar la página. Ya no hace falta refrescar.
+- 💬 En la caja de comunicación (historial de mensajes con la docente) se corrigió el orden: ahora el ÚLTIMO mensaje queda arriba, tanto para la familia como para la docente.
+- Solo se tocó la app de la plataforma (aula): nada de notas, alumnos ni datos. Si no ves el cambio, Ctrl+F5.
+
 9.261.0 · 🤝 Agente Comercial activado en el ProfeTok AI Command Center
 - En la sección 🎓 ProfeTok → Command Center, el chat ahora tiene dos agentes que YA FUNCIONAN: 🧠 Director IA y 🤝 Agente Comercial. Cambias entre ellos con las pestañas de arriba del chat o tocando la tarjeta «Comercial» (ahora en verde «Listo»).
 - El Agente Comercial es tu vendedor con IA: te arma guiones de primer contacto por WhatsApp, manejo de objeciones de directores, argumentario de venta de ProfeTok (1 página) y planes de captación de colegios en 7 días. Botones rápidos listos para pedir con un clic.
