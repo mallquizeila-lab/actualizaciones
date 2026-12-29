@@ -90,8 +90,10 @@ function crear({ db, q, q1, run, aulaDe, veAlumno, esStaff, limpio, hoy, avisar,
   API['GET /api/bandeja'] = async ({ u }) => {
     if (!esStaff(u)) throw 403; const verTodo = u.rol === 'director' || u.rol === 'secretaria'; const aulas = q(verTodo ? 'select id from aulas where colegio_id=?' : 'select id from aulas where docente_id=?', verTodo ? u.colegio_id : u.id).map(a => a.id); if (!aulas.length) return { justificaciones: [], mensajes: [], pendientes: 0 };
     const enA = `(${aulas.join(',')})`;
+    // Los mensajes «para Secretaría» NO los ve el docente: son de secretaría/dirección. El docente solo los ve de respaldo si el colegio no tiene secretaría ni dirección.
+    const filtroSec = (!verTodo && q1("select count(*) n from usuarios where colegio_id=? and rol in ('secretaria','director') and activo=1", u.colegio_id).n) ? " and coalesce(m.tipo,'mensaje') <> 'secretaria'" : '';
     const just = q(`select j.*, a.nombres, a.apellidos, p.nombre padre from justificaciones j join alumnos a on a.id=j.alumno_id join usuarios p on p.id=j.padre_id where a.aula_id in ${enA} and j.estado='pendiente' order by j.id desc limit 50`);
-    const msj = q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA} order by (m.respuesta is null) desc, m.id desc limit 50`);
+    const msj = q(`select m.*, a.nombres, a.apellidos, au.nombre aula, p.nombre padre, p.telefono from mensajes m join alumnos a on a.id=m.alumno_id left join aulas au on au.id=a.aula_id join usuarios p on p.id=m.padre_id where a.aula_id in ${enA}${filtroSec} order by (m.respuesta is null) desc, m.id desc limit 50`);
     return { justificaciones: just, mensajes: msj, pendientes: just.length + msj.filter(m => !m.respuesta && !m.leido_docente).length };
   };
   // lo que ve la familia en la ficha de su hijo

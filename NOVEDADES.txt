@@ -1,3 +1,7 @@
+9.280.0 · 💼 Los mensajes para Secretaría ya no le llegan al docente
+- Cuando la familia elige «Mensaje a Secretaría», ahora SOLO lo ven la secretaría y la dirección en su bandeja (ya no aparece en la del docente ni le cuenta en su badge).
+- Si el colegio no tiene secretaría ni dirección, el docente sigue viéndolo (respaldo), para que nunca se pierda un mensaje.
+
 9.279.0 · 🧹 Planificador/fichas: líneas separadoras «---» ya no salen como texto
 - Las líneas de guiones o asteriscos sueltos (---, ***) que a veces mete la IA ahora se muestran como una línea divisoria limpia, no como símbolos.
 
