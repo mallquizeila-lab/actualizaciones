@@ -526,6 +526,13 @@ API['POST /api/alumno'] = async ({ u, b }) => {
   const foto = b.foto ? guardarImagen(b.foto) : null;
   return { id: run('insert into alumnos(aula_id, colegio_id, nombres, apellidos, nacimiento, dni, notas_salud, codigo_inst, turno, foto) values(?,?,?,?,?,?,?,?,?,?)', a.id, a.colegio_id, nombres, apellidos, limpio(b.nacimiento, 10), limpio(b.dni, 12), limpio(b.notas_salud, 300), limpio(b.codigo_inst, 20), turnoOk(b.turno), foto).lastInsertRowid };
 };
+API['POST /api/alumno-foto'] = async ({ u, b }) => { // la familia (o el staff) pone/cambia/quita la foto de su hijo(a); veAlumno asegura que solo sea el suyo
+  const id = +b.id; if (!id || !veAlumno(u, id)) throw 403;
+  const al = q1('select foto from alumnos where id=?', id); if (!al) throw 'No encontrado';
+  if (b.quitarFoto) { borrarArchivo(al.foto); run('update alumnos set foto=? where id=?', null, id); return { ok: 1, foto: 0 }; }
+  if (!b.foto) throw 'Falta la foto';
+  const nf = guardarImagen(b.foto); borrarArchivo(al.foto); run('update alumnos set foto=? where id=?', nf, id); return { ok: 1, foto: 1 };
+};
 API['POST /api/alumnos-lote'] = async ({ u, b }) => { // pegar una lista (uno por línea: Apellidos, Nombres)
   const a = aulaDe(u, b.aula_id); if (!a) throw 403; let n = 0;
   for (const l of String(b.lista || '').split(/\r?\n/).slice(0, 200)) {

@@ -1,3 +1,8 @@
+9.265.0 · 📷 La familia pone la foto de su hijo(a) + 📬 Bandeja del docente ordenada por familia
+- Foto del alumno: en la ficha del hijo(a), la familia ahora puede tocar el círculo de la foto (donde sale la letra, ej. «P») para ponerla o cambiarla con la cámara o la galería. Con un botoncito 📷 encima y el texto «Toca la foto para ponerla/cambiarla»; si ya hay foto, también puede «quitar». Cada familia solo puede tocar la foto de SU hijo(a).
+- Bandeja del docente «📬 Mensajes de las familias»: antes los mensajes de distintos papás salían mezclados. Ahora se AGRUPAN por familia: una sola línea con el último mensaje de cada familia. La línea PARPADEA si tiene algo sin responder («● sin leer»). Al tocarla se abre TODO el historial de esa familia, con su caja de respuesta. Las líneas se alternan de color (una blanca, otra verde pastel) para distinguirlas de un vistazo. La más reciente queda arriba.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.264.0 · 🧹 Familias con un solo hijo: se quita el menú duplicado
 - Cuando la familia tiene UN solo hijo, el menú mostraba a la vez «🏠 Inicio» y una pestaña con el nombre del hijo (ej. «👧 Paula Andrea»), y ambas llevaban a la misma página. Ahora queda solo «🏠 Inicio», que lleva directo a la ficha del hijo (y se resalta correctamente).
 - Si la familia tiene 2 o más hijos, todo sigue igual: «Inicio» para elegir y una pestaña por cada hijo.
