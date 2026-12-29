@@ -1,3 +1,6 @@
+9.274.0 · 📣 Comunicados arriba en el Inicio de la familia
+- En la vista de la familia, la sección de Comunicados ahora sale cerca del inicio (debajo de los indicadores), para que se vea de una sin bajar.
+
 9.273.0 · ✓ Marcar como leído ahora SÍ apaga el aviso
 - Al marcar un mensaje como leído, se quita el "⏳ Sin responder" (pasa a "✓ Leído") y baja el contador de "Familias (N)" al instante, sin refrescar la página.
 - El badge del menú ya no cuenta los mensajes que ya leíste (antes solo miraba si habías respondido).
