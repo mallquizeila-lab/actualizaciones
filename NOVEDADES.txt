@@ -1,3 +1,9 @@
+9.261.0 · 🤝 Agente Comercial activado en el ProfeTok AI Command Center
+- En la sección 🎓 ProfeTok → Command Center, el chat ahora tiene dos agentes que YA FUNCIONAN: 🧠 Director IA y 🤝 Agente Comercial. Cambias entre ellos con las pestañas de arriba del chat o tocando la tarjeta «Comercial» (ahora en verde «Listo»).
+- El Agente Comercial es tu vendedor con IA: te arma guiones de primer contacto por WhatsApp, manejo de objeciones de directores, argumentario de venta de ProfeTok (1 página) y planes de captación de colegios en 7 días. Botones rápidos listos para pedir con un clic.
+- Honesto por diseño: NO inventa nombres, teléfonos ni datos de colegios reales. Si le pasas tu lista real de colegios, personaliza los mensajes, pero nunca usa datos personales de alumnos (Ley 29733). Donde no sabe un dato (ej. precio), deja un espacio [precio] para que tú lo completes.
+- Sigue sin tocar la plataforma educativa (localhost:3400) ni otros módulos. Reusa el mismo orquestador y lib/ai.js. Tras instalar, Ctrl+F5.
+
 9.260.0 · 🧭 ProfeTok AI Command Center (Paso 1) — la sección «ProfeTok» de ShortForge ahora es un centro de mando con IA
 - La sección 🎓 ProfeTok del panel se renovó: ahora es el «AI Command Center» con tu mascota, estado del equipo y departamentos de agentes (Comercial, Marketing, Desarrollo, Auditoría, Educativo, Investigador y AI Video Studio).
 - 💬 El «Chat con el Director IA» YA FUNCIONA: le pides un plan para conseguir colegios, una campaña, un guion de video o un análisis, y responde en vivo usando tu IA gratis (las mismas claves de Ajustes → Claves). Si no responde, revisa que tengas una clave de IA puesta (ej. Gemini).

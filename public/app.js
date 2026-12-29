@@ -791,7 +791,7 @@ VIEWS.centroia = () => {
 };
 // ---- 🎓 Libretín (sistema para docentes y familias, se cobra por membresía) ----
 let LB = null, LBt = 0;
-let ptMsgs = [], ptBusy = false; // 🧭 Command Center · chat del Director IA
+let ptMsgs = [], ptBusy = false, ptAgente = 'director'; // 🧭 Command Center · agente activo
 const cargarLB = () => api('/api/libretin').then(r => { LB = r; LBt = Date.now(); if (tab === 'profetok' && !ptBusy) render(); }).catch(() => {});
 function libretinCard() {
   if (!LB || Date.now() - LBt > 5000) cargarLB(); const l = LB || {};
@@ -808,13 +808,18 @@ function libretinCard() {
   ${l.log?.length ? `<details style="margin-top:8px"${l.log.some(x => /error|Error|ERR|salió mal|EADDRINUSE|no se/i.test(x)) ? ' open' : ''}><summary class="hint" style="cursor:pointer">🩺 Registro de ProfeTok (para revisar errores)</summary><pre style="white-space:pre-wrap;font-size:.78rem;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:10px;max-height:240px;overflow:auto">${esc(l.log.join('\n'))}</pre></details>` : ''}
   <p class="hint" style="margin-top:8px">🌐 Para verlo en internet: en Cloudflare → Zero Trust → Networks → Tunnels → tu túnel → «Public Hostname» → agrega tu dominio (ej. profetok.com) con servicio <b>http://localhost:3400</b>. Es el mismo túnel de la página viral.</p></div>`;
 }
-// 🧭 Chat del Director IA (funciona de verdad; reusa el orquestador + lib/ai.js)
+// 🧭 Agentes del Command Center (funcionan de verdad; reusan el orquestador + lib/ai.js)
+const PT_AGENTES = {
+  director: { nom: 'Director IA', emoji: '🧠', ph: 'Ej.: Dame un plan para conseguir 10 colegios este mes…', intro: 'Pídeme un plan para conseguir colegios, una campaña, un guion de video o un análisis.', quick: ['Plan para conseguir 10 colegios este mes', 'Escribe un guion de video de 30s para Facebook', 'Ideas de campaña para directores de colegio'] },
+  comercial: { nom: 'Agente Comercial', emoji: '🤝', ph: 'Ej.: Guion de WhatsApp para un director de colegio privado…', intro: 'Soy tu vendedor. Te armo guiones de WhatsApp, manejo de objeciones, argumentario y planes para conseguir colegios. No invento datos reales de colegios.', quick: ['Guion de primer contacto por WhatsApp para un director', 'Manejo de 5 objeciones típicas de directores', 'Argumentario de venta de ProfeTok (1 página)', 'Plan de captación de colegios en 7 días'] }
+};
 function ptMsgsHtml() {
-  if (!ptMsgs.length) return `<div class="ptempty">👋 Soy tu <b>Director IA</b>. Pídeme un plan para conseguir colegios, una campaña, un guion de video o un análisis. <span class="hint">El chat ya funciona con tu IA; los departamentos se irán activando.</span></div>`;
+  const a = PT_AGENTES[ptAgente] || PT_AGENTES.director;
+  if (!ptMsgs.length) return `<div class="ptempty">${a.emoji} <b>${esc(a.nom)}.</b> ${esc(a.intro)} <span class="hint">El chat ya funciona con tu IA.</span></div>`;
   return ptMsgs.map((m, i) => `<div class="ptmsg ${m.role}${ptBusy && i === ptMsgs.length - 1 && m.role === 'assistant' ? ' live' : ''}">${m.role === 'assistant' ? (md(m.content) || '…') : esc(m.content)}</div>`).join('');
 }
-const PT_EQUIPO = [['🧠 Director IA', 'ok'], ['🤝 Agente Comercial', 'wip'], ['📣 Agente Marketing', 'wip'], ['💻 Agente Desarrollador', 'wip'], ['🛡️ Agente Auditor', 'wip'], ['🎓 Agente Educativo', 'wip'], ['🔎 Agente Investigador', 'wip'], ['🎬 AI Video Studio', 'wip']];
-const PT_DEPTOS = [['🤝', 'Comercial', '#f6c343'], ['📣', 'Marketing', '#b39ddb'], ['💻', 'Desarrollo', '#4dd0a7'], ['🛡️', 'Auditoría', '#ffb074'], ['🎓', 'Educativo', '#7fd1f0'], ['🔎', 'Investigador', '#f48fb1'], ['🎬', 'AI Video Studio', '#90caf9']];
+const PT_EQUIPO = [['🧠 Director IA', 'ok'], ['🤝 Agente Comercial', 'ok'], ['📣 Agente Marketing', 'wip'], ['💻 Agente Desarrollador', 'wip'], ['🛡️ Agente Auditor', 'wip'], ['🎓 Agente Educativo', 'wip'], ['🔎 Agente Investigador', 'wip'], ['🎬 AI Video Studio', 'wip']];
+const PT_DEPTOS = [['🤝', 'Comercial', '#f6c343', 'comercial'], ['📣', 'Marketing', '#b39ddb', null], ['💻', 'Desarrollo', '#4dd0a7', null], ['🛡️', 'Auditoría', '#ffb074', null], ['🎓', 'Educativo', '#7fd1f0', null], ['🔎', 'Investigador', '#f48fb1', null], ['🎬', 'AI Video Studio', '#90caf9', null]];
 VIEWS.profetok = () => `<style>
   .ptcc{--bg:#0f1b34;--pan:#17254a;--pan2:#1d2e58;--bd:#2b3f73;--tx:#eaf1ff;--mut:#9fb2d8;--brand:#ffd54a;color:var(--tx)}
   .ptcc h1,.ptcc h2,.ptcc h3{color:var(--tx)}
@@ -849,9 +854,13 @@ VIEWS.profetok = () => `<style>
   .ptdep small{display:block;font-weight:600;font-size:.72rem;opacity:.85;margin-top:4px}
   .ptquick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .ptquick button{background:var(--pan2);color:var(--tx);border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:.82rem;cursor:pointer}
+  .ptags{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .pttag{background:var(--pan2);color:var(--mut);border:1px solid var(--bd);border-radius:999px;padding:5px 13px;font-size:.84rem;font-weight:600;cursor:pointer}
+  .pttag.on{background:var(--brand);color:#1a1300;border-color:var(--brand)}
+  .ptdep.on{cursor:pointer;box-shadow:0 0 0 2px #ffffff55 inset}
 </style>
 <div class="ptcc"><div class="ptwrap">
-  <div class="ptbanner">🚧 <b>Vista nueva en construcción.</b> El <b>Chat del Director IA</b> ya funciona de verdad (usa tu IA gratis). Los departamentos y el AI Video Studio se irán activando uno por uno. Las cifras de abajo son <b>de ejemplo</b>.</div>
+  <div class="ptbanner">🚧 <b>Vista en construcción.</b> Ya funcionan de verdad el <b>Director IA</b> y el <b>Agente Comercial</b> (usan tu IA gratis). El resto se irá activando uno por uno. Las cifras del tablero son <b>de ejemplo</b>.</div>
   <div class="pthead"><span class="ptlogo">🦉</span><div class="ptname"><span>ProfeTok <b>AI Command Center</b></span><small>Transformando la educación, creando oportunidades</small></div></div>
   <div class="pttiles">
     <div class="pttile"><div class="n">—</div><div class="t">🏫 Colegios en foco</div></div>
@@ -860,15 +869,16 @@ VIEWS.profetok = () => `<style>
     <div class="pttile"><div class="n">—</div><div class="t">⭐ Proyectos activos</div></div>
   </div>
   <div class="ptgrid">
-    <div class="ptcard"><h3>💬 Chat con el Director IA <span class="ptbadge ok">funciona</span></h3>
+    ${(() => { const a = PT_AGENTES[ptAgente] || PT_AGENTES.director; return `<div class="ptcard"><h3>💬 ${a.emoji} ${esc(a.nom)} <span class="ptbadge ok">funciona</span></h3>
+      <div class="ptags">${['director', 'comercial'].map(k => `<button class="pttag ${ptAgente === k ? 'on' : ''}" data-act="ptAgente" data-a="${k}">${PT_AGENTES[k].emoji} ${esc(PT_AGENTES[k].nom.replace('Agente ', '').replace(' IA', ''))}</button>`).join('')}</div>
       <div class="ptchat"><div class="ptmsgs" id="ptMsgs">${ptMsgsHtml()}</div>
-        <div class="ptin"><textarea id="ptIn" placeholder="Ej.: Dame un plan para conseguir 10 colegios este mes…" ${ptBusy ? 'disabled' : ''}></textarea><button class="b" data-act="ptSend" ${ptBusy ? 'disabled' : ''}>Enviar</button></div>
-        <div class="ptquick">${['Plan para conseguir 10 colegios este mes', 'Escribe un guion de video de 30s para Facebook', 'Ideas de campaña para directores de colegio'].map(x => `<button data-act="ptQuick" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      </div></div>
+        <div class="ptin"><textarea id="ptIn" placeholder="${esc(a.ph)}" ${ptBusy ? 'disabled' : ''}></textarea><button class="b" data-act="ptSend" ${ptBusy ? 'disabled' : ''}>Enviar</button></div>
+        <div class="ptquick">${a.quick.map(x => `<button data-act="ptQuick" data-q="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      </div></div>`; })()}
     <div class="ptcard"><h3>👥 Estado del equipo</h3><div class="ptrow">${PT_EQUIPO.map(([n, s]) => `<div class="ptitem"><span>${n}</span><span class="ptbadge ${s}">${s === 'ok' ? 'Listo' : 'En construcción'}</span></div>`).join('')}</div></div>
   </div>
   <div class="ptcard" style="margin-top:14px"><h3>🗂️ Departamentos de agentes <span class="hint" style="color:var(--mut)">(se activan por fases)</span></h3>
-    <div class="ptdeptos">${PT_DEPTOS.map(([e, t, c]) => `<div class="ptdep" style="background:${c}">${e} ${t}<small>En construcción</small></div>`).join('')}</div></div>
+    <div class="ptdeptos">${PT_DEPTOS.map(([e, t, c, key]) => { const on = !!key; return `<div class="ptdep${on ? ' on' : ''}" style="background:${c}" ${on ? `data-act="ptAgente" data-a="${key}"` : ''}>${e} ${t}<small>${on ? 'Listo · abrir ▸' : 'En construcción'}</small></div>`; }).join('')}</div></div>
 </div></div>
 <details class="card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">⚙️ Configuración de la plataforma ProfeTok (encender, correo de dueño, enlace de prueba)</summary>
   <div style="margin-top:12px">${libretinCard()}
@@ -2039,12 +2049,13 @@ document.addEventListener('change', guard(async e => {
 // 🧭 Command Center · chat del Director IA
 Object.assign(ACT, {
   ptQuick: el => { const i = $('#ptIn'); if (i) { i.value = el.dataset.q || ''; i.focus(); } },
+  ptAgente: el => { if (ptBusy) return; const a = el.dataset.a; if (!PT_AGENTES[a] || a === ptAgente) return; ptAgente = a; render(); const i = $('#ptIn'); if (i) i.focus(); },
   ptSend: guard(async () => {
     const el = $('#ptIn'); if (!el) return; const t = el.value.trim(); if (ptBusy || !t) return;
     ptMsgs.push({ role: 'user', content: t }); el.value = ''; ptBusy = true;
     const m = { role: 'assistant', content: '' }; ptMsgs.push(m); render();
     try {
-      const r = await fetch('/api/profetok/director', { method: 'POST', headers: { 'x-sf': '1', 'content-type': 'application/json' }, body: JSON.stringify({ texto: t }) });
+      const r = await fetch('/api/profetok/director', { method: 'POST', headers: { 'x-sf': '1', 'content-type': 'application/json' }, body: JSON.stringify({ texto: t, agente: ptAgente }) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Error ' + r.status);
       const rd = r.body.getReader(), dec = new TextDecoder();
       for (;;) {

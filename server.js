@@ -724,17 +724,22 @@ async function api(u, q, U, r) {
   if (u === '/api/profetok/director' && P) {
     const o = await json(q);
     const texto = String(o.texto || '').replace(/\s+/g, ' ').slice(0, 4000).trim();
-    if (!texto) throw new Error('Escribe tu pedido para el Director IA');
-    const sys = 'Eres el Director IA del ProfeTok AI Command Center de ShortForge. Coordinas un equipo de agentes (Comercial, Marketing, Desarrollo, Auditoría, Educativo, Investigador y AI Video Studio) para ayudar al dueño de ProfeTok a conseguir colegios, crear campañas y producir contenido. Responde en español peruano: claro, concreto y accionable, con pasos numerados cuando ayude. Esta vista está EN CONSTRUCCIÓN: si te piden ejecutar algo que todavía no está conectado (crear una campaña real, publicar, buscar colegios en vivo), no finjas que ya lo hiciste; explica el plan exacto que seguirías y qué agente lo haría. Nunca inventes datos reales de colegios, alumnos ni cifras.';
-    const messages = [{ role: 'system', content: sys }, { role: 'user', content: texto }];
+    if (!texto) throw new Error('Escribe tu pedido');
+    // Agentes disponibles (cada uno con su personalidad y reglas). Por fases se irán sumando.
+    const AGENTES = {
+      director: 'Eres el Director IA del ProfeTok AI Command Center de ShortForge. Coordinas un equipo de agentes (Comercial, Marketing, Desarrollo, Auditoría, Educativo, Investigador y AI Video Studio) para ayudar al dueño de ProfeTok a conseguir colegios, crear campañas y producir contenido. Responde en español peruano: claro, concreto y accionable, con pasos numerados cuando ayude. Esta vista está EN CONSTRUCCIÓN: si te piden ejecutar algo que todavía no está conectado (crear una campaña real, publicar, buscar colegios en vivo), no finjas que ya lo hiciste; explica el plan exacto que seguirías y qué agente lo haría. Nunca inventes datos reales de colegios, alumnos ni cifras.',
+      comercial: 'Eres el Agente Comercial del AI Command Center de ProfeTok, experto en vender ProfeTok (plataforma peruana para colegios: asistencia por voz, notas con una foto, tareas, bitácora, comunicación con padres y un asistente con IA llamado Libretín) a directores, promotores y secretarias de colegios en Perú. Hablas español peruano, cercano y profesional. Entregas material LISTO PARA COPIAR Y USAR: guiones de WhatsApp cortos, manejo de objeciones, argumentarios de venta, correos y planes de captación, siempre concretos y accionables. REGLAS ESTRICTAS: (1) NO inventes nombres, teléfonos, direcciones ni datos reales de colegios ni de personas; si el usuario te pasa una lista real de colegios, personaliza los mensajes con esos datos, pero jamás pidas ni uses datos personales de alumnos (Ley 29733 de Perú). (2) No prometas funciones que ProfeTok no tenga; si no estás seguro de un dato o precio, dilo y deja un espacio como [precio] para que el dueño lo complete. (3) Cuando te pidan ejecutar algo que aún no está conectado (enviar mensajes, buscar colegios en vivo, agendar), entrega el texto/plan listo para que el dueño lo haga a mano y explica el paso exacto. (4) Mensajes de WhatsApp: breves, cálidos, con una sola llamada a la acción.'
+    };
+    const agente = AGENTES[o.agente] ? o.agente : 'director';
+    const messages = [{ role: 'system', content: AGENTES[agente] }, { role: 'user', content: texto }];
     r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' });
     r.flushHeaders();
     try {
       const { crearOrquestador } = require('./profetok-ai/orquestador/orquestador');
       const orq = (global.__orqProfetok = global.__orqProfetok || crearOrquestador());
-      const res = await orq.responder(messages, { rol: 'dueño', contexto: 'command-center' }, { stream: true, onDelta: d => r.write(d) });
+      const res = await orq.responder(messages, { rol: 'dueño', contexto: 'command-center-' + agente }, { stream: true, onDelta: d => r.write(d) });
       if (res && res.llm === false) await ai.askStream(messages, d => r.write(d), { max: 1200 }); // si la clasificación lo mandó a voz/ocr, respondemos igual con texto
-    } catch (e) { r.write('\n\n⚠ El Director IA no pudo responder: ' + (e.message || 'revisa tus claves de IA en Ajustes → Claves') + '.'); }
+    } catch (e) { r.write('\n\n⚠ El agente no pudo responder: ' + (e.message || 'revisa tus claves de IA en Ajustes → Claves') + '.'); }
     r.end();
     return STREAMED;
   }
