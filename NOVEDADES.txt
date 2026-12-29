@@ -1,3 +1,8 @@
+9.271.0 · ⌨️ Caja de responder siempre a la vista + flechita ↓ al último mensaje
+- En la conversación de una familia, ya no hay que hacer scroll para encontrar dónde responder: el historial se desplaza en su propia cajita y la CAJA DE RESPUESTA queda fija y visible abajo (con «✓ Marcar como leído» y WhatsApp al lado).
+- Al abrir, baja solo al último mensaje; hay una flechita ↓ para volver al final cuando subes a leer. Enter también envía la respuesta.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.270.0 · 💬 Conversación de familia en caja grande (bandeja que escala a varias aulas)
 - Las columnas por aula ahora son COMPACTAS: cada familia es una sola línea (parpadea si tiene algo sin leer). Así, aunque el docente lleve 4 o más aulas, las columnas no se achican ni se amontonan.
 - Al TOCAR una familia se abre su conversación completa en una CAJA GRANDE (ventana central): todo el historial, la caja para responder con espacio, «✓ Marcar como leído» y WhatsApp. Al responder o marcar leído, se cierra y la bandeja se actualiza sola.
