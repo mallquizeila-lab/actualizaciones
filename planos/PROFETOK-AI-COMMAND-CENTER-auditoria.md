@@ -39,11 +39,19 @@ Hay **dos ProfeTok** y conviene no confundirlos:
 - **Actualización:** `lib/actualizar.js` → se baja de GitHub y se reinicia solo (visto en tu captura: “Instalar solas las mejoras de madrugada”).
 - **Salud:** `lib/salud.js` → disco, limpieza, claves por vencer.
 
-### 1.4 Hardware (dato que CAMBIA el plan)
-**Aclaración del socio: ShortForge corre en el VPS (Windows), no en una PC local.** En ese mismo VPS ya corren **ProfeTok (el aula) + ShortForge** al mismo tiempo. Además, `instalar_ia_local.bat` dice textual: *“torch en versión solo-CPU… **no tiene tarjeta NVIDIA**”* → **sin GPU**.
-➡️ Conclusión reforzada (ver §6): **nada de modelos locales pesados** (robarían CPU/RAM al aula y a ShortForge que ya están trabajando). El motor serán las **APIs gratis en la nube ya cableadas** (no consumen recursos del VPS); Ollama **chico** solo si sobra memoria, como respaldo.
+### 1.4 Hardware (dato que DEFINE el plan) — ✅ datos reales del VPS
+**ShortForge corre en el VPS (Windows), junto con ProfeTok (el aula), al mismo tiempo.** Specs medidas (2026-12-29):
 
-> ⚠️ **No pude leer el VPS desde aquí** (esta sesión corre en otra nube). Necesito que confirmes 4 datos **del VPS** (comando en §9).
+| Recurso | VPS | Veredicto |
+|---|---|---|
+| CPU | Intel Xeon (Cascadelake), **4 vCPU** | ok para llamadas a la nube |
+| **RAM total** | **4 GB** | 🔴 crítico (compartida con aula + ShortForge) |
+| GPU | ninguna (adaptador remoto) | sin IA local |
+| **Disco libre C:** | **7 GB** | 🔴 crítico |
+
+➡️ **Conclusión dura e innegociable:** con 4 GB de RAM y 7 GB de disco, y dos apps ya corriendo, **NO cabe ningún modelo local** (ni Ollama 3B: ~2 GB RAM + disco → *swap* → riesgo de tumbar el aula), **ni n8n, ni Qdrant/Chroma**. El **único** motor viable **y** S/0 son las **APIs gratis en la nube ya cableadas** en `ai.js` (Groq/Gemini/NVIDIA/OpenRouter/Cerebras/Mistral): solo HTTPS, **0 RAM/0 disco** del VPS. El Command Center debe ser **liviano**: misma proceso de ShortForge, datos JSON (pocos KB), **agentes secuenciales (nunca en paralelo)**.
+
+> 🔐 **Seguridad:** durante la medición se pegaron claves tipo `AIzaSy…` (Gemini) en la terminal → quedan en el historial. **Regenerarlas** y cargarlas solo por el panel de ShortForge, nunca por chat/terminal.
 
 ---
 
