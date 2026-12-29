@@ -165,6 +165,7 @@
     const cerrar = () => { if (enLista) { out.push('</ul>'); enLista = false; } if (enTabla) { out.push('</table>'); enTabla = false; } };
     for (let ln of lineas) {
       let l = ln.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700">$1 ↗</a>'); // enlaces (solo http/https)
+      if (/^\s*([-*_=])\1{2,}\s*$/.test(ln)) { cerrar(); out.push('<hr style="border:0;border-top:1px solid #cbd5e1;margin:10px 0">'); continue; } // separador suelto (--- *** ___) → línea limpia, no texto
       if (/^\s*#{1,6}\s+/.test(l)) { cerrar(); const n = (l.match(/^\s*#+/)[0].trim().length); out.push(`<h${Math.min(n + 2, 5)}>${l.replace(/^\s*#+\s+/, '')}</h${Math.min(n + 2, 5)}>`); continue; }
       if (/^\s*\|.*\|\s*$/.test(ln)) { if (/^\s*\|[\s:|-]+\|\s*$/.test(ln)) continue; if (!enTabla) { if (enLista) { out.push('</ul>'); enLista = false; } out.push('<table class="ch-tabla">'); enTabla = true; } const cel = l.trim().replace(/^\||\|$/g, '').split('|').map(c => `<td>${c.trim()}</td>`).join(''); out.push('<tr>' + cel + '</tr>'); continue; }
       if (/^\s*[-*]\s+/.test(l)) { if (enTabla) { out.push('</table>'); enTabla = false; } if (!enLista) { out.push('<ul>'); enLista = true; } out.push('<li>' + l.replace(/^\s*[-*]\s+/, '') + '</li>'); continue; }

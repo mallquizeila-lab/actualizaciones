@@ -1,3 +1,6 @@
+9.279.0 · 🧹 Planificador/fichas: líneas separadoras «---» ya no salen como texto
+- Las líneas de guiones o asteriscos sueltos (---, ***) que a veces mete la IA ahora se muestran como una línea divisoria limpia, no como símbolos.
+
 9.278.0 · 🗂️ El nombre del archivo del Planificador dice el tipo
 - Al generar en el Planificador, el título (y por tanto el archivo Word, la impresión y «Mis trabajos») empieza con el tipo: «Sesión de aprendizaje — …», «Unidad didáctica — …» o «Programación anual — …». Igual lo puedes editar.
 
