@@ -1,3 +1,9 @@
+9.263.0 · 🧠 Los 8 agentes del ProfeTok AI Command Center ya funcionan
+- Se activaron los agentes que faltaban: 📣 Marketing, 💻 Desarrollador, 🛡️ Auditor, 🎓 Educativo, 🔎 Investigador y 🎬 AI Video Studio. Junto con el Director IA y el Comercial, ya son 8 agentes que RESPONDEN de verdad con tu IA gratis.
+- Cambias de agente con las pestañas arriba del chat o tocando su tarjeta de departamento (todas en verde «Listo · abrir»). Cada uno tiene sus botones rápidos: Marketing (guiones de Reel, copys, titulares, calendario), Desarrollo (explicaciones, mejoras, specs, diagnóstico), Auditoría (checklists Ley 29733, riesgos), Educativo (sesiones CNEB, fichas), Investigador (analiza datos que le pegues), AI Video Studio (guion por escenas con voz/música/efectos).
+- Honesto por diseño: el AI Video Studio entrega el GUION listo; el render del MP4 se hace aparte con el pipeline de ProfeTok. El Investigador no navega la web en vivo (pégale los datos). Ninguno inventa datos reales ni usa datos de alumnos (Ley 29733).
+- Es la sección ProfeTok de ShortForge (centro de mando). No toca la plataforma educativa. Tras instalar, Ctrl+F5.
+
 9.262.0 · 🔔 Arreglos en la app de las familias (Novedades y caja de comunicación)
 - 🔔 La campanita «Novedades» ahora se actualiza SOLA al llegar un aviso: antes sonaba la notificación pero el número «Novedades (N)» del menú no cambiaba hasta refrescar la página. Ya no hace falta refrescar.
 - 💬 En la caja de comunicación (historial de mensajes con la docente) se corrigió el orden: ahora el ÚLTIMO mensaje queda arriba, tanto para la familia como para la docente.
