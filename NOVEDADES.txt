@@ -1,3 +1,6 @@
+9.278.0 · 🗂️ El nombre del archivo del Planificador dice el tipo
+- Al generar en el Planificador, el título (y por tanto el archivo Word, la impresión y «Mis trabajos») empieza con el tipo: «Sesión de aprendizaje — …», «Unidad didáctica — …» o «Programación anual — …». Igual lo puedes editar.
+
 9.277.0 · 🗂️ Planificador alineado al CNEB real (sesión, unidad y anual bien diferenciadas)
 - Ahora el Planificador recibe las competencias y capacidades OFICIALES del CNEB de cada área (Comunicación, Matemática, Ciencia y Tecnología, Personal Social, Ciencias Sociales, DPCC, Arte, Ed. Física, Inglés, Religión, EPT) y las copia tal cual, sin inventarlas ni fusionarlas.
 - Los 7 enfoques transversales ahora son los oficiales (ya no inventados).

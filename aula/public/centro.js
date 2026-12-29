@@ -481,7 +481,9 @@
       e.preventDefault(); const btn = e.target.querySelector('button'); const datos = {}; new FormData(e.target).forEach((v, k) => datos[k] = v);
       const txt0 = btn.textContent; btn.disabled = true; btn.textContent = '⏳ Libretín está trabajando…';
       const prog = window.progresoIA && window.progresoIA(M.querySelector('#chOut') || btn.parentNode, { estimado: 30 });
-      try { const r = await CTX.api(H.api, datos); prog && prog.fin(!r.aviso); if (r.aviso) { CTX.toast(r.aviso); } if (r.texto) herrResultado(id, datos.tema || H.nom, r.texto); else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
+      try { const r = await CTX.api(H.api, datos); prog && prog.fin(!r.aviso); if (r.aviso) { CTX.toast(r.aviso); }
+        if (r.texto) { let titulo = datos.tema || H.nom; const et = id === 'planificador' ? ({ sesion: 'Sesión de aprendizaje', unidad: 'Unidad didáctica', anual: 'Programación anual' })[datos.tipo] : ''; if (et) titulo = et + ' — ' + titulo; herrResultado(id, titulo, r.texto); }
+        else if (!r.aviso) CTX.toast('No se pudo generar. Intenta de nuevo.'); }
       catch (er) { prog && prog.fin(false); avisoIA(er.message, M.querySelector('#chOut')); }
       finally { btn.disabled = false; btn.textContent = txt0; }
     };
