@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:04,308
+Señor director: organice toda su institución en un solo lugar.
+
+2
+00:00:04,258 --> 00:00:08,936
+Matrículas, pagos, comunicados y reportes, siempre a la mano.
+

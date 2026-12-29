@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:03,768
+ProfeTok, con Libretín, hace que tu colegio avance.
+
+2
+00:00:03,718 --> 00:00:05,759
+Escríbenos y empieza hoy!
+

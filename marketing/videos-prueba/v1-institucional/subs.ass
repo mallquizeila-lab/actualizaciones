@@ -1,0 +1,23 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Def,DejaVu Sans,52,&H00FFFFFF,&H000000FF,&H00662803,&HAA000000,-1,0,0,0,100,100,0,0,3,7,3,2,80,80,110,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:04.74,Def,,0,0,0,,Tu colegio todavía vive entre papeles, cuadernos y mensajes que se pierden?
+Dialogue: 0,0:00:04.69,0:00:06.84,Def,,0,0,0,,Tu colegio merece {\c&HFF9A2A&\b1}avanzar.{\c&HFFFFFF&}
+Dialogue: 0,0:00:07.00,0:00:11.21,Def,,0,0,0,,Señor director: organice toda su {\c&HFF9A2A&\b1}institución{\c&HFFFFFF&} en un solo lugar.
+Dialogue: 0,0:00:11.16,0:00:15.84,Def,,0,0,0,,{\c&HFF9A2A&\b1}Matrículas,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}pagos,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}comunicados{\c&HFFFFFF&} y {\c&HFF9A2A&\b1}reportes,{\c&HFFFFFF&} siempre a la mano.
+Dialogue: 0,0:00:16.00,0:00:23.28,Def,,0,0,0,,Profe, ahorre tiempo: registre la {\c&HFF9A2A&\b1}asistencia,{\c&HFFFFFF&} ponga las {\c&HFF9A2A&\b1}notas{\c&HFFFFFF&} y revise {\c&HFF9A2A&\b1}tareas{\c&HFFFFFF&} en {\c&HFF9A2A&\b1}minutos,{\c&HFFFFFF&} no en noches enteras.
+Dialogue: 0,0:00:23.40,0:00:30.46,Def,,0,0,0,,Y usted, familia, siga el avance de sus {\c&HFF9A2A&\b1}hijos{\c&HFFFFFF&} desde el celular: {\c&HFF9A2A&\b1}notas,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}asistencia{\c&HFFFFFF&} y {\c&HFF9A2A&\b1}comunicados{\c&HFFFFFF&} al instante.
+Dialogue: 0,0:00:30.57,0:00:37.16,Def,,0,0,0,,Todo esto ya vive en {\c&HFF9A2A&\b1}ProfeTok:{\c&HFFFFFF&} {\c&HFF9A2A&\b1}asistencia,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}calificaciones,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}tareas,{\c&HFFFFFF&} {\c&HFF9A2A&\b1}comunicados{\c&HFFFFFF&} y {\c&HFF9A2A&\b1}seguimiento.{\c&HFFFFFF&}
+Dialogue: 0,0:00:37.11,0:00:39.70,Def,,0,0,0,,Simple, ordenado y en español.
+Dialogue: 0,0:00:39.87,0:00:43.53,Def,,0,0,0,,{\c&HFF9A2A&\b1}ProfeTok,{\c&HFFFFFF&} con Libretín, hace que tu colegio avance.
+Dialogue: 0,0:00:43.48,0:00:45.53,Def,,0,0,0,,Escríbenos y empieza hoy!

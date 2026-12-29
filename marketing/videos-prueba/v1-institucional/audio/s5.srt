@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:06,691
+Todo esto ya vive en ProfeTok: asistencia, calificaciones, tareas, comunicados y seguimiento.
+
+2
+00:00:06,641 --> 00:00:09,234
+Simple, ordenado y en español.
+

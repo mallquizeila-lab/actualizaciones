@@ -1,4 +1,6 @@
-# intermedios/renders pesados (se regeneran con stage.html + gen_voz.py + compose_final.sh)
 v2-fracciones/out/
 v2-fracciones/escenas/
 v2-fracciones/qa/
+v1-institucional/out/s*.mp4
+v1-institucional/out/_voz.mp4
+v1-institucional/qa/

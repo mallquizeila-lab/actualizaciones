@@ -1,0 +1,8 @@
+1
+00:00:00,100 --> 00:00:04,738
+Tu colegio todavía vive entre papeles, cuadernos y mensajes que se pierden?
+
+2
+00:00:04,688 --> 00:00:06,840
+Tu colegio merece avanzar.
+

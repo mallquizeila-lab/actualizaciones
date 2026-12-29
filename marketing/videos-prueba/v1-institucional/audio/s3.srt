@@ -1,0 +1,4 @@
+1
+00:00:00,100 --> 00:00:07,375
+Profe, ahorre tiempo: registre la asistencia, ponga las notas y revise tareas en minutos, no en noches enteras.
+
