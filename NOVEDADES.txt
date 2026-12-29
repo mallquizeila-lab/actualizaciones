@@ -1,3 +1,9 @@
+9.288.0 · 🎙️ Dictado que SÍ escucha bien (Whisper) + reconoce nombres
+- «Dicta y yo lo ordeno» ahora graba tu voz y la transcribe con Whisper (Groq, gratis): entiende mucho mejor el acento, el ruido del aula y sobre todo los NOMBRES de tus alumnos (les paso la lista como pista).
+- Si no hay clave de Groq o falla, cae solo al dictado del navegador como antes. Nada se rompe.
+- Además, coincidencia difusa: si oye «lusia» igual lo mapea a «Lucía».
+- Privacidad: a la IA solo van nombres de pila (sin apellidos), igual que siempre.
+
 9.287.0 · 💬 La familia elige a qué docente escribir (varios docentes)
 - En secundaria/instituto el alumno tiene varios docentes. Ahora, en el canal de comunicación, la familia elige a cuál docente (por especialidad) o a Secretaría. El mensaje llega SOLO a ese docente, que lo ve y responde en su bandeja.
 - Si el alumno tiene un solo docente (tutor), todo sigue igual que antes. Los docentes de área (por cobertura) ya reciben los mensajes dirigidos a ellos.

@@ -354,6 +354,15 @@ async function api(u, q, U, r) {
     if (usarCache && r.text) cacheIA.set(ck, r.text);
     return { text: r.text || '' };
   }
+  // 🎙️ Voz → texto para Libretín (dictado de ProfeTok): Whisper de Groq, gratis y muy bueno en español.
+  if (u === '/api/libretin-stt' && P) {
+    const ipq = String(q.socket.remoteAddress || ''); if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ipq) || !E.LIBRETIN_IA_TOKEN || q.headers['x-sf-token'] !== E.LIBRETIN_IA_TOKEN) throw new Error('No autorizado');
+    const o = JSON.parse((await body(q, 20e6)).toString() || '{}');
+    const m = /^data:(audio\/[\w.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(o.audio || ''); if (!m) throw new Error('Audio no válido');
+    const buf = Buffer.from(m[2], 'base64'); if (!buf.length || buf.length > 15e6) throw new Error('Audio vacío o muy grande');
+    const r = await ai.transcribir(buf, { mime: m[1], prompt: String(o.prompt || '').slice(0, 880), lang: /^[a-z]{2}$/.test(o.lang || '') ? o.lang : 'es' });
+    return { text: r.text || '', modelo: r.model };
+  }
   // 🗣️ Voz natural para Libretín (la pide ProfeTok): texto → mp3 con voz neuronal multilingüe (Ava/Andrew), humana y clara, nada de voz robot.
   if (u === '/api/libretin-voz' && P) {
     const ipq = String(q.socket.remoteAddress || ''); if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ipq) || !E.LIBRETIN_IA_TOKEN || q.headers['x-sf-token'] !== E.LIBRETIN_IA_TOKEN) throw new Error('No autorizado');

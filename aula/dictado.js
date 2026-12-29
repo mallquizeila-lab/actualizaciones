@@ -6,6 +6,8 @@
 function crear({ q, q1, aulaDe, hoy, API, E, limpio }) {
   const quitarTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const LIM = new Map(); const limite = uid => { const k = uid + '|' + hoy(), n = (LIM.get(k) || 0) + 1; LIM.set(k, n); if (LIM.size > 5000) LIM.clear(); return n > 150; };
+  // distancia de edición (para reconocer nombres mal oídos: «lusia» → «Lucía»)
+  const dist = (a, b) => { a = quitarTildes(a); b = quitarTildes(b); const m = a.length, n = b.length; if (!m || !n) return Math.max(m, n); const d = Array.from({ length: m + 1 }, (_, i) => { const row = new Array(n + 1).fill(0); row[0] = i; return row; }); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
 
   // alumnos con alias para la IA: «A3: María Q.» (si dos se llaman igual, se diferencian por la inicial)
   function padron(a) {
@@ -40,7 +42,12 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
   function sinIA(a, P, cursos, texto) {
     const out = { asistencia: [], demas_presentes: false, notas: [], bitacora: [], tareas: [], dudas: [] };
     const frases = String(texto).split(/[.;\n]+/).map(s => s.trim()).filter(Boolean);
-    const buscar = s => { const t = quitarTildes(s); return P.filter(x => new RegExp(`\\b${quitarTildes(x.pila)}\\b`).test(t)); };
+    const buscar = s => { const t = quitarTildes(s);
+      const ex = P.filter(x => new RegExp(`\\b${quitarTildes(x.pila)}\\b`).test(t)); if (ex.length) return ex;
+      // difuso: si no calza exacto, compara cada palabra del texto con el nombre de pila (nombres mal oídos)
+      const toks = t.split(/[^a-z0-9ñ]+/).filter(w => w.length >= 3), cand = [];
+      for (const x of P) { const pn = quitarTildes(x.pila); if (pn.length < 3) continue; const umbral = pn.length <= 4 ? 1 : 2; if (toks.some(w => dist(w, pn) <= umbral)) cand.push(x); }
+      return cand; };
     for (const f of frases) {
       const t = quitarTildes(f), quien = buscar(f);
       if (/(los )?(demas|todos|resto).{0,20}presente|asistieron todos|vinieron todos/.test(t)) out.demas_presentes = true;
@@ -70,6 +77,17 @@ Reglas: F = faltó, T = llegó tarde, J = falta justificada, P = presente. «Los
   }
 
   const api = {};
+  // 🎙️ voz → texto con Whisper (vía ShortForge/Groq). Pista: nombres de pila del aula (sin apellidos) para escribir bien los nombres.
+  api['POST /api/dictado/transcribir'] = async ({ u, b }) => {
+    const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (limite(u.id)) throw 'Usaste muchos dictados hoy. Intenta mañana.';
+    if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw 'sin-stt'; // el frontend cae al dictado del navegador
+    if (!/^data:audio\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(b.audio || '')) throw 'No recibí el audio';
+    const P = padron(a);
+    const pista = `Lista de clase (nombres): ${P.map(x => x.pila).join(', ')}. Registro escolar en Perú: presente, falta, tardanza, justificado, nota, punto, Matemática, Comunicación, logro destacado, en proceso, en inicio.`.slice(0, 870);
+    const r = await fetch(E.AULA_SF_URL + '/api/libretin-stt', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(70000), body: JSON.stringify({ audio: b.audio, prompt: pista, lang: 'es' }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok || typeof j.text !== 'string') throw (j.error || 'No se pudo transcribir el audio');
+    return { text: j.text, modelo: j.modelo || 'whisper' };
+  };
   api['POST /api/dictado/interpretar'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (limite(u.id)) throw 'Usaste muchos dictados hoy. Intenta mañana.';
     const texto = String(b.texto || '').replace(/[<>]/g, '').trim().slice(0, 5000); if (texto.length < 4) throw 'Dicta o escribe lo que pasó en clase';

@@ -954,28 +954,47 @@ ${pares0.map((p, k) => `<div class="fila" style="gap:6px;margin:3px 0"><input na
   // 🎙️ Dictar a Libretín: hablas, Libretín ordena (asistencia, notas, bitácora y tareas), revisas y guardas
   function tDictar(T, D) {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition, EST = { P: '✅ Presente', T: '⏰ Tardanza', F: '❌ Falta', J: '📄 Justificada' };
+    const MIME = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    const puedeGrabar = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && MIME);
     const EJ = ['Hoy faltaron Diego y Camila, Mateo llegó tarde y los demás estuvieron presentes.', `En ${D.cursos[1]?.nombre || 'Matemática'}, práctica de fracciones: ${D.alumnos.slice(0, 3).map((a, i) => a.nombres.split(' ')[0] + ' ' + (D.aula.escala === 'vigesimal' ? [18, 15, 12][i] : ['AD', 'A', 'B'][i])).join(', ')}.`, `${D.alumnos[0]?.nombres.split(' ')[0] || 'Ana'} ayudó a sus compañeros a entender el tema. ${D.alumnos[1]?.nombres.split(' ')[0] || 'Luis'} interrumpió varias veces la clase.`, `Tarea de ${D.cursos[0]?.nombre || 'Comunicación'} para el viernes: leer el cuento y dibujar la parte favorita.`];
     T.innerHTML = `<div class="card dictar"><div class="fila" style="align-items:flex-start"><img src="/libretin.svg" alt="" style="width:64px"><div style="flex:1"><h3 style="margin:0">🎙️ Dicta y yo lo ordeno</h3><p class="muted small" style="margin:4px 0 0">Cuéntame lo que pasó en clase como se lo contarías a un colega: asistencia, notas, conducta, logros y tareas. Yo lo ordeno y tú revisas antes de guardar.</p></div></div>
 <div class="fila" style="margin:12px 0 6px"><label style="margin:0">Fecha</label><input type="date" id="dFecha" value="${hoy()}" style="width:auto"></div>
-<div class="mic-zona"><button class="mic" id="dMic" type="button" ${SR ? '' : 'disabled'}>🎙️</button><div class="small muted" id="dEstado">${SR ? 'Toca el micrófono y habla. Vuelve a tocar para terminar.' : 'Tu navegador no tiene dictado: escribe abajo o usa el micrófono de tu teclado 🎤.'}</div></div>
+<div class="mic-zona"><button class="mic" id="dMic" type="button" ${(puedeGrabar || SR) ? '' : 'disabled'}>🎙️</button><div class="small muted" id="dEstado">${puedeGrabar ? 'Toca el micrófono, cuenta lo que pasó y vuelve a tocar para terminar. Libretín escucha mejor los nombres.' : SR ? 'Toca el micrófono y habla. Vuelve a tocar para terminar.' : 'Tu navegador no tiene dictado: escribe abajo o usa el micrófono de tu teclado 🎤.'}</div></div>
 <textarea id="dTexto" rows="5" placeholder="Ej: Hoy faltaron Diego y Camila, Mateo llegó tarde. En Matemática: María 18, Luis 15. Sebastián ayudó a sus compañeros."></textarea>
 <details style="margin:6px 0"><summary class="small" style="cursor:pointer">💡 Ejemplos de lo que puedes decir</summary>${EJ.map(e => `<button type="button" class="chip ej" data-ej="${esc(e)}" style="margin:4px 4px 0 0;cursor:pointer;text-align:left">${esc(e)}</button>`).join('')}</details>
 <button class="btn" id="dOrdenar" style="width:100%;margin-top:8px">✨ Ordenar con Libretín</button></div><div id="dProp"></div>`;
-    const tx = $('#dTexto'), est = $('#dEstado'); let rec = null, activo = false, finalTxt = '';
+    const tx = $('#dTexto'), est = $('#dEstado');
     T.querySelectorAll('[data-ej]').forEach(b => b.onclick = () => { tx.value = (tx.value ? tx.value.trim() + ' ' : '') + b.dataset.ej; });
-    // 🎙️ Dictado continuo: en el celular el reconocimiento se corta solo tras una pausa. Lo reiniciamos nosotros para que SIGA escuchando hasta que el docente toque «terminar», acumulando lo ya dicho (así no se pierden frases ni llega texto cortado a la IA).
-    const detener = () => { activo = false; try { rec && rec.stop(); } catch (e) {} $('#dMic')?.classList.remove('on'); if (est.isConnected && !/⚠️/.test(est.textContent)) est.textContent = '✅ Listo. Revisa el texto y toca «Ordenar con Libretín».'; };
-    if (SR) {
-      const arrancar = () => {
-        rec = new SR(); rec.lang = 'es-PE'; rec.continuous = true; rec.interimResults = true; try { rec.maxAlternatives = 1; } catch (e) {}
+    // ——— Dictado del navegador (respaldo gratis, sin clave). Se reinicia solo porque en el celular se corta tras una pausa. ———
+    let rec = null, srActivo = false, finalTxt = '';
+    const detenerSR = () => { srActivo = false; try { rec && rec.stop(); } catch (e) {} $('#dMic')?.classList.remove('on'); if (est.isConnected && !/⚠️/.test(est.textContent)) est.textContent = '✅ Listo. Revisa el texto y toca «Ordenar con Libretín».'; };
+    const iniciarSR = () => { if (!SR) { est.textContent = '⚠️ Tu navegador no puede dictar. Escribe abajo.'; return; }
+      srActivo = true; finalTxt = tx.value ? tx.value.trim() + ' ' : ''; $('#dMic').classList.add('on'); est.textContent = '🔴 Te escucho… habla con calma. Toca el micrófono otra vez para terminar.';
+      const arrancar = () => { rec = new SR(); rec.lang = 'es-PE'; rec.continuous = true; rec.interimResults = true; try { rec.maxAlternatives = 1; } catch (e) {}
         rec.onresult = e => { let tmp = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) finalTxt += r[0].transcript.trim() + ' '; else tmp += r[0].transcript; } tx.value = (finalTxt + tmp).replace(/[ \t]+/g, ' ').trimStart(); tx.scrollTop = tx.scrollHeight; };
-        rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { activo = false; est.textContent = '⚠️ Da permiso al micrófono en tu navegador.'; } else if (ev.error !== 'no-speech' && ev.error !== 'aborted' && est.isConnected) { est.textContent = '🔴 Te sigo escuchando…'; } };
-        rec.onend = () => { if (activo) { try { rec.start(); } catch (e) { setTimeout(() => { if (activo) try { rec.start(); } catch (_) {} }, 350); } } else { rec = null; } };
-        try { rec.start(); } catch (e) {}
-      };
-      $('#dMic').onclick = () => { if (activo) return detener(); activo = true; finalTxt = tx.value ? tx.value.trim() + ' ' : ''; $('#dMic').classList.add('on'); est.textContent = '🔴 Te escucho… habla con calma, haz pausas normales. Cuando termines, toca el micrófono otra vez.'; arrancar(); };
-    }
-    $('#dOrdenar').onclick = async ev => { if (activo) detener(); await conBoton(ev.target, async () => {
+        rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { srActivo = false; est.textContent = '⚠️ Da permiso al micrófono en tu navegador.'; } else if (ev.error !== 'no-speech' && ev.error !== 'aborted' && est.isConnected) { est.textContent = '🔴 Te sigo escuchando…'; } };
+        rec.onend = () => { if (srActivo) { try { rec.start(); } catch (e) { setTimeout(() => { if (srActivo) try { rec.start(); } catch (_) {} }, 350); } } else { rec = null; } };
+        try { rec.start(); } catch (e) {} };
+      arrancar(); };
+    // ——— Dictado con Whisper (oye mejor los nombres propios). Si no hay clave o falla, cae al del navegador. ———
+    let mr = null, grabando = false, stream = null, chunks = [];
+    const pararGrab = () => { grabando = false; try { mr && mr.state !== 'inactive' && mr.stop(); } catch (e) {} $('#dMic')?.classList.remove('on'); };
+    const subirAudio = async blob => { est.textContent = '📝 Transcribiendo tu voz…';
+      const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => no(new Error('audio')); fr.readAsDataURL(blob); });
+      try { const r = await api('dictado/transcribir', { aula_id: D.aula.id, audio: b64 });
+        tx.value = (tx.value ? tx.value.trim() + ' ' : '') + (r.text || ''); tx.scrollTop = tx.scrollHeight;
+        est.textContent = r.text ? '✅ Listo. Revisa el texto y toca «Ordenar con Libretín».' : '🤔 No te escuché bien. Acércate al micrófono e intenta de nuevo.';
+      } catch (e) { const msg = String((e && e.message) || e || '');
+        if (msg.includes('sin-stt')) { if (SR) { est.textContent = 'Usando el dictado del navegador…'; return iniciarSR(); } est.textContent = '⚠️ La transcripción por voz no está activada. Escribe abajo.'; return; }
+        est.textContent = '⚠️ ' + (msg.slice(0, 80) || 'No pude transcribir') + (SR ? ' Probando con el navegador…' : ''); if (SR) iniciarSR(); } };
+    const iniciarGrab = async () => { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { est.textContent = '⚠️ Da permiso al micrófono.'; return SR && iniciarSR(); }
+      chunks = []; try { mr = new MediaRecorder(stream, MIME ? { mimeType: MIME, audioBitsPerSecond: 32000 } : undefined); } catch (e) { try { stream.getTracks().forEach(t => t.stop()); } catch (_) {} return SR ? iniciarSR() : (est.textContent = '⚠️ Tu navegador no graba audio.'); }
+      mr.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      mr.onstop = () => { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} const blob = new Blob(chunks, { type: MIME || 'audio/webm' }); if (blob.size > 400) subirAudio(blob); else est.textContent = '🤔 No grabé nada. Intenta otra vez.'; };
+      grabando = true; $('#dMic').classList.add('on'); est.textContent = '🔴 Grabando… habla con calma y natural. Toca otra vez para terminar.'; mr.start();
+      setTimeout(() => { if (grabando) pararGrab(); }, 240000); };
+    $('#dMic').onclick = () => { if (grabando) return pararGrab(); if (srActivo) return detenerSR(); if (puedeGrabar) return iniciarGrab(); if (SR) return iniciarSR(); est.textContent = '⚠️ Tu navegador no puede dictar. Escribe abajo.'; };
+    $('#dOrdenar').onclick = async ev => { if (srActivo) detenerSR(); if (grabando) pararGrab(); await conBoton(ev.target, async () => {
       const P = await api('dictado/interpretar', { aula_id: D.aula.id, texto: tx.value, fecha: $('#dFecha').value }); pintar(P); }); };
     function pintar(P) {
       const Z = $('#dProp'), vacio = !P.asistencia.length && !P.notas.length && !P.bitacora.length && !P.tareas.length && !P.demas_presentes;
