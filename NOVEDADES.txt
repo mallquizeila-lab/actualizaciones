@@ -1,3 +1,8 @@
+9.272.0 · 🛡️ Fin del 502 al actualizar profetok (Portero)
+- Se agrega un "portero" (mini-proxy) siempre encendido delante de ProfeTok. Cuando la app se reinicia al actualizar, aguanta la petición ~2 s y reintenta, así ya NO sale el "Bad gateway 502" de Cloudflare; a lo mucho una pausita o una página "Actualizando…" con auto-refresco.
+- PASO ÚNICO en Cloudflare (una sola vez): en el túnel de profetok.yupitok.com, cambia el destino de http://localhost:3400 → http://localhost:3401. El portero se enciende solo y sobrevive a los reinicios.
+- Es gratis y reversible: si algo falla, repunta el túnel de vuelta al 3400.
+
 9.271.0 · ⌨️ Caja de responder siempre a la vista + flechita ↓ al último mensaje
 - En la conversación de una familia, ya no hay que hacer scroll para encontrar dónde responder: el historial se desplaza en su propia cajita y la CAJA DE RESPUESTA queda fija y visible abajo (con «✓ Marcar como leído» y WhatsApp al lado).
 - Al abrir, baja solo al último mensaje; hay una flechita ↓ para volver al final cuando subes a leer. Enter también envía la respuesta.
