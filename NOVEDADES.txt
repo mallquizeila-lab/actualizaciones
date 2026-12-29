@@ -1,3 +1,9 @@
+9.267.0 · 🏫 Bandeja del docente dividida por aula
+- En «📬 Mensajes de las familias», los mensajes ahora se separan por AULA/sección: un encabezado por cada aula (ej. «🏫 3A», «🏫 1B») con las familias de esa aula debajo. Cada encabezado muestra cuántas familias tiene y si está «al día» o cuántas quedan «sin leer».
+- Dentro de cada aula sigue todo igual: una línea por familia con su último mensaje, parpadea si hay algo sin responder, se abre el historial al tocar, filas alternadas y el botón «✓ Marcar como leído».
+- Las aulas con mensajes más recientes salen primero. El docente ve solo sus aulas; dirección/secretaría ven todas.
+- Solo toca la app de la plataforma (aula). Tras instalar, Ctrl+F5.
+
 9.266.0 · ✓ «Marcar como leído» en la bandeja del docente
 - En «📬 Mensajes de las familias», al abrir una familia que está parpadeando ahora hay un botón «✓ Marcar como leído». Sirve para cuando el mensaje no necesita respuesta (un «hola», algo ya resuelto por WhatsApp, etc.): deja de parpadear y baja el contador de pendientes, SIN enviar ninguna respuesta a la familia.
 - El parpadeo «● sin leer» ahora se apaga tanto al responder como al marcar leído. Cada docente solo puede marcar leídas las conversaciones de sus propias aulas.
