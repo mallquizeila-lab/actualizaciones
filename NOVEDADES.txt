@@ -1,3 +1,6 @@
+9.294.0 · 🎙️ Textos del dictado sin «asistencia» (ya va por Portería/QR)
+- La tarjeta del Inicio y el ejemplo de «Conoce ProfeTok» ya no dicen asistencia: ahora describen lo que el dictado sí hace (notas, conducta, logros y tareas).
+
 9.293.0 · 🤖 «Mi asistente» ahora usa TUS claves de IA (las que conectaste en «🔌 Mis IA»)
 - Antes el asistente solo usaba el cupo compartido y, si se agotaba, fallaba («Ningún motor de IA respondió»). Ahora usa PRIMERO tu Gemini/Groq/OpenRouter conectados (tu cupo gratis) y solo cae al compartido si no tienes claves.
 - Con tu propia IA conectada, el asistente NO tiene límite mensual de consultas.
