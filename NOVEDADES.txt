@@ -1,3 +1,6 @@
+9.292.0 · 🔌 Cloudflare: campos más claros (Account ID + Token)
+- En «Mis IA → Cloudflare» ahora cada casilla tiene su etiqueta encima (Account ID arriba, Token abajo), para que el navegador no las confunda ni rellene con el correo.
+
 9.291.0 · 🔧 Menú: la opción de IA se cortaba en pantalla
 - El menú superior ahora muestra una barra de desplazamiento visible y un degradado al borde derecho, para que se note que hay más opciones hacia la derecha (antes el último ítem quedaba cortado).
 - La opción quedó más corta: «🔌 Mis IA».
