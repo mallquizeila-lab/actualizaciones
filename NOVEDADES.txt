@@ -1,3 +1,7 @@
+9.291.0 · 🔧 Menú: la opción de IA se cortaba en pantalla
+- El menú superior ahora muestra una barra de desplazamiento visible y un degradado al borde derecho, para que se note que hay más opciones hacia la derecha (antes el último ítem quedaba cortado).
+- La opción quedó más corta: «🔌 Mis IA».
+
 9.290.0 · 🎙️ «Dicta y yo lo ordeno» ya no toca asistencia (va por Portería/QR)
 - Quitamos la asistencia del dictado: ahora Libretín ordena solo NOTAS, CONDUCTA, LOGROS y TAREAS. La asistencia se sigue tomando donde corresponde: Portería/QR.
 - Textos, ejemplos y la propuesta ya no muestran faltas/tardanzas/«presentes»; menos confusión y menos riesgo de doble registro.
