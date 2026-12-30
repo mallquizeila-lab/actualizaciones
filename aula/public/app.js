@@ -2222,11 +2222,11 @@ ${esAl ? '' : `<div class="fila" style="gap:8px;margin-top:8px"><input id="cEdCa
     $('#cSeccion').onchange = e => { fSeccion = e.target.value; pintar(); };
     $('#cEstado').onchange = e => { fEstado = e.target.value; pintar(); };
     $('#cLista').onclick = e => { const v = e.target.closest('[data-ver]'); if (v) editar(v.dataset.ver); };
-    const bQR = $('#cQrMasivo'); if (bQR) bQR.onclick = async () => {
+    const bQR = $('#cQrMasivo'); if (bQR) bQR.onclick = () => {
       const sinQR = (D.lista || []).filter(p => !p.codigo && p.estado !== 'desactivado').length;
-      if (!confirm(`Se generará el QR de asistencia de ${sinQR} carnet(s) que aún no lo tienen. Los que ya tienen QR no cambian. ¿Continuar?`)) return;
-      bQR.disabled = true; bQR.textContent = '⏳ Generando…';
-      try { const r = await api('carnets/qr-masivo'); toast(`⚡ ${r.generados} QR generado(s)`); carnetsPanel(); } catch (er) { toast('⚠️ ' + er.message); bQR.disabled = false; bQR.textContent = '⚡ Generar QR a los que faltan'; }
+      const dc = modal(`<h3 style="margin:0 0 6px">⚡ Generar QR a ${sinQR} carnet(s)</h3><p class="small muted" style="margin:0 0 12px">Se creará el código QR de asistencia de los <b>${sinQR}</b> que aún no lo tienen. Los que ya tienen QR no cambian ni hay que reimprimirlos.</p><div class="fila" style="gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn sec sm" data-cerrar type="button">Cancelar</button><button class="btn sm" id="cQrGo" type="button">⚡ Sí, generar</button></div>`);
+      dc.querySelector('#cQrGo').onclick = async () => { const go = dc.querySelector('#cQrGo'); go.disabled = true; go.textContent = '⏳ Generando…';
+        try { const r = await api('carnets/qr-masivo'); dc.remove(); toast(`⚡ ${r.generados} QR generado(s)`); carnetsPanel(); } catch (er) { toast('⚠️ ' + er.message); go.disabled = false; go.textContent = '⚡ Sí, generar'; } };
     };
     await libJS('/lib/qrcode.js'); pintar();
   }

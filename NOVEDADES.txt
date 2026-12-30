@@ -1,3 +1,6 @@
+9.299.0 · 🖥️ Fix «Generar QR masivo» en computadora
+- El botón «⚡ Generar QR a los que faltan» ahora usa un diálogo propio de la app (antes dependía del aviso del navegador, que en la PC a veces no aparecía y parecía que no hacía nada). Funciona igual en computadora y en celular.
+
 9.298.0 · 🪪 QR en masa + carnets sin planes
 - 🆕 Botón «⚡ Generar QR a los que faltan» en Carnets: crea el código QR de asistencia de todos los alumnos (y del personal) de una sola vez, sin tocar los que ya lo tienen ni invalidar carnets impresos.
 - 🔒 El docente ya no puede quitar la foto del alumno desde «Editar alumno» (la foto se gestiona desde dirección/secretaría). Puede seguir subiéndola.
