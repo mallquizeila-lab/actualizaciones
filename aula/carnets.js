@@ -76,6 +76,17 @@ function crear({ db, q, q1, run, hoy, limpio, esStaff }) {
     return { ok: 1, codigo: cod };
   };
 
+  // ⚡ Generar QR en masa: crea un código a cada alumno (y al personal, si administra todo) que AÚN NO tiene QR.
+  // No toca a quienes ya tienen uno, así no invalida los carnets ya impresos. Ideal para habilitar la asistencia por QR de golpe.
+  API['POST /api/carnets/qr-masivo'] = async ({ u }) => {
+    guard(u); const cid = u.colegio_id, soloA = scoped(u);
+    const nuevoCod = (pref, tabla) => { let cod; for (let i = 0; i < 8; i++) { cod = pref + crypto.randomBytes(8).toString('base64url'); if (!q1(`select 1 from ${tabla} where colegio_id=? and codigo=?`, cid, cod)) break; } return cod; };
+    let n = 0;
+    for (const a of q(`select id from alumnos where colegio_id=? and (codigo is null or codigo='')${soloA ? ` and aula_id in (${misAulasSQL(u)})` : ''}`, cid)) { run('update alumnos set codigo=? where id=?', nuevoCod('PT', 'alumnos'), a.id); n++; }
+    if (!soloA) for (const s of q("select id from usuarios where colegio_id=? and rol in ('director','docente','secretaria') and activo=1 and (codigo is null or codigo='')", cid)) { run('update usuarios set codigo=? where id=?', nuevoCod('PP', 'usuarios'), s.id); n++; }
+    return { ok: 1, generados: n };
+  };
+
   // 🚫/✅/🖨️ estado del carnet: desactivado (baja), emitido (impreso/entregado) o activo (quita la marca)
   API['POST /api/carnets/estado'] = async ({ u, b }) => {
     guard(u); const tipo = String(b.tipo || '').toLowerCase(), p = ubicar(u, tipo, b.id); if (!p) throw 'No encontrado';

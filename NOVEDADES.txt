@@ -1,3 +1,8 @@
+9.298.0 · 🪪 QR en masa + carnets sin planes
+- 🆕 Botón «⚡ Generar QR a los que faltan» en Carnets: crea el código QR de asistencia de todos los alumnos (y del personal) de una sola vez, sin tocar los que ya lo tienen ni invalidar carnets impresos.
+- 🔒 El docente ya no puede quitar la foto del alumno desde «Editar alumno» (la foto se gestiona desde dirección/secretaría). Puede seguir subiéndola.
+- 🧹 Se quitó de la vista del docente/dirección la sección de Planes y precios (gratis y de paga): insignia «Gratis hasta…», tarjetas de plan, avisos de renovación y el ítem «Plan» del menú.
+
 9.297.0 · 🔌 TODAS las herramientas con IA ya usan TUS claves (BYOK completo)
 - Ahora también usan tu propia IA (de «🔌 Mis IA»): Planificador, Generador de fichas, Sesión desde foto del libro, Pizarra Mágica (asistente), Estudio de Diseño, Presentaciones, Música y el chat de Libretín en Herramientas TIC.
 - Generar imágenes (ProfeCrea y el chat) ahora puede usar tu Cloudflare (Flux, gratis y de buena calidad) con tu cupo; si no, cae al respaldo libre de siempre.
