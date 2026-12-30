@@ -1,3 +1,6 @@
+9.300.0 · 🔧 Fix «Generar QR masivo»: ahora sí genera
+- El botón mandaba la orden como consulta (GET) y el servidor respondía «No existe». Ahora se envía correctamente (POST) y crea los QR de los que faltan.
+
 9.299.0 · 🖥️ Fix «Generar QR masivo» en computadora
 - El botón «⚡ Generar QR a los que faltan» ahora usa un diálogo propio de la app (antes dependía del aviso del navegador, que en la PC a veces no aparecía y parecía que no hacía nada). Funciona igual en computadora y en celular.
 
