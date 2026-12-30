@@ -3,7 +3,9 @@
 // y está preparado para el Currículo Nacional (CNEB) del Perú. Usa la IA de ShortForge (sin costo extra).
 // Privacidad: nunca se envían apellidos, DNI, fotos, salud ni datos de las familias a la IA.
 const gem = require('./gemini');
-function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E }) {
+function crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E, iakeys }) {
+  // ¿El docente tiene SU propia IA conectada? (nuevo panel «🔌 Mis IA»: Gemini/Groq/OpenRouter/Cloudflare, o la clave Gemini antigua)
+  const tieneIA = uid => { try { if (iakeys && iakeys.provsDe(uid).length) return true; } catch (e) {} return !!claveDocente(uid); };
   // 🔑 Clave de IA propia del docente (Gemini), si la conectó en Herramientas TIC → «Conectar mi IA».
   // La tabla int_iakey la crea interactivo.js; aquí solo la leemos (compartimos la misma base y el mismo secreto).
   function claveDocente(uid) {
@@ -52,18 +54,28 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
 
   async function preguntar(u, texto, imagen) {
     const hist = q('select rol, texto from asistente where usuario_id=? order by id desc limit 12', u.id).reverse();
-    // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
-    const propia = claveDocente(u.id);
-    const sys = SISTEMA(u) + (propia ? '\n\nNOTA TÉCNICA: En este momento funcionas con el modelo Google Gemini que el propio docente conectó dentro de ProfeTok (usando su cupo gratis). Sigues siendo Libretín. Si el docente te pregunta con qué inteligencia artificial o qué modelo funcionas, confírmale con naturalidad y con la verdad: que funcionas con Google Gemini conectado por él o ella dentro de ProfeTok.' : '');
+    // 1) Si el docente conectó su propia IA (Gemini/Groq/OpenRouter/Cloudflare), úsala con SU cupo gratis.
+    const propia = tieneIA(u.id);
+    const sys = SISTEMA(u) + (propia ? '\n\nNOTA TÉCNICA: En este momento funcionas con la inteligencia artificial que el propio docente conectó dentro de ProfeTok (usando su cupo gratis). Sigues siendo Libretín. Si el docente te pregunta con qué IA o modelo funcionas, confírmale con naturalidad y con la verdad: que funcionas con la IA que él o ella conectó en «🔌 Mis IA» dentro de ProfeTok.' : '');
     // Si el docente adjuntó una foto, Libretín la LEE (visión): el último mensaje lleva texto + imagen.
     const ultimo = imagen ? { role: 'user', content: [{ type: 'text', text: texto }, { type: 'image_url', image_url: { url: imagen } }] } : { role: 'user', content: texto };
     const messages = [{ role: 'system', content: sys }, ...hist.map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: h.texto.slice(0, 6000) })), ultimo];
-    if (propia) {
+    // Preferimos SIEMPRE la(s) clave(s) del docente vía el motor multi-proveedor (incluye la Gemini del panel antiguo).
+    if (iakeys) {
       try {
-        const g = await gem.callGeminiResiliente(propia.key, propia.modelo, messages, { max: 4000 });
-        if (g.modelo !== propia.modelo) { try { run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', g.modelo, new Date().toISOString(), u.id); } catch (e) {} } // auto-corrige al modelo que sí tiene la clave
-        return { texto: g.texto.trim(), motor: 'tuya' };
-      } catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* error puntual: caemos a la IA compartida */ }
+        const g = await iakeys.pedir(u.id, messages, { max: 4000, vision: !!imagen });
+        return { texto: String(g.text || '').trim(), motor: 'tuya' };
+      } catch (e) { if (String((e && e.message) || e) !== 'sin-claves' && !(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; /* sin claves o fallo puntual → pool compartido */ }
+    } else {
+      // Sin el módulo nuevo: ruta directa a la clave Gemini antigua.
+      const leg = claveDocente(u.id);
+      if (leg) {
+        try {
+          const g = await gem.callGeminiResiliente(leg.key, leg.modelo, messages, { max: 4000 });
+          if (g.modelo !== leg.modelo) { try { run('update int_iakey set modelo=?, actualizado=? where usuario_id=?', g.modelo, new Date().toISOString(), u.id); } catch (e) {} }
+          return { texto: g.texto.trim(), motor: 'tuya' };
+        } catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; }
+      }
     }
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000, prefiere: true, tarea: 'asistente' }), signal: AbortSignal.timeout(120000) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');
@@ -73,12 +85,12 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
   const API = {};
   API['GET /api/asistente'] = async ({ u }) => {
     if (!['docente', 'director'].includes(u.rol)) throw 403; const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col);
-    const suIA = claveDocente(u.id);
-    return { listo: listo() || !!suIA, suIA: !!suIA, suIAmodelo: suIA ? (gem.MODELOS[suIA.modelo] || suIA.modelo) : '', historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: suIA ? 0 : (LIM[m.prueba ? 'prueba' : col.plan] || 40),
+    const suIA = tieneIA(u.id), leg = claveDocente(u.id);
+    return { listo: listo() || suIA, suIA, suIAmodelo: leg ? (gem.MODELOS[leg.modelo] || leg.modelo) : (suIA ? 'tu IA conectada' : ''), historial: q('select id, rol, texto, creado from asistente where usuario_id=? order by id desc limit 40', u.id).reverse(), uso: usoMes(u), limite: suIA ? 0 : (LIM[m.prueba ? 'prueba' : col.plan] || 40),
       aulas: q(u.rol === 'director' ? 'select id, nombre, nivel, grado from aulas where colegio_id=?' : 'select id, nombre, nivel, grado from aulas where docente_id=?', u.rol === 'director' ? u.colegio_id : u.id) };
   };
   API['POST /api/asistente'] = async ({ u, b }) => {
-    const suIA = claveDocente(u.id);
+    const suIA = tieneIA(u.id);
     if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !suIA) throw 'Tu asistente se está activando. Intenta en unos minutos.';
     const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col), lim = LIM[m.prueba ? 'prueba' : col.plan] || 40;
     // Con su propia IA (Gemini) conectada NO se aplica el límite del plan: usa su cupo gratis.

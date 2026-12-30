@@ -1,3 +1,7 @@
+9.293.0 · 🤖 «Mi asistente» ahora usa TUS claves de IA (las que conectaste en «🔌 Mis IA»)
+- Antes el asistente solo usaba el cupo compartido y, si se agotaba, fallaba («Ningún motor de IA respondió»). Ahora usa PRIMERO tu Gemini/Groq/OpenRouter conectados (tu cupo gratis) y solo cae al compartido si no tienes claves.
+- Con tu propia IA conectada, el asistente NO tiene límite mensual de consultas.
+
 9.292.0 · 🔌 Cloudflare: campos más claros (Account ID + Token)
 - En «Mis IA → Cloudflare» ahora cada casilla tiene su etiqueta encima (Account ID arriba, Token abajo), para que el navegador no las confunda ni rellene con el correo.
 

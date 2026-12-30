@@ -796,8 +796,12 @@ function enviarBienvenida({ email, nombre, colegio, tipoCentro }) {
   } catch (e) { console.log('[ProfeTok] Bienvenida: ' + e.message); }
 }
 
-// 🤖 «Mi asistente» con IA para cada docente (ver asistente.js)
-const asistente = require('./asistente').crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E });
+// 🔌 claves IA propias de cada docente (BYOK por capacidad) — se crea aquí para que el asistente pueda usarlas
+const iakeysM = require('./iakeys').crear({ db, q, q1, run, getS, setS, esStaff });
+for (const [k, f] of Object.entries(iakeysM.API)) API[k] = f;
+
+// 🤖 «Mi asistente» con IA para cada docente (ver asistente.js) — usa primero las claves del docente (iakeys)
+const asistente = require('./asistente').crear({ db, q, q1, run, getS, riesgo, aulaDe, membresia, E, iakeys: iakeysM });
 for (const [k, f] of Object.entries(asistente.API)) API[k] = f;
 
 // 💳 pagos automáticos (Mercado Pago) y 🚀 crecimiento (CRM, secuencias, push, WhatsApp, referidos)
@@ -837,9 +841,7 @@ try { if (fs.existsSync(path.join(DATA, 'yape-qr.img')) && !fs.existsSync(path.j
 const billeteras = () => { const W = getS('billeteras', {}), sop = (E.AULA_WHATSAPP || getS('soporteWa', '')).replace(/\D/g, '').replace(/^51(?=9\d{8}$)/, ''); return Object.fromEntries(['yape', 'plin'].map(t => [t, { numero: W[t]?.numero || sop, titular: W[t]?.titular || 'ProfeTok', qr: !!getS('qr_' + t, '') }])); };
 API['GET /api/billeteras'] = async () => billeteras();
 
-// 🎙️ Dictar a Libretín: el docente habla y ProfeTok ordena asistencia, notas, bitácora y tareas (ver dictado.js)
-const iakeysM = require('./iakeys').crear({ db, q, q1, run, getS, setS, esStaff }); // 🔌 claves IA propias de cada docente (BYOK por capacidad)
-for (const [k, f] of Object.entries(iakeysM.API)) API[k] = f;
+// 🎙️ Dictar a Libretín: el docente habla y ProfeTok ordena notas, bitácora y tareas (ver dictado.js). iakeysM ya se creó arriba.
 for (const [k, f] of Object.entries(require('./dictado').crear({ q, q1, aulaDe, hoy, API, E, limpio, iakeys: iakeysM }).API)) API[k] = f;
 
 // 📸 Corregir con Libretín: fotos de exámenes, corrección con el criterio del docente y calibración (ver correccion.js)
