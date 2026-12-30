@@ -418,29 +418,41 @@
     sendBtn.onclick = () => enviar(input.value);
     input.onkeydown = e => { if (e.key === 'Enter') enviar(input.value); };
 
-    // micrófono (Web Speech API) con tarjeta de permiso amable
-    let rec = null, escuchando = false; const ph0 = input.placeholder;
+    // micrófono (Web Speech API) con tarjeta de permiso amable.
+    // Robusto: continuous=true para que las PAUSAS no lo corten; auto-corta tras ~2.6s de silencio;
+    // si no escuchó nada reintenta solo una vez (así no hay que tocar varias veces).
+    let rec = null, escuchando = false, paradoManual = false; const ph0 = input.placeholder;
     function arrancarRec() {
       try { speechSynthesis.cancel(); } catch (e) {}
-      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false; let fin = '', errMsg = '';
-      rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript; } input.value = fin + interim; };
+      let rec0; try { rec0 = new SR(); } catch (e) { burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); return; }
+      rec = rec0; rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = true; try { rec.maxAlternatives = 1; } catch (e) {}
+      let fin = '', errMsg = '', huboVoz = false, reintentos = 0, silencio = null;
+      const porSilencio = () => { clearTimeout(silencio); silencio = setTimeout(() => { try { rec.stop(); } catch (e) {} }, 2600); };
+      rec.onresult = e => { let interim = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript; } input.value = fin + interim; if ((fin + interim).trim()) huboVoz = true; porSilencio(); };
+      try { rec.onspeechstart = () => { huboVoz = true; }; } catch (e) {}
       rec.onerror = ev => { errMsg = ev.error || 'error'; };
       rec.onend = () => {
+        clearTimeout(silencio);
+        // Reintento automático SOLO si no escuchó nada, no fue error grave y no lo paró el usuario.
+        if (!paradoManual && !huboVoz && !input.value.trim() && (errMsg === 'no-speech' || errMsg === '') && escuchando && reintentos < 1) {
+          reintentos++; errMsg = ''; try { rec.start(); return; } catch (e) { try { setTimeout(() => { if (escuchando) try { rec.start(); } catch (_) {} }, 300); return; } catch (_) {} }
+        }
         escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0;
         try { rec.onresult = null; } catch (e) {} // evita que un resultado tardío vuelva a escribir en el cuadro
         const t = input.value.trim(); input.value = ''; if (t) { enviar(t); return; }
+        if (paradoManual) return; // el usuario canceló: sin regaños
         if (errMsg === 'not-allowed' || errMsg === 'service-not-allowed') burbuja('bot', 'No pude usar el micrófono esta vez, profe. Escríbeme aquí abajo y te ayudo igual. 🙂');
         else if (errMsg === 'audio-capture') burbuja('bot', 'No encuentro micrófono en este equipo, profe. En tu celular sí funciona; o escríbeme aquí. 🙂');
         else if (errMsg === 'no-speech' || errMsg === '') burbuja('bot', 'No te escuché, profe 🙂. Toca el 🎤 y habla un poquito más cerca.');
         else if (errMsg !== 'aborted') burbuja('bot', 'El micrófono no respondió. Puedes escribirme aquí abajo mientras tanto. 🙂');
       };
-      try { rec.start(); escuchando = true; micBtn.classList.add('on'); input.placeholder = '🎙️ Te escucho, habla…'; mini.saludar(); }
+      try { rec.start(); escuchando = true; paradoManual = false; micBtn.classList.add('on'); input.placeholder = '🎙️ Te escucho, habla… (me detengo solo al terminar)'; mini.saludar(); porSilencio(); }
       catch (e) { escuchando = false; micBtn.classList.remove('on'); input.placeholder = ph0; burbuja('bot', 'No pude encender el micrófono. Escríbeme aquí abajo, profe. 🙂'); }
     }
     micBtn.onclick = () => {
       desbloquearVoz();
       if (!soportaVoz) { burbuja('bot', 'Tu navegador no deja usar el micrófono, profe. Prueba con Chrome en tu celular o PC, o escríbeme aquí abajo. 🙂'); return; }
-      if (escuchando) { try { rec.stop(); } catch (e) {} return; }
+      if (escuchando) { paradoManual = true; try { rec.stop(); } catch (e) {} return; }
       pedirPermisoMic(arrancarRec, (r, nombre) => {
         if (r === 'sinmic') burbuja('bot', 'No encuentro un micrófono en este equipo, profe. En tu celular sí hay; o escríbeme aquí. 🙂');
         else if (nombre === 'NotAllowedError' || r === 'denegado') burbuja('bot', '🎤 El micrófono está apagado para Chrome en tu celular. Actívalo UNA vez así: Ajustes de Android → Aplicaciones → Chrome → Permisos → Micrófono → Permitir. Luego vuelve y toca el 🎤. (Es una sola vez.)');
@@ -631,20 +643,33 @@
   function dictado(inputEl, opts) {
     opts = opts || {};
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let rec = null, on = false;
+    // Robusto: continuous=true (las pausas NO cortan) y, si el motor se corta solo, vuelve a arrancar
+    // mientras el docente siga dictando. Se detiene al tocar de nuevo el micrófono.
+    let rec = null, on = false, paro = false;
     function arranca() {
       try { speechSynthesis.cancel(); } catch (e) {}
-      rec = new SR(); rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = false;
-      const base = inputEl.value ? inputEl.value.replace(/\s+$/, '') + ' ' : '';
-      let fin = '', err = '';
+      let r0; try { r0 = new SR(); } catch (e) { on = false; opts.onEstado && opts.onEstado(false); return; }
+      rec = r0; rec.lang = 'es-PE'; rec.interimResults = true; rec.continuous = true; try { rec.maxAlternatives = 1; } catch (e) {}
+      let base = inputEl.value ? inputEl.value.replace(/\s+$/, '') + ' ' : '';
+      let fin = '', err = '', tIni = Date.now(), reinicios = 0;
       rec.onresult = e => { let it = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript; else it += r[0].transcript; } inputEl.value = base + fin + it; try { inputEl.dispatchEvent(new Event('input', { bubbles: true })); } catch (_) {} };
       rec.onerror = ev => { err = ev.error || 'error'; };
-      rec.onend = () => { on = false; opts.onEstado && opts.onEstado(false); if ((err === 'no-speech' || err === '') && opts.onVacio) opts.onVacio(); else if (opts.onTexto && inputEl.value.trim()) opts.onTexto(inputEl.value.trim()); };
-      try { rec.start(); on = true; opts.onEstado && opts.onEstado(true); } catch (e) { on = false; opts.onEstado && opts.onEstado(false); }
+      rec.onend = () => {
+        const grave = err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture';
+        // El motor a veces se corta solo tras una pausa: si el docente sigue grabando, reanudamos sin que tenga que tocar.
+        if (on && !paro && !grave && reinicios < 40 && Date.now() - tIni > 400) {
+          reinicios++; base = inputEl.value ? inputEl.value.replace(/\s+$/, '') + ' ' : ''; fin = ''; err = ''; tIni = Date.now();
+          try { rec.start(); return; } catch (e) { setTimeout(() => { if (on && !paro) try { rec.start(); } catch (_) {} }, 300); return; }
+        }
+        on = false; opts.onEstado && opts.onEstado(false);
+        if ((err === 'no-speech' || err === '') && !inputEl.value.trim() && opts.onVacio) opts.onVacio();
+        else if (opts.onTexto && inputEl.value.trim()) opts.onTexto(inputEl.value.trim());
+      };
+      try { rec.start(); on = true; paro = false; opts.onEstado && opts.onEstado(true); } catch (e) { on = false; opts.onEstado && opts.onEstado(false); }
     }
     return function () {
       if (!SR) { opts.onNoSoporta ? opts.onNoSoporta() : alert('Tu navegador no deja usar el micrófono, profe. Prueba con Chrome.'); return; }
-      if (on) { try { rec && rec.stop(); } catch (e) {} return; }
+      if (on) { paro = true; on = false; try { rec && rec.stop(); } catch (e) {} return; }
       pedirPermisoMic(arranca, () => {});
     };
   }

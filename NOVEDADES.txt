@@ -1,3 +1,7 @@
+9.295.0 · 🎙️ Voz más estable: ya no se traba ni hay que repetir
+- La voz de Libretín (chat flotante y «Mi asistente») ya no se corta cuando haces una pausa al pensar: sigue escuchando y se detiene sola al terminar (o cuando tocas el micrófono otra vez).
+- Si el micrófono no te escuchó, reintenta solo una vez (antes había que volver a tocar varias veces). Si el motor del navegador se corta solo, se reanuda sin que hagas nada.
+
 9.294.0 · 🎙️ Textos del dictado sin «asistencia» (ya va por Portería/QR)
 - La tarjeta del Inicio y el ejemplo de «Conoce ProfeTok» ya no dicen asistencia: ahora describen lo que el dictado sí hace (notas, conducta, logros y tareas).
 
