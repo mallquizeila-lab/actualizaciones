@@ -6,7 +6,9 @@
 // Privacidad: la foto se guarda en privado; a la IA no se le da el nombre del alumno (y la franja del nombre puede taparse).
 const fs = require('fs'), path = require('path');
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA
-function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARCH, veAlumno, avisar = () => {}, avisarYa = () => {} }) {
+function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARCH, veAlumno, avisar = () => {}, avisarYa = () => {}, iakeys }) {
+  // ¿El docente conectó su propia IA con visión? (panel «🔌 Mis IA»: Gemini/OpenRouter/Cloudflare)
+  const tieneVision = uid => { try { return !!(iakeys && uid && iakeys.capacidades(uid).vision); } catch (e) { return false; } };
   db.exec(`create table if not exists examenes (id integer primary key, aula_id integer, curso_id integer, docente_id integer, titulo text, clave text, perfil text, calibrar integer default 6, creado text default (datetime('now')));
   create table if not exists correcciones (id integer primary key, examen_id integer, alumno_id integer, fotos text, ia text, final text, puntaje real, total real, nota text, retro text, estado text default 'propuesta', coincidencia real, modo text, creado text default (datetime('now')), confirmado text);
   create index if not exists ex_aula on examenes(aula_id); create index if not exists co_ex on correcciones(examen_id, estado);`);
@@ -18,19 +20,30 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
   const totalDe = clave => clave.reduce((s, p) => s + (+p.puntos || 0), 0);
   const notaDe = (a, pts, tot) => { const p = tot ? pts / tot : 0; return a.escala === 'vigesimal' ? String(Math.round(p * 200) / 10) : p >= 0.9 ? 'AD' : p >= 0.7 ? 'A' : p >= 0.55 ? 'B' : 'C'; };
 
-  async function ia(messages, max = 4000) {
+  async function ia(messages, max = 4000, uid = null) {
     // Hasta 2 intentos con parseo robusto: si la IA devuelve un JSON con una coma de menos o cortado, lo
     // reparamos; si aun así no se puede, se pide una vez más en lugar de romper con un error feo.
     for (let intento = 0; intento < 2; intento++) {
-      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true, tarea: 'correccion' }) }); // Libretín siempre con Gemini
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.text) {
-        const em = String(j.error || '');
-        if (/l[íi]mite del d[íi]a|sin cupo|cupo del d[íi]a|Ning[úu]n motor|quota|agotad/i.test(em))
-          throw new Error('Por hoy se acabó el cupo de IA compartido de ProfeTok. Conecta tu propia clave GRATIS de Google Gemini en «🤖 Mi asistente» y tendrás tu propio cupo, sin esperas (toma 1 minuto).');
-        throw new Error(em ? 'La IA no respondió: ' + em.slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
+      let text = null;
+      // 1) Clave propia del docente (visión): corrige con SU cupo gratis, sin tocar el pool del dueño.
+      if (iakeys && uid && tieneVision(uid)) {
+        try { const g = await iakeys.pedir(uid, messages, { json: true, max, vision: true }); text = g.text; }
+        catch (e) { if (String((e && e.message) || e) === 'sin-claves') text = null; else if (!iaLista()) throw new Error('Tu IA no pudo con esta foto: ' + String((e && e.message) || e).slice(0, 200)); else text = null; }
       }
-      const d = extraer(j.text);
+      // 2) Pool compartido de ProfeTok (Gemini del dueño).
+      if (text == null) {
+        if (!iaLista()) throw new Error('Conecta tu propia IA con visión en «🔌 Mis IA» (Google Gemini es gratis) para corregir con foto; o pídele al administrador activar el cupo compartido.');
+        const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true, tarea: 'correccion' }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.text) {
+          const em = String(j.error || '');
+          if (/l[íi]mite del d[íi]a|sin cupo|cupo del d[íi]a|Ning[úu]n motor|quota|agotad/i.test(em))
+            throw new Error('Por hoy se acabó el cupo de IA compartido de ProfeTok. Conecta tu propia clave GRATIS de Google Gemini en «🔌 Mis IA» y tendrás tu propio cupo, sin esperas (toma 1 minuto).');
+          throw new Error(em ? 'La IA no respondió: ' + em.slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
+        }
+        text = j.text;
+      }
+      const d = extraer(text);
       if (d) return d;
     }
     throw new Error('Libretín se enredó al escribir y no terminó bien. Por favor, vuelve a intentarlo 🙂');
@@ -48,7 +61,7 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
       return `Ejemplo ${i + 1}:\n` + fin.map(f => { const x = ia_.find(z => +z.n === +f.n) || {}, max = clave.find(p => +p.n === +f.n)?.puntos;
         return `  P${f.n}: el alumno respondió «${String(x.leido || '?').slice(0, 140)}» → el DOCENTE puso ${f.puntos}/${max}${x.puntos != null && +x.puntos !== +f.puntos ? ` (tú habías propuesto ${x.puntos}: ajústate a su criterio)` : ''}${f.comentario ? ` · nota del docente: «${String(f.comentario).slice(0, 120)}»` : ''}`; }).join('\n'); }).join('\n');
   }
-  async function corregirIA(e, a, fotos) {
+  async function corregirIA(e, a, fotos, uid = null) {
     const clave = J(e.clave, []), perfil = { ...PERFIL0, ...J(e.perfil, {}) }, mem = memoria(e, clave);
     const sys = `Eres Libretín, asistente que CORRIGE exámenes escritos a mano de estudiantes del Perú, imitando el criterio de su docente. No escribas ni menciones nombres de alumnos.
 Examen: «${e.titulo}». Clave y puntaje por pregunta:\n${clave.map(p => `P${p.n} (${p.puntos} pts): ${p.pregunta || ''} → Respuesta esperada: ${p.respuesta || '(criterio del docente)'}${p.criterio ? ' · Rúbrica: ' + p.criterio : ''}`).join('\n')}
@@ -58,7 +71,7 @@ Mira la(s) foto(s) del examen resuelto. Para cada pregunta de la clave responde 
 {"preguntas":[{"n":1,"leido":"lo que escribió el alumno, breve y literal","puntos":número entre 0 y el máximo (múltiplos de 0.5),"comentario":"explicación corta para el docente","dudosa":true si la letra no se lee bien o no estás seguro,"y":posición vertical aproximada de esa respuesta en la foto de 0.0 (arriba) a 1.0 (abajo),"pagina":1}],
 "retro":{"logros":"1-2 frases para el estudiante: qué hizo bien","mejorar":"1-2 frases: qué debe reforzar"}}
 Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". Responde SOLO el JSON.`;
-    const r = await ia([{ role: 'system', content: sys }, { role: 'user', content: [{ type: 'text', text: 'Corrige este examen.' }, ...fotos.map(foto)] }], 5000);
+    const r = await ia([{ role: 'system', content: sys }, { role: 'user', content: [{ type: 'text', text: 'Corrige este examen.' }, ...fotos.map(foto)] }], 5000, uid);
     const pre = (r.preguntas || []).map(x => { const max = +(clave.find(p => +p.n === +x.n)?.puntos) || 0; return { n: +x.n, leido: limpio(x.leido, 300), puntos: Math.max(0, Math.min(max, Math.round((+x.puntos || 0) * 2) / 2)), max, comentario: limpio(x.comentario, 240), dudosa: !!x.dudosa, y: Math.max(0, Math.min(1, +x.y || 0)), pagina: Math.max(1, +x.pagina || 1) }; }).filter(x => clave.some(p => +p.n === x.n));
     for (const p of clave) if (!pre.some(x => x.n === +p.n)) pre.push({ n: +p.n, leido: '(no encontrada)', puntos: 0, max: +p.puntos, comentario: 'No la encontré en la foto', dudosa: true, y: 0, pagina: 1 });
     pre.sort((x, y) => x.n - y.n);
@@ -74,7 +87,7 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
 
   const api = {};
   api['GET /api/examenes'] = async ({ u, url }) => { const a = aulaDe(u, url.searchParams.get('aula')); if (!a) throw 403;
-    return { ia: iaLista(), examenes: q('select e.*, c.nombre curso from examenes e left join cursos c on c.id=e.curso_id where e.aula_id=? order by e.id desc', a.id).map(e => ({ ...e, clave: J(e.clave, []), perfil: { ...PERFIL0, ...J(e.perfil, {}) }, total: totalDe(J(e.clave, [])), ...estadistica(e) })) }; };
+    return { ia: iaLista() || tieneVision(u.id), examenes: q('select e.*, c.nombre curso from examenes e left join cursos c on c.id=e.curso_id where e.aula_id=? order by e.id desc', a.id).map(e => ({ ...e, clave: J(e.clave, []), perfil: { ...PERFIL0, ...J(e.perfil, {}) }, total: totalDe(J(e.clave, [])), ...estadistica(e) })) }; };
   api['POST /api/examen'] = async ({ u, b }) => {
     const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!q1('select 1 from cursos where id=? and aula_id=?', +b.curso_id, a.id)) throw 'Elige el curso';
     const clave = (b.clave || []).slice(0, 60).map((p, i) => {
@@ -93,12 +106,12 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
   api['POST /api/examen-borrar'] = async ({ u, b }) => { const e = deExamen(u, b.id); for (const c of q('select fotos from correcciones where examen_id=?', e.id)) for (const f of J(c.fotos, [])) fs.rmSync(path.join(ARCH, f), { force: true }); run('delete from correcciones where examen_id=?', e.id); run('delete from examenes where id=?', e.id); return { ok: 1 }; };
   // lee las preguntas desde la foto del examen en blanco (o ya resuelto por el docente)
   api['POST /api/examen/leer'] = async ({ u, b }) => {
-    const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!iaLista()) throw 'La IA aún no está activa';
+    const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!iaLista() && !tieneVision(u.id)) throw 'Conecta tu IA con visión en «🔌 Mis IA» (Gemini es gratis) o espera a que el administrador active el cupo compartido.';
     const sys = 'Lees exámenes escolares del Perú. Devuelve SOLO JSON {"titulo":"...","preguntas":[{"pregunta":"texto breve","respuesta":"respuesta correcta si aparece marcada o si es evidente; si no, vacío","opciones":["texto alt A","texto alt B",...],"correcta":índice 0 de la alternativa correcta,"puntos":número si está indicado, si no 0}]}.\nSi la pregunta es de SELECCIÓN SIMPLE (opción múltiple con alternativas a), b), c), d) o 1,2,3,4): pon TODAS las alternativas EN ORDEN en "opciones" (solo el texto, SIN la letra) y en "correcta" el índice de la correcta (la marcada/encerrada, o la evidente): 0=primera, 1=segunda, 2=tercera, 3=cuarta. Si no es selección simple, NO pongas "opciones" ni "correcta". Para Verdadero/Falso escribe "Verdadero" o "Falso" en "respuesta". Para abiertas, la respuesta esperada en "respuesta". No inventes preguntas ni alternativas.';
     const txt = String(b.texto || '').trim(); let id = null, contenido;
     if (txt) contenido = [{ type: 'text', text: 'Extrae el título y las preguntas de este examen (lo pegó el docente como texto). En las de selección simple devuelve TODAS las alternativas en orden y el índice de la correcta.\n\n===== EXAMEN =====\n' + txt.slice(0, 16000) }];
     else { id = guardarImagen(b.foto); contenido = [{ type: 'text', text: 'Extrae las preguntas de este examen. En las de selección simple devuelve TODAS las alternativas en orden y el índice de la correcta.' }, foto(id)]; }
-    try { const r = await ia([{ role: 'system', content: sys }, { role: 'user', content: contenido }], 3500);
+    try { const r = await ia([{ role: 'system', content: sys }, { role: 'user', content: contenido }], 3500, u.id);
       return { titulo: limpio(r.titulo, 80), preguntas: (r.preguntas || []).slice(0, 60).map(p => {
         const opciones = Array.isArray(p.opciones) ? p.opciones.map(o => limpio(o, 200)).filter(o => o !== '').slice(0, 8) : [];
         let correcta = Number.isInteger(+p.correcta) ? +p.correcta : -1; if (correcta < 0 || correcta >= opciones.length) correcta = opciones.length ? 0 : -1;
@@ -117,7 +130,7 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
     const e = deExamen(u, b.examen_id), a = aulaDe(u, e.aula_id); if (!q1('select 1 from alumnos where id=? and aula_id=?', +b.alumno_id, a.id)) throw 'Elige al alumno';
     const fotos = (b.fotos || []).slice(0, 4); if (!fotos.length) throw 'Toma la foto del examen'; const ids = fotos.map(f => guardarImagen(f)), est = estadistica(e);
     const prev = q1("select * from correcciones where examen_id=? and alumno_id=? and estado='propuesta'", e.id, +b.alumno_id); if (prev) { for (const f of J(prev.fotos, [])) fs.rmSync(path.join(ARCH, f), { force: true }); run('delete from correcciones where id=?', prev.id); }
-    let propuesta = null, error = null; if (iaLista()) { try { propuesta = await corregirIA(e, a, ids); } catch (x) { error = x.message; } } else error = 'La IA no está activa: corrige a mano';
+    let propuesta = null, error = null; if (iaLista() || tieneVision(u.id)) { try { propuesta = await corregirIA(e, a, ids, u.id); } catch (x) { error = x.message; } } else error = 'La IA no está activa: conecta tu IA con visión en «🔌 Mis IA» (Gemini gratis) o corrige a mano';
     const id = run('insert into correcciones(examen_id, alumno_id, fotos, ia, total, modo) values(?,?,?,?,?,?)', e.id, +b.alumno_id, JSON.stringify(ids), propuesta ? JSON.stringify(propuesta) : null, totalDe(J(e.clave, [])), est.modo).lastInsertRowid;
     return { id, error };
   };

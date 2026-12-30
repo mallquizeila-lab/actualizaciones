@@ -1,3 +1,7 @@
+9.296.0 · 📸 «Corregir con foto» usa TU propia IA (visión)
+- Corregir exámenes con foto ahora usa PRIMERO la clave con visión que conectaste en «🔌 Mis IA» (Google Gemini gratis, u OpenRouter/Cloudflare) y solo cae al cupo compartido si no tienes clave.
+- Con tu IA conectada, puedes corregir aunque el cupo compartido del día esté agotado. Lo mismo al leer las preguntas del examen desde una foto.
+
 9.295.0 · 🎙️ Voz más estable: ya no se traba ni hay que repetir
 - La voz de Libretín (chat flotante y «Mi asistente») ya no se corta cuando haces una pausa al pensar: sigue escuchando y se detiene sola al terminar (o cuando tocas el micrófono otra vez).
 - Si el micrófono no te escuchó, reintenta solo una vez (antes había que volver a tocar varias veces). Si el motor del navegador se corta solo, se reanuda sin que hagas nada.
