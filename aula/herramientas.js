@@ -5,16 +5,18 @@
 // Privacidad (Ley 29733): a la IA solo va el TEMA y parámetros pedagógicos; NUNCA datos de alumnos.
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 const cneb = require('./cneb'); // competencias/capacidades oficiales del CNEB para inyectarlas en el Planificador
-function crear({ limpio, ia, tope, leerClave, E }) {
+function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
+  // ¿Tiene IA propia (panel nuevo «🔌 Mis IA» o clave antigua)? Exime del tope y activa la función aunque no haya cupo compartido.
+  const tienePropia = uid => { try { return iaPropia ? !!iaPropia(uid) : !!leerClave(uid); } catch (e) { return !!leerClave(uid); } };
   const NIVELES = ['inicial', 'primaria', 'secundaria'];
   const API = {};
 
   async function generar(u, sistema, pedido, max) {
     if (!gestiona(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
-    if (!iaActiva() && !leerClave(u.id)) return { texto: '', aviso: 'El asistente con IA aún no está activado. Puedes escribir el contenido a mano; todo lo demás funciona.' };
+    if (!tienePropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
+    if (!iaActiva() && !tienePropia(u.id)) return { texto: '', aviso: 'El asistente con IA aún no está activado. Conecta tu IA gratis en «🔌 Mis IA», o escribe el contenido a mano; todo lo demás funciona.' };
     const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: pedido }], max, { u });
     return { texto: String(texto || '').trim() };
   }
@@ -133,23 +135,34 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
       ficha: { titulo: c((s.ficha || {}).titulo, 140), indicaciones: c((s.ficha || {}).indicaciones, 300), actividades: arrL((s.ficha || {}).actividades).map(x => ({ consigna: limpio(str(x && x.consigna), 500), ayuda: limpio(str(x && x.ayuda), 200) })).filter(x => x.consigna).slice(0, 8) }
     };
   }
-  async function iaFotos(messages, max) {
+  async function iaFotos(messages, max, uid = null) {
     // ¿Hay fotos del libro? Si NO (sesión automática por tema, puro texto), NO forzamos Gemini: dejamos que
     // use Groq/NVIDIA primero y Gemini se reserva para las fotos y las imágenes. Así el cupo gratis rinde más.
     const tieneFotos = messages.some(m => Array.isArray(m.content) && m.content.some(c => c && c.type === 'image_url'));
     // Hasta 2 intentos: si la IA devuelve un JSON ilegible (una coma de menos, cercos, texto cortado…) lo
     // reparamos; y si aun así no se puede, pedimos de nuevo UNA vez, en vez de romper con un error feo.
     for (let intento = 0; intento < 2; intento++) {
-      const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos, tarea: 'centro-sesion' }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.text) {
-        const em = String(j.error || '');
-        // Cupo compartido agotado → en vez de "avísale al administrador", invitamos a conectar su clave GRATIS.
-        if (/l[íi]mite del d[íi]a|sin cupo|cupo del d[íi]a|Ning[úu]n motor|quota|agotad/i.test(em))
-          throw new Error('Por hoy se acabó el cupo de IA compartido de ProfeTok. Conecta tu propia clave GRATIS de Google Gemini en «🤖 Mi asistente» y tendrás tu propio cupo, sin esperas (toma 1 minuto).');
-        throw new Error(em ? 'La IA no respondió: ' + em.slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
+      let text = null;
+      // 1) Clave propia del docente (panel «🔌 Mis IA»): si hay fotos, con visión; con SU cupo gratis.
+      if (iakeys && uid) {
+        try { const g = await iakeys.pedir(uid, messages, { json: true, max, vision: tieneFotos }); text = g.text; }
+        catch (e) { if (String((e && e.message) || e) !== 'sin-claves' && !iaActiva()) throw new Error('Tu IA no pudo con esto: ' + String((e && e.message) || e).slice(0, 200)); }
       }
-      const d = extraer(j.text);
+      // 2) Pool compartido de ProfeTok.
+      if (text == null) {
+        if (!iaActiva()) throw new Error('Conecta tu IA en «🔌 Mis IA» (Gemini es gratis) o pídele al administrador activar el cupo compartido.');
+        const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos, tarea: 'centro-sesion' }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.text) {
+          const em = String(j.error || '');
+          // Cupo compartido agotado → en vez de "avísale al administrador", invitamos a conectar su clave GRATIS.
+          if (/l[íi]mite del d[íi]a|sin cupo|cupo del d[íi]a|Ning[úu]n motor|quota|agotad/i.test(em))
+            throw new Error('Por hoy se acabó el cupo de IA compartido de ProfeTok. Conecta tu propia clave GRATIS en «🔌 Mis IA» y tendrás tu propio cupo, sin esperas (toma 1 minuto).');
+          throw new Error(em ? 'La IA no respondió: ' + em.slice(0, 260) : 'La IA no respondió. Intenta de nuevo.');
+        }
+        text = j.text;
+      }
+      const d = extraer(text);
       if (d) return d;
     }
     throw new Error('Libretín se enredó al escribir y no terminó bien. Por favor, vuelve a intentarlo 🙂');
@@ -157,8 +170,8 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
 
   API['POST /api/herr/sesion'] = async ({ u, b }) => {
     if (!gestiona(u)) throw 403;
-    if (!iaActiva()) return { aviso: 'El asistente con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
-    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
+    if (!iaActiva() && !tienePropia(u.id)) return { aviso: 'El asistente con IA aún no está activado. Conecta tu IA gratis en «🔌 Mis IA», o pídele al administrador que active la clave de Libretín en el VPS.' };
+    if (!tienePropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(f => typeof f === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(f)).slice(0, 8);
     const textos = (Array.isArray(b.textos) ? b.textos : []).filter(d => d && typeof d.text === 'string' && d.text.trim()).slice(0, 6).map(d => ({ name: limpio(d.name, 120) || 'documento', text: String(d.text).slice(0, 16000) }));
     const temaAuto = limpio(b.tema, 200); // modo automático: sin libro, Libretín desarrolla el tema
@@ -198,7 +211,7 @@ Responde SOLO con un objeto JSON con esta forma exacta:
 5. Incluye SIEMPRE la "ficha": una hoja de trabajo PARA EL ALUMNO con 3 a 6 actividades concretas (preguntas, ejercicios o consignas que resuelve en su hoja), acordes al tema, grado y estilo, para que tengan material con qué trabajar. Si no hay libro, créala tú a partir del tema.
 Extensión: Inicio 2-3 actividades, Desarrollo 3-5, Cierre 2-3 (incluye metacognición); 3-4 criterios; 3 errores frecuentes; 4-6 líneas de pizarra; 3-5 ramas; ficha con 3-6 actividades.`;
     const messages = [{ role: 'system', content: sistema }, { role: 'user', content: [{ type: 'text', text: pedido }, ...fotos.map(f => ({ type: 'image_url', image_url: { url: f } }))] }];
-    const data = await iaFotos(messages, 7000); // más espacio: la sesión completa (con guía, apoyo visual y ficha) no cabía en 4000 y se cortaba a la mitad
+    const data = await iaFotos(messages, 7000, u.id); // más espacio: la sesión completa (con guía, apoyo visual y ficha) no cabía en 4000 y se cortaba a la mitad
     const s = normalizar(data, { estilo: est.id, area: AREA_NOMBRE[areaKey], grado, duracion: dur });
     if (!s.momentos.length || !s.proposito) throw 'La respuesta salió incompleta. Intenta de nuevo con fotos o un PDF más nítidos.';
     return { sesion: s };

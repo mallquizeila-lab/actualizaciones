@@ -120,6 +120,24 @@ function crear({ db, q, q1, run, getS, setS, esStaff }) {
     return { text: String(j.text || '').trim(), provider: 'groq', model: 'whisper-large-v3-turbo' };
   }
 
+  // Imagen con la clave del docente. Hoy: Cloudflare (Flux, gratis). Gemini por API es de pago, así que no se usa aquí.
+  // Devuelve {img, provider, model} o null si el docente no tiene una clave que genere imágenes.
+  async function imagen(uid, prompt, { w = 1024, h = 1024 } = {}) {
+    const c = claveDe(uid, 'cloudflare'); if (!c || !c.cuenta) return null;
+    const model = PROV.cloudflare.imagen;
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${c.cuenta}/ai/run/${model}`, {
+      method: 'POST', signal: AbortSignal.timeout(90000),
+      headers: { 'content-type': 'application/json', authorization: 'Bearer ' + c.key },
+      body: JSON.stringify({ prompt: String(prompt || '').slice(0, 2000), width: Math.max(256, Math.min(1280, Math.round(+w || 1024))), height: Math.max(256, Math.min(1280, Math.round(+h || 1024))) }),
+    });
+    const t = await r.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
+    if (!r.ok || j.success === false) throw new Error((j.errors?.[0]?.message || t || 'Error ' + r.status).slice(0, 160));
+    const b64 = j.result && (j.result.image || j.result.images?.[0]);
+    if (!b64) throw new Error('sin-imagen');
+    return { img: 'data:image/jpeg;base64,' + b64, provider: 'cloudflare', model };
+  }
+  const puedeImagen = uid => { try { return !!(provsDe(uid).includes('cloudflare')); } catch (e) { return false; } };
+
   // Validar una clave recién pegada (sin gastar tokens): lista sus modelos y confirma capacidades reales.
   async function probar(prov, key, cuenta) {
     const P = PROV[prov]; if (!P) throw 'Proveedor no válido';
@@ -155,6 +173,6 @@ function crear({ db, q, q1, run, getS, setS, esStaff }) {
   };
   API['POST /api/ia/clave-borrar'] = async ({ u, b }) => { if (!esStaff(u)) throw 403; const prov = String(b.proveedor || ''); if (!PROV[prov]) throw 'Proveedor no válido'; borrar(u.id, prov); return { ok: 1, cap: capacidades(u.id) }; };
 
-  return { API, capacidades, provsDe, claveDe, pedir, transcribir, PROV };
+  return { API, capacidades, provsDe, claveDe, pedir, transcribir, imagen, puedeImagen, PROV };
 }
 module.exports = { crear };

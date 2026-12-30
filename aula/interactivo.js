@@ -8,7 +8,11 @@ const gem = require('./gemini');
 const abierto = require('./abierto'); // respaldo gratis con modelo de código abierto (Llama/Qwen/DeepSeek)
 const cripto = require('crypto');
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
-function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
+function crear({ db, q, q1, run, hoy, limpio, getS, setS, E, iakeys }) {
+  // ¿El docente conectó claves en el panel nuevo «🔌 Mis IA»? (Gemini/Groq/OpenRouter/Cloudflare)
+  const tieneIAk = uid => { try { return !!(iakeys && uid && iakeys.provsDe(uid).length); } catch (e) { return false; } };
+  // ¿Tiene IA propia (panel nuevo o antiguo)? Con clave propia NO se aplica el límite diario de ayudas.
+  const iaPropia = uid => { try { return !!leerClave(uid) || tieneIAk(uid); } catch (e) { return false; } };
   // 🔑 Clave de IA propia por docente (Gemini), guardada CIFRADA. Si existe, Libretín usa su cupo gratis.
   db.exec(`create table if not exists int_iakey(
     usuario_id integer primary key,
@@ -76,7 +80,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
   // La secretaria puede CONVERSAR con Libretín (chat + voz) para sus tareas: asistencia, matrícula, comunicados a familias. No accede al resto de herramientas TIC (pizarra, diseño, generar imágenes…).
   const puedeChat = u => puede(u) || (u && u.rol === 'secretaria');
   // ¿Hay alguna IA disponible para contestar? IA compartida de ProfeTok, modelo de código abierto (AULA_OPEN_KEY), o la clave Gemini propia del docente.
-  const iaActiva = u => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN) || abierto.configurado(E) || !!(u && leerClave(u.id));
+  const iaActiva = u => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN) || abierto.configurado(E) || !!(u && (leerClave(u.id) || tieneIAk(u.id)));
   const MAX_DATOS = 3.6e6; // ~3.6 MB por trabajo (protege el disco del VPS)
 
   // 🤝 Colaboración en tiempo (casi) real por sondeo
@@ -171,7 +175,15 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
   async function ia(messages, max = 1200, opt = {}) {
     const compartida = !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
     const abiertoOn = abierto.configurado(E);
-    // 1) Si el docente conectó su propia IA (Gemini), úsala con SU cupo gratis.
+    // 0) Claves del docente del panel nuevo «🔌 Mis IA» (texto/visión, multi-proveedor). Preferente.
+    if (iakeys && opt.u && tieneIAk(opt.u.id)) {
+      try {
+        const vision = opt.vision || (Array.isArray(messages) && messages.some(m => Array.isArray(m.content) && m.content.some(x => x && x.type === 'image_url')));
+        const g = await iakeys.pedir(opt.u.id, messages, { max, rapido: opt.rapido, json: !!opt.json, vision });
+        return g.text;
+      } catch (e) { if (String((e && e.message) || e) !== 'sin-claves' && !compartida && !abiertoOn && !(opt.u && leerClave(opt.u.id))) throw e; /* cae a los demás caminos */ }
+    }
+    // 1) Si el docente conectó su propia IA (Gemini) en el panel antiguo, úsala con SU cupo gratis.
     const propia = opt.u ? leerClave(opt.u.id) : null;
     if (propia) {
       try {
@@ -194,7 +206,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
 
   API['POST /api/tic/asistente'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!iaPropia(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const tema = limpio(b.tema, 400);
     if (!tema) throw 'Escribe un tema o una instrucción.';
     const modo = ['ideas', 'esquema', 'pasos', 'preguntas', 'texto'].includes(b.modo) ? b.modo : 'ideas';
@@ -214,7 +226,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E }) {
   // 🎨 Diseña con IA (Libretín): el docente escribe un tema y Libretín propone el diseño completo (formato, título, textos, emoji)
   API['POST /api/tic/diseno-ia'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!iaPropia(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe un tema o idea para el diseño.';
     if (!iaActiva(u)) return { aviso: 'El diseñador con IA aún no está activado. Puedes elegir una plantilla y escribir el texto a mano.' };
@@ -246,7 +258,7 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
   // no código). El cliente las valida y aplica sobre el diseño actual. Gratis (usa la IA de Libretín).
   API['POST /api/tic/diseno-chat'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
+    if (!iaPropia(u.id) && tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const instr = limpio(b.instruccion, 300);
     if (!instr) throw 'Escribe qué quieres cambiar.';
     if (!iaActiva(u)) return { ops: [], aviso: 'El editor con IA aún no está activado. Puedes editar a mano; todo lo demás funciona.' };
@@ -314,7 +326,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
       if (kImg) {
         const mej = await gem.callGeminiResiliente(kImg.key, kImg.modelo, [{ role: 'system', content: sysPrompt }, { role: 'user', content: idea }], { max: 180, rapido: true, timeout: 25000 });
         if (mej && mej.texto) prompt = mej.texto.trim().replace(/^["']|["']$/g, '').slice(0, 600);
-      } else if (E.AULA_SF_URL && E.AULA_IA_TOKEN) {
+      } else if ((u && tieneIAk(u.id)) || (E.AULA_SF_URL && E.AULA_IA_TOKEN)) {
         const en = await ia([{ role: 'system', content: sysPrompt }, { role: 'user', content: idea }], 180, { rapido: true, u });
         if (en && String(en).trim()) prompt = String(en).trim().replace(/^["']|["']$/g, '').slice(0, 600);
       }
@@ -331,6 +343,11 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
         else if (/no est|404|not found|NOT_FOUND|not supported/i.test(m)) geminiMsg = 'Tu Gemini aún no tiene imágenes (en Google son de pago: activa facturación para calidad Gemini).';
         else if (/cupo|agot|quota|RESOURCE_EXHAUSTED|429/i.test(m)) geminiMsg = 'Tu cupo de imágenes Gemini se agotó.';
       }
+    }
+    // 1.5) Cloudflare (Flux) con la clave del docente: calidad alta y GRATIS (a diferencia de Gemini imagen, que es de pago).
+    if (iakeys && u && u.id && iakeys.puedeImagen(u.id)) {
+      try { const ci = await iakeys.imagen(u.id, prompt, { w: W, h: H }); if (ci && ci.img) return { img: ci.img, motor: 'cloudflare' }; }
+      catch (e) { const m = String((e && e.message) || e); if (/cupo|agot|quota|429|limit/i.test(m)) geminiMsg = (geminiMsg ? geminiMsg + ' ' : '') + 'Tu cupo de imágenes Cloudflare de hoy se agotó.'; }
     }
     if (SIN_RESPALDO_IMG) return { aviso: (geminiMsg || 'Gemini no generó la imagen.') + ' (Respaldo gratis desactivado.)' };
     // 2) Respaldo gratis (modelo abierto FLUX) con el prompt afinado, para no dejar al docente sin imagen.
@@ -493,7 +510,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
   API['POST /api/tic/chat'] = async ({ u, b }) => {
     if (!puedeChat(u)) throw 403;
     const propia = leerClave(u.id);
-    if (!propia && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
+    if (!iaPropia(u.id) && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
     const msg = limpio(b.mensaje, 1000);
     if (!msg) throw 'Dime algo, profe.';
     if (!iaActiva(u)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
@@ -524,7 +541,7 @@ IDENTIDAD: Eres Libretín y estás siempre al día. NUNCA digas que tu informaci
   // 📊 Presentaciones: el docente da un tema y Libretín arma las láminas listas para proyectar/descargar.
   API['POST /api/tic/presentacion'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya hiciste bastantes presentaciones, profe. Volvamos mañana. 🙂';
+    if (!iaPropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya hiciste bastantes presentaciones, profe. Volvamos mañana. 🙂';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe el tema de la presentación, profe.';
     const n = Math.max(4, Math.min(12, parseInt(b.laminas, 10) || 7));
@@ -552,7 +569,7 @@ Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola 
   // 🎵 Canción educativa: Libretín escribe la letra y el estilo; el docente la crea en Suno con su cuenta.
   API['POST /api/tic/cancion'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (!leerClave(u.id) && tope(u.id, 40)) throw 'Por hoy ya compusimos bastante, profe. Volvamos mañana. 🙂';
+    if (!iaPropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya compusimos bastante, profe. Volvamos mañana. 🙂';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe el tema de la canción, profe.';
     const estilos = ['cumbia', 'reggaeton suave', 'pop alegre', 'rap educativo', 'balada', 'marinera', 'huayno', 'infantil'];
@@ -639,6 +656,6 @@ Reglas: letra apropiada para niños, positiva, sin groserías; que enseñe el te
   const SINPLAN = ['POST /api/tic/guardar', 'POST /api/tic/borrar', 'POST /api/tic/duplicar', 'POST /api/tic/asistente', 'POST /api/tic/diseno-ia', 'POST /api/tic/diseno-chat', 'POST /api/tic/marca-kit', 'POST /api/tic/imagen-ia', 'POST /api/tic/muro-guardar', 'POST /api/tic/muro-borrar', 'POST /api/tic/post', 'POST /api/tic/post-borrar', 'POST /api/tic/chat', 'POST /api/tic/presentacion', 'POST /api/tic/cancion', 'POST /api/tic/piz-compartir', 'POST /api/tic/piz-op', 'POST /api/tic/voz', 'POST /api/tic/ia-conectar', 'POST /api/tic/ia-desconectar', 'POST /api/tic/ia-probar', 'POST /api/tic/ia-actualizar'];
   // Reutilizable por otros módulos (Centro de Herramientas → Planificador, Fichas): mismo motor IA,
   // misma clave propia del docente y el mismo tope diario. Así no se duplica la lógica de IA.
-  return { API, SINPLAN, ia, tope, leerClave };
+  return { API, SINPLAN, ia, tope, leerClave, iaPropia };
 }
 module.exports = { crear };

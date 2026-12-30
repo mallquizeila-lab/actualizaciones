@@ -1,3 +1,8 @@
+9.297.0 · 🔌 TODAS las herramientas con IA ya usan TUS claves (BYOK completo)
+- Ahora también usan tu propia IA (de «🔌 Mis IA»): Planificador, Generador de fichas, Sesión desde foto del libro, Pizarra Mágica (asistente), Estudio de Diseño, Presentaciones, Música y el chat de Libretín en Herramientas TIC.
+- Generar imágenes (ProfeCrea y el chat) ahora puede usar tu Cloudflare (Flux, gratis y de buena calidad) con tu cupo; si no, cae al respaldo libre de siempre.
+- Con tu IA conectada, estas herramientas no tienen tope diario y funcionan aunque el cupo compartido esté agotado.
+
 9.296.0 · 📸 «Corregir con foto» usa TU propia IA (visión)
 - Corregir exámenes con foto ahora usa PRIMERO la clave con visión que conectaste en «🔌 Mis IA» (Google Gemini gratis, u OpenRouter/Cloudflare) y solo cae al cupo compartido si no tienes clave.
 - Con tu IA conectada, puedes corregir aunque el cupo compartido del día esté agotado. Lo mismo al leer las preguntas del examen desde una foto.
