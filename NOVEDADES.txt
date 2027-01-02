@@ -1,3 +1,8 @@
+9.310.0 · ✍️ Consideraciones más fáciles
+- Ayuda debajo del campo y botones de sugerencias que se agregan o se quitan sin borrar lo escrito.
+- Cada unidad o sesión aparece con las consideraciones del documento anterior, listas para editar.
+- Se completan solos el nivel, grado, área, año, sección, semana de inicio y duración; el docente puede cambiarlos.
+
 9.309.0 · 🗑️ Modificar y eliminar trabajos
 - Cada trabajo se puede editar o eliminar; antes de borrar se avisa qué más se borrará.
 - El autor puede quitar sus aportes de la biblioteca.

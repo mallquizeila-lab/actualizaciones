@@ -205,7 +205,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const items = tipo === 'sesion' ? [] : lista(doc.sinCodigos(bloque, of));
     if (tipo === 'anual' && !(/^##.*DIAGN/im.test(md) && /^##.*EVALUACI/im.test(md))) completo = false;
     if (of) {
-      const tabla = cneb.tabla(of, seleccion, tipo, doc.hayDigital(md + '\n' + extra));
+      const tabla = cneb.tabla(of, seleccion, tipo, doc.hayDigital(md));
       if (!tabla) completo = false;
       md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => tabla || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [tabla, md].filter(Boolean).join('\n\n');
     }

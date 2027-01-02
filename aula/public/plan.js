@@ -207,8 +207,9 @@
 
   function pantalla(titulo, campos, textoBoton, alEnviar) {
     marco(`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${titulo}</h3><form id="plForm">${campos}<div class="fila" style="margin-top:12px"><button class="btn">${textoBoton}</button></div></form></div>`);
+    enlazarSugerencias();
     $('#plForm').onsubmit = async e => {
-      e.preventDefault(); const btn = e.target.querySelector('button'), datos = Object.fromEntries(new FormData(e.target)), antes = btn.textContent;
+      e.preventDefault(); const btn = e.target.querySelector('button:not([type=button])'), datos = Object.fromEntries(new FormData(e.target)), antes = btn.textContent;
       btn.disabled = true; btn.textContent = '⏳ Un momento…';
       try { await alEnviar(datos); } catch (er) { C.avisoIA(er.message, $('#chOut')); }
       finally { btn.disabled = false; btn.textContent = antes; }
@@ -231,13 +232,35 @@
   function enlazar() {
     const n = $('[name=nivel]'), ops = () => { $('[name=grado]').innerHTML = op(GRADOS[n.value]); $('[name=area]').innerHTML = op(AREAS[n.value]); };
     n.onchange = ops; ops();
+    // Lo habitual del docente ya viene puesto (de su última programación); puede cambiarlo.
+    const u = anuales().pop() || DOCS.filter(d => d.suelta).pop(); if (!u) return;
+    const poner = (k, v) => { const c = $(`#plForm [name=${k}]`); if (c && v && (c.tagName !== 'SELECT' || [...c.options].some(o => o.value === String(v)))) c.value = v; };
+    poner('nivel', u.nivel); ops(); poner('grado', u.grado); poner('area', u.area); poner('anio', u.anio); poner('seccion', u.seccion);
   }
-  const extra = '<label>Consideraciones (opcional)</label><input name="extra" maxlength="500" placeholder="Ej: aula multigrado, pocos materiales, sin internet">';
+  // Lo último que usó en un documento del mismo tipo, priorizando los hermanos.
+  const ultimo = (tipo, padre, campo) => { const l = DOCS.filter(d => d.tipo === tipo && d[campo]); return (l.filter(d => d.padre === padre).pop() || l.pop() || {})[campo]; };
+  // Consideraciones: campo libre + sugerencias que se ponen y se quitan sin tocar lo escrito.
+  const SUGERENCIAS = ['Aula multigrado', 'Grupo numeroso', 'Pocos materiales', 'Sin internet', 'Tenemos tablets o computadoras', 'Les cuesta comprender lo que leen', 'Les cuesta resolver problemas', 'Les cuesta expresarse en voz alta', 'Hay estudiantes con necesidades especiales', 'Su lengua materna no es el castellano', 'Zona rural'];
+  const consideraciones = val => `<label>Consideraciones (opcional)</label><textarea name="extra" rows="3" maxlength="500">${C.esc(val || '')}</textarea>
+    <p class="small muted" style="margin:4px 0">¿Qué les cuesta a tus alumnos? ¿Qué materiales tienes? ¿Algo especial del grupo? No escribas nombres.</p>
+    <div class="fila" style="gap:6px;flex-wrap:wrap">${SUGERENCIAS.map(x => `<button type="button" class="btn sec sm" data-sug="${x}">${x}</button>`).join('')}</div>`;
+  const partes = v => v.split(';').map(x => x.trim()).filter(Boolean);
+  function enlazarSugerencias() {
+    const campo = $('#plForm [name=extra]'); if (!campo) return;
+    const marcar = () => M.querySelectorAll('[data-sug]').forEach(b => { const si = partes(campo.value).includes(b.dataset.sug); b.classList.toggle('sec', !si); b.setAttribute('aria-pressed', si); });
+    M.querySelectorAll('[data-sug]').forEach(b => b.onclick = () => {
+      const frase = b.dataset.sug, hay = partes(campo.value);
+      if (hay.includes(frase)) campo.value = hay.filter(x => x !== frase).join('; ');
+      else { const nuevo = [campo.value.trim().replace(/;$/, ''), frase].filter(Boolean).join('; '); if (nuevo.length > campo.maxLength) return C.toast('Ya no entra más texto.'); campo.value = nuevo; }
+      marcar();
+    });
+    campo.addEventListener('input', marcar); marcar();
+  }
   const duracion = (ej, val) => `<label>Duración</label><input name="duracion" maxlength="40" placeholder="${ej}" value="${val || ''}">`;
 
   function formNuevo(cual) {
-    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Horas semanales del área</label><input type="number" name="horas" min="1" max="20" required placeholder="Ej: 4"><small class="muted" id="plHoras"></small><label>Periodos</label><select name="periodo"><option value="bimestre">Bimestres</option><option value="trimestre">Trimestres</option></select><div id="plPeriodos"></div><label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
-    else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + extra, '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo: 'sesion', suelta: 1 }));
+    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Horas semanales del área</label><input type="number" name="horas" min="1" max="20" required placeholder="Ej: 4"><small class="muted" id="plHoras"></small><label>Periodos</label><select name="periodo"><option value="bimestre">Bimestres</option><option value="trimestre">Trimestres</option></select><div id="plPeriodos"></div><label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + consideraciones(), '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
+    else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + consideraciones(), '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo: 'sesion', suelta: 1 }));
     else pantalla('📋 Pegar mi programación', selectores() + '<label>Texto de tu programación (cópialo de Word y pégalo)</label><textarea name="texto" rows="8"></textarea><label>Tus unidades, una por línea (si lo dejas vacío, intento detectarlas del texto)</label><textarea name="items" rows="5"></textarea>', 'Revisar unidades', async d => confirmarUnidades(d));
     enlazar();
     if (cual === 'anual') enlazarPeriodos();
@@ -268,8 +291,8 @@
 
   function formHijo(tipo, padre, num) {
     const que = tipo === 'unidad' ? 'Unidad' : 'Sesión', anual = tipo === 'unidad' ? padre : porId(padre.padre);
-    const cuando = tipo === 'unidad' ? `<div class="grid g2"><div><label>Empieza en la semana</label><select name="inicio">${semanas(anual.anio).map(w => `<option value="${w.n}"${w.n === libreDe(anual) ? ' selected' : ''}>${w.n} (${corta(w.ini)})</option>`).join('')}</select></div><div><label>Sesiones por semana</label><select name="porSemana">${op(['1', '2', '3', '4', '5'], '2')}</select></div></div>` : '';
-    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', tipo === 'sesion' ? '90 minutos' : '') + extra, '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo, padre: padre.id, num }));
+    const cuando = tipo === 'unidad' ? `<div class="grid g2"><div><label>Empieza en la semana</label><select name="inicio">${semanas(anual.anio).map(w => `<option value="${w.n}"${w.n === libreDe(anual) ? ' selected' : ''}>${w.n} (${corta(w.ini)})</option>`).join('')}</select></div><div><label>Sesiones por semana</label><select name="porSemana">${op(['1', '2', '3', '4', '5'], String(ultimo('unidad', padre.id, 'porSemana') || 2))}</select></div></div>` : '';
+    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}${padre.seccion ? ' · sección ' + C.esc(padre.seccion) : ''}. Para cambiar estos datos, edita la programación anual.</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', C.esc(ultimo(tipo, padre.id, 'duracion') || (tipo === 'sesion' ? '90 minutos' : '4 semanas'))) + consideraciones(padre.contexto), '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo, padre: padre.id, num }));
   }
 
   function formLista(doc) {
@@ -292,7 +315,7 @@
   }
   function formSemana(n) {
     const s = lugaresSemana(n), clave = l => l.unidad.id + ':' + l.num;
-    pantalla(`✨ Preparar la semana ${n}`, s.map(l => `<label class="chk"><input type="checkbox" name="s_${clave(l)}"${l.ok ? '' : ' checked'}> ${C.esc(l.tema)} <small class="muted">${l.ok ? '(ya preparada: márcala solo si quieres generarla de nuevo)' : '(pendiente)'}</small></label>`).join('') + duracion('Ej: 90 minutos', '90 minutos') + '<label>Materiales disponibles (opcional)</label><input name="materiales" maxlength="300" placeholder="Ej: pizarra, plumones, sin internet"><label class="chk"><input type="checkbox" name="biblio"> 📚 Si hay una igual en la biblioteca, usarla (no gasta IA)</label>', '✨ Generar', async d => {
+    pantalla(`✨ Preparar la semana ${n}`, s.map(l => `<label class="chk"><input type="checkbox" name="s_${clave(l)}"${l.ok ? '' : ' checked'}> ${C.esc(l.tema)} <small class="muted">${l.ok ? '(ya preparada: márcala solo si quieres generarla de nuevo)' : '(pendiente)'}</small></label>`).join('') + duracion('Ej: 90 minutos', '90 minutos') + '' + consideraciones((s.find(l => l.unidad.contexto) || { unidad: {} }).unidad.contexto) + '<label class="chk"><input type="checkbox" name="biblio"> 📚 Si hay una igual en la biblioteca, usarla (no gasta IA)</label>', '✨ Generar', async d => {
       const pendientes = s.filter(l => d['s_' + clave(l)]);
       if (!pendientes.length) return C.toast('Marca al menos una sesión.');
       await preparar(pendientes, d, n);
@@ -310,7 +333,7 @@
           const h = (await C.api('bib/buscar', { tipo: 'sesion', padre: l.unidad.id, num: l.num })).resultados.find(x => x.parecido === 1);
           if (h) { await C.api('bib/usar', { bib: h.id, padre: l.unidad.id, num: l.num }); p.textContent = `✅ ${l.tema} (de la biblioteca)`; continue; }
         }
-        const r = await C.api('herr/plan', { tipo: 'sesion', padre: l.unidad.id, num: l.num, duracion: d.duracion, extra: d.materiales ? 'Materiales disponibles: ' + d.materiales : '' });
+        const r = await C.api('herr/plan', { tipo: 'sesion', padre: l.unidad.id, num: l.num, duracion: d.duracion, extra: d.extra || '' });
         if (!r.texto) { aviso = r.aviso || 'No se pudo generar.'; p.textContent = `⬜ ${l.tema}`; break; }
         p.textContent = r.incompleto ? `⚠️ ${l.tema}: salió cortada, no cuenta como planificada` : `✅ ${l.tema}`;
       } catch (er) {
