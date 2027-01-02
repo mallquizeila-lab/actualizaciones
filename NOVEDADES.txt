@@ -1,3 +1,7 @@
+9.309.0 · 🗑️ Modificar y eliminar trabajos
+- Cada trabajo se puede editar o eliminar; antes de borrar se avisa qué más se borrará.
+- El autor puede quitar sus aportes de la biblioteca.
+
 9.308.0 · 🗓️ Programación anual mejorada
 - Datos generales desde tu perfil; lo que falta queda como [etiqueta] editable. La IA no inventa nombres.
 - Pide horas semanales y calcula el total anual; bimestres o trimestres con fechas editables.

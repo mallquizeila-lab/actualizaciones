@@ -73,6 +73,17 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     return { ok: 1 };
   };
 
+  // Borrar un trabajo. Se lleva también lo que depende de él (no quedan unidades ni sesiones sueltas).
+  API['POST /api/herr/borrar'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
+    const todos = q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).map(r => { try { return { id: r.id, padre: JSON.parse(r.datos).plan.padre }; } catch (e) { return { id: r.id }; } });
+    const ids = [d.id];
+    for (let i = 0; i < ids.length; i++) ids.push(...todos.filter(x => x.padre === ids[i] && !ids.includes(x.id)).map(x => x.id));
+    for (const id of ids) run('delete from ch_trabajos where id=? and usuario_id=?', id, u.id);
+    return { borrados: ids.length };
+  };
+
   // Regla de la cadena: una unidad nace de un anual y una sesión de una unidad.
   function heredar(u, tipo, idPadre, n) {
     const padre = leerDoc(u, idPadre), necesita = tipo === 'unidad' ? 'anual' : 'unidad';

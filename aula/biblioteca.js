@@ -169,6 +169,14 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
     return { ok: 1 };
   };
 
+  // El autor (o ProfeTok) retira un material de la biblioteca. Las copias que otros ya hicieron siguen siendo suyas.
+  API['POST /api/bib/quitar'] = async ({ u, b }) => {
+    solo(u); const it = q1('select * from bib_items where id=?', +b.bib); if (!it) throw 'Ese material ya no está.';
+    if (it.autor_id !== u.id && u.rol !== 'dueno') throw 403;
+    for (const t of ['bib_versiones', 'bib_usos', 'bib_reportes']) run(`delete from ${t} where bib_id=?`, it.id);
+    run('delete from bib_items where id=?', it.id); return { ok: 1 };
+  };
+
   // Aportes propios, nivel e insignia.
   function medidas(uid) {
     const mios = q('select * from bib_items where autor_id=?', uid);

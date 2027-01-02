@@ -116,7 +116,7 @@
     const mover = d && d.realizada ? '' : `<select data-mover="${l.unidad.id}" data-num="${l.num}" style="width:auto">${ws.map(w => `<option value="${w.n}"${w.n === l.semana ? ' selected' : ''}>Semana ${w.n}</option>`).join('')}</select>`;
     return `<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${C.esc(l.tema)}</b><br><small class="muted">Unidad ${l.nUnidad} · sesión ${l.num} · ${C.esc(l.anual.area)} ${C.esc(l.anual.grado)} ${C.esc(l.anual.seccion || '')}</small>
       <div class="fila" style="gap:12px;flex-wrap:wrap;margin:6px 0">${l.ok ? `<span>✅ Planificada${cuando(d.planificada)}</span>` : `<span class="muted">${d ? '⚠️ Salió cortada: revísala o vuelve a generarla' : '⬜ Sin planificar'}</span>`}${d ? marca('revisada', 'Revisada') + marca('realizada', 'Clase realizada') : ''}</div>
-      <div class="fila" style="gap:6px;flex-wrap:wrap">${d ? boton('Abrir', `data-ver="${d.id}"`) + boton('✏️ Editar', `data-editar="${d.id}"`) + boton('🖨️ Imprimir', `data-imprimir="${d.id}"`) + boton('📄 Word', `data-word="${d.id}"`) : boton('Preparar', `data-crear="sesion" data-padre="${l.unidad.id}" data-num="${l.num}"`, true)}${mover ? `<span class="small muted">Mover a</span>${mover}` : ''}</div></div>`;
+      <div class="fila" style="gap:6px;flex-wrap:wrap">${d ? boton('Abrir', `data-ver="${d.id}"`) + boton('✏️ Editar', `data-editar="${d.id}"`) + boton('🖨️ Imprimir', `data-imprimir="${d.id}"`) + boton('📄 Word', `data-word="${d.id}"`) + boton('🗑️ Eliminar', `data-borrar="${d.id}"`) : boton('Preparar', `data-crear="sesion" data-padre="${l.unidad.id}" data-num="${l.num}"`, true)}${mover ? `<span class="small muted">Mover a</span>${mover}` : ''}</div></div>`;
   }
 
   // ---------- Mi año (árbol) ----------
@@ -150,11 +150,13 @@
     const d = b.dataset;
     if (d.vista) { VISTA = d.vista; return pintar(); }
     if (d.bibver) return verBib(+d.bibver);
+    if (d.quitar) { if (!confirm('¿Quitar este material de la biblioteca? Las copias que otros docentes ya hicieron se quedan con ellos.')) return; try { await C.api('bib/quitar', { bib: +d.quitar }); C.toast('🗑️ Quitado de la biblioteca'); } catch (er) { C.toast('⚠️ ' + er.message); } return pintar(); }
     if (d.resolver) { try { await C.api('bib/resolver', { id: +d.resolver }); C.toast('✅ Marcado como resuelto'); } catch (er) { C.toast('⚠️ ' + er.message); } return pintar(); }
     if (d.voto) { try { await C.api('bib/voto', { id: +d.id, voto: d.voto }); b.parentElement.textContent = '¡Gracias! Tu opinión quedó registrada.'; } catch (er) { C.toast('⚠️ ' + er.message); } return; }
     if (b.hasAttribute('data-anual')) return formNuevo('anual');
     if (b.hasAttribute('data-suelta')) return formNuevo('suelta');
     if (b.hasAttribute('data-propia')) return formNuevo('propia');
+    if (d.borrar) return borrar(+d.borrar);
     if (d.lista) return formLista(porId(d.lista));
     if (d.crear) return formHijo(d.crear, porId(d.padre), +d.num);
     if (d.fechas) return formFechas(+d.fechas);
@@ -181,12 +183,22 @@
     if (preguntar) { const c = M.querySelector(`[data-marca="realizada"][data-id="${preguntar}"]`); if (c) { const p = document.createElement('div'); p.className = 'card'; p.innerHTML = '<b>¿Te funcionó este material?</b> ' + [['si', 'Sí'], ['cambios', 'Con cambios'], ['no', 'No']].map(([v, n]) => boton(n, `data-voto="${v}" data-id="${preguntar}"`)).join(' '); c.closest('.fila').after(p); } }
   }
 
+  async function borrar(id) {
+    const d = porId(id), hijos = p => DOCS.filter(x => x.padre === p).flatMap(x => [x, ...hijos(x.id)]), dep = d ? hijos(d.id) : [];
+    const cuantos = t => dep.filter(x => x.tipo === t).length;
+    const aviso = dep.length ? `\n\nTambién se borrará lo que depende de él: ${[cuantos('unidad') && cuantos('unidad') + ' unidad(es)', cuantos('sesion') && cuantos('sesion') + ' sesión(es)'].filter(Boolean).join(' y ')}.` : '';
+    if (!confirm(`¿Eliminar «${d ? d.titulo : 'este trabajo'}»?${aviso}\n\nNo se puede deshacer.`)) return;
+    try { await C.api('herr/borrar', { id }); C.toast('🗑️ Eliminado'); } catch (e) { return C.toast('⚠️ ' + e.message); }
+    await inicio();
+  }
+
   // Abrir un documento: pantalla propia, así el docente lo ve arriba sin buscarlo.
   function ver(x) {
     marco(`<div class="fila" style="gap:8px;margin-top:12px">${boton('✏️ Editar texto', 'data-edit', true)}</div>`);
     $('[data-edit]').onclick = async () => formEditar(await texto(x.id));
     const doc = porId(x.id), barra = $('[data-edit]').parentElement;
     const agregar = (t, fn) => { const b = document.createElement('button'); b.className = 'btn sec sm'; b.textContent = t; b.onclick = fn; barra.appendChild(b); };
+    agregar('🗑️ Eliminar', () => borrar(x.id));
     if (doc && doc.tipo !== 'anual') agregar('🤝 Compartir en la biblioteca', () => formCompartir(x));
     if (doc && doc.origen) agregar('🚩 Reportar un error', () => formReporte(doc.origen.bib, x.texto, () => ver(x)));
     C.abrir(x.id, x.titulo, x.texto);
@@ -348,7 +360,7 @@
       ${r.revisor.map(x => fila(x.estado === 'aprobado' ? '✅' : x.estado === 'pendiente' ? '⏳' : '✖️', `<b>${C.esc(x.area)}</b> · ${{ aprobado: 'Aprobado', pendiente: 'En evaluación', rechazado: 'No aprobado' }[x.estado]}`, (x.estado === 'aprobado' ? boton('📄 Mi constancia', `data-const="${C.esc(x.area)}"`, true) : '') + boton('Retirar', `data-retirar="${C.esc(x.area)}"`))).join('')}
       <p class="small muted">Envía tu solicitud y currículum. Si ProfeTok la aprueba, atiendes los errores de tu área y recibes tu constancia.</p>${boton('Enviar solicitud', 'data-solicitar')}
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="plDif"${r.difusion ? ' checked' : ''}> Doy permiso para que ProfeTok muestre mi nombre y mis clases en redes. Puedo quitarlo cuando quiera.</label>
-      <h3>Mis aportes</h3>${r.aportes.length ? r.aportes.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`))).join('') : '<p class="muted">Abre una sesión o unidad tuya y toca «Compartir en la biblioteca».</p>'}`;
+      <h3>Mis aportes</h3>${r.aportes.length ? r.aportes.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`) + boton('🗑️ Quitar', `data-quitar="${x.id}"`))).join('') : '<p class="muted">Abre una sesión o unidad tuya y toca «Compartir en la biblioteca».</p>'}`;
     $('#plDif').onchange = async e => { try { await C.api('bib/difusion', { permiso: e.target.checked }); C.toast(e.target.checked ? '✅ Permiso guardado' : 'Permiso retirado'); } catch (er) { e.target.checked = !e.target.checked; C.toast('⚠️ ' + er.message); } };
     caja.querySelectorAll('[data-const]').forEach(b => b.onclick = () => constancia(r.nombre, r.revisor.find(x => x.area === b.dataset.const)));
     caja.querySelectorAll('[data-retirar]').forEach(b => b.onclick = async () => { if (!confirm('¿Retirar tu solicitud de ' + b.dataset.retirar + '? Se borra tu currículum.')) return; await C.api('bib/retirar', { area: b.dataset.retirar }); pintar(); });
