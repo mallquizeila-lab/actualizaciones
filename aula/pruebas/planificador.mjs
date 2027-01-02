@@ -68,6 +68,11 @@ try {
   const real = fs.readFileSync(path.join(AULA, 'pruebas', 'anual_comunicacion_3.md'), 'utf8');
   ok(doc.exigeDigital(real, 'anual') === '', 'anual real sin aviso: ' + doc.exigeDigital(real, 'anual'));
   ok(doc.exigeDigital(real.replace('escuchar relatos familiares;', 'grabar relatos familiares con el celular;'), 'anual') === 'grabar relatos familiares con el celular', 'y si se pide, avisa con la frase exacta');
+  // Anual real: «el reto de *¿…?*», relleno «(proponer…, acordar…)» y enfoques en otros formatos.
+  const [un] = arm.leerUnidades('### 1\nTITULO: Historias\nSITUACION: Los niños escuchan relatos y se les plantea el reto de *¿Cómo contar una tradición?*\nCOMPETENCIAS: Lectura\nACTIVIDADES:\n- escucha de relatos (proponer ideas, cuidar el turno y acordar reglas)\n- dramatización grupal de la historia\nENFOQUES:\n- Enfoque intercultural -> 2\n- Derechos: escucha de relatos\n');
+  ok(un.situacion === 'Los niños escuchan relatos. Reto: ¿Cómo contar una tradición?', 'reto ordenado por código: ' + un.situacion);
+  ok(un.actividades.join('|') === 'escucha de relatos|dramatización grupal de la historia', 'sin relleno: ' + un.actividades.join('|'));
+  ok(un.enfoques.length === 2 && un.enfoques[0].actividad === 'dramatización grupal de la historia', 'enfoques por número y en varias líneas: ' + JSON.stringify(un.enfoques));
 } finally { srv.kill(); ia.close(); fs.rmSync(datos, { recursive: true, force: true }); }
 console.log(fallos ? `❌ PLANIFICADOR: ${fallos} de ${hechas} fallaron.` : `✅ PLANIFICADOR OK — ${hechas} comprobaciones en ${CASOS.length} casos.`);
 process.exit(fallos ? 1 : 0);

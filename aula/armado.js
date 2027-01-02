@@ -42,19 +42,35 @@ const calendarizacion = (periodos, horas) => {
 };
 
 // Cada unidad llega en un bloque con todo junto: título, reto, competencias, actividades y enfoques.
+// El reto lo ordena el código: «…el reto de *¿X?*» queda como «… Reto: ¿X?».
+function ordenarReto(s) {
+  const t = String(s || '').replace(/[*_]+/g, '').trim(), preguntas = t.match(/¿[^¿?]{8,}\?/g);
+  if (!preguntas) return t;
+  const q = preguntas.at(-1), antes = t.replace(q, ' ')
+    .replace(/[\s,;:]*(?:y\s+)?(?:se\s+les\s+plantea|enfrentando|afrontando|aceptando|respondiendo|superando|con)?\s*(?:(?:el|al|un)\s+)?\b(?:reto|desaf[ií]o)\b(?:\s+de)?\s*:?[\s,.]*$/i, '').replace(/[\s,;:.]+$/, '');
+  return `${antes ? antes + '. ' : ''}Reto: ${q}`;
+}
+// Quita el relleno «(proponer…, cuidar…, acordar…)» que la IA copiaba en cada actividad.
+const sinRelleno = a => String(a || '').replace(/\s*\((?=[^()]*\bpropo)(?=[^()]*\bacord)[^()]*(?:\)|$)/gi, '').trim();
+const normalizar = u => ({ ...u, situacion: ordenarReto(u.situacion), actividades: u.actividades.map(sinRelleno).filter(Boolean), enfoques: u.enfoques.map(e => ({ ...e, actividad: sinRelleno(e.actividad) })) });
+const ETIQUETA = 'T[IÍ]TULO|SITUACI[OÓ]N|COMPETENCIAS|ACTIVIDADES|ENFOQUES';
 function leerUnidades(bloque) {
   const out = [];
   for (const parte of String(bloque || '').split(/^[ \t]*#{2,4}[ \t]*(?=(?:unidad[ \t]*)?\d)/im)) {
     const num = +((/^(?:unidad[ \t]*)?(\d{1,2})/i.exec(parte) || [])[1] || 0); if (!num) continue;
-    const campo = n => ((new RegExp('^[ \\t]*' + n + '[ \\t]*:[ \\t]*(.*)$', 'im').exec(parte) || [])[1] || '').trim();
-    const actividades = campo('ACTIVIDADES').split(';').map(x => x.trim().replace(/\.$/, '')).filter(x => x.length > 5).slice(0, 8);
+    // Un campo puede ocupar varias líneas: llega hasta la siguiente etiqueta.
+    const campo = n => ((new RegExp(`^[ \\t*]*(?:${n})[ \\t*]*:([\\s\\S]*?)(?=^[ \\t*]*(?:${ETIQUETA})[ \\t*]*:|(?![\\s\\S]))`, 'im').exec(parte) || [])[1] || '').replace(/^\*+/, '').trim();
+    const lista = s => s.split(/;|\n/).map(x => x.replace(/^\s*(?:[-•]\s*|\d{1,2}[.)]\s+)/, '').trim().replace(/\.$/, '')).filter(Boolean);
+    const actividades = lista(campo('ACTIVIDADES')).filter(x => x.length > 5).slice(0, 8);
     const enfoques = [];
-    for (const e of campo('ENFOQUES').split(';')) {
-      const [nombre, ...resto] = e.split(/->|→|:/), i = CLAVES.findIndex(re => re.test(norm(nombre || ''))), actividad = resto.join(':').trim();
-      const real = actividades.find(a => coincide(actividad, a)); // la actividad tiene que ser una de esa unidad
+    for (const e of lista(campo('ENFOQUES'))) {
+      const m = /^(.*?)(?:->|→|:|\s[-–—]\s)(.*)$/.exec(e) || /^(.*?)\((.*)\)\s*$/.exec(e); if (!m) continue;
+      const i = CLAVES.findIndex(re => re.test(norm(m[1]))), cita = m[2].replace(/[«»"*]/g, '').trim();
+      const n = (/^(?:actividad\s*)?(\d{1,2})\b/i.exec(cita) || [])[1]; // mejor por número: el texto lo pone el código
+      const real = n ? actividades[n - 1] : actividades.find(a => coincide(cita, a));
       if (i >= 0 && real && !enfoques.some(x => x.enfoque === cneb.ENFOQUES[i])) enfoques.push({ enfoque: cneb.ENFOQUES[i], donde: num, actividad: celda(real) });
     }
-    out.push({ num, titulo: campo('T[IÍ]TULO'), situacion: campo('SITUACI[OÓ]N'), competencias: campo('COMPETENCIAS'), actividades, enfoques });
+    out.push(normalizar({ num, titulo: campo('T[IÍ]TULO'), situacion: campo('SITUACI[OÓ]N'), competencias: campo('COMPETENCIAS'), actividades, enfoques }));
   }
   return out.sort((a, b) => a.num - b.num);
 }
@@ -118,4 +134,4 @@ function plantilla(md, tipo) {
 const faltan = (md, tipo) => { const hay = plantilla(md, tipo); return PLANTILLA[tipo].filter(x => x[2] && !hay.includes('## ' + x[1] + '\n')).map(x => x[1]); };
 const sinSeccion = (md, re) => String(md).split(/(?=^##[ \t])/m).filter(p => !(/^##[ \t]/.test(p) && re.test(p.split('\n')[0]) && !p.includes('[['))).join('');
 
-module.exports = { semanasDePeriodos, unidades, evaluaciones, calendarizacion, leerUnidades, tablaUnidades, enfoquesDeUnidades, enfoquesQueCoinciden, coincide, leerEnfoques, tablaEnfoques, plantilla, canon, faltan, sinSeccion };
+module.exports = { normalizar, ordenarReto, sinRelleno, semanasDePeriodos, unidades, evaluaciones, calendarizacion, leerUnidades, tablaUnidades, enfoquesDeUnidades, enfoquesQueCoinciden, coincide, leerEnfoques, tablaEnfoques, plantilla, canon, faltan, sinSeccion };

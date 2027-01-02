@@ -1,3 +1,8 @@
+9.317.0 · 🩹 Anual: reto, enfoques y actividades limpias
+- El sistema ordena el «Reto: ¿…?» aunque la IA lo escriba de otra forma.
+- Los enfoques se señalan por número de actividad, así la tabla no se pierde.
+- Se quita el relleno «proponer, cuidar, acordar» que la IA repetía.
+
 9.316.0 · 📵 Aviso digital sin falsas alarmas
 - Solo avisa si una actividad, evidencia o material lo exige, y muestra la frase exacta.
 - Ya no cuenta el diagnóstico, el contexto ni las frases negativas.
