@@ -1,3 +1,8 @@
+9.303.0 · 📚 Desempeños oficiales de Primaria en el Planificador
+- Se cargaron los desempeños de 1.º a 6.º de primaria tal como figuran en el Programa Curricular del Minedu.
+- Al elegir nivel primaria, grado y área, Libretín usa esos textos en vez de redactarlos.
+- Inicial y secundaria aún no están cargados.
+
 9.302.0 · 🔑 Cada usuario usa sus propias claves de IA
 - ProfeTok ya no presta su IA: para usar las funciones con IA, cada usuario conecta su clave en «🔌 Mis IA» (Gemini es gratis).
 - La voz natural de Libretín (que solo funcionaba con la IA compartida) queda apagada.

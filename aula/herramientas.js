@@ -50,7 +50,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
     const anio = new Date().getFullYear();
-    const refCNEB = cneb.referencia(area, nivel);
+    const refCNEB = cneb.referencia(area, nivel, grado);
     const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB) del MINEDU. Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
 
 QUÉ DEBES ENTREGAR:
@@ -58,7 +58,7 @@ ${campos}
 
 MARCO CURRICULAR OBLIGATORIO (CNEB oficial — úsalo al pie de la letra):
 ${refCNEB}
-Reglas de rigor curricular: no inventes ni fusiones competencias ni capacidades; cópialas EXACTAMENTE como figuran arriba. Elige solo las pertinentes al tema y grado. Los desempeños deben ser propios del grado indicado, observables, en tercera persona y coherentes con la capacidad a la que pertenecen. Los criterios de evaluación se derivan de los desempeños y también son observables.
+Reglas de rigor curricular: no inventes ni fusiones competencias ni capacidades; cópialas EXACTAMENTE como figuran arriba. Elige solo las pertinentes al tema y grado. Si arriba figuran DESEMPEÑOS OFICIALES, usa solo esos, copiados literalmente. Si no figuran, los desempeños deben ser propios del grado indicado, observables, en tercera persona y coherentes con la capacidad a la que pertenecen. Los criterios de evaluación se derivan de los desempeños y también son observables.
 
 FORMATO (el documento se exporta y se edita en Word): entrega texto limpio, SIN marcas de formato: no uses asteriscos (* ni **), no uses guiones ni viñetas con «-», y no escribas etiquetas HTML (nada de <br>, <b>, etc.). Lo único permitido es «## » al inicio de la línea para los títulos de sección y tablas con «|» para los datos estructurados; ambos se vuelven encabezados y tablas reales de Word, sin símbolos visibles. Para enumerar usa números (1., 2., 3.).
 

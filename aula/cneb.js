@@ -115,14 +115,33 @@ const AREAS = [
   }
 ];
 
+// 📄 Desempeños oficiales de PRIMARIA, copiados del Programa Curricular (R.M. 649-2016-MINEDU, modificado por R.M. 159-2017).
+// Extraídos del PDF del Minedu: { «COMPETENCIA»: { «grado 1-6»: [texto literal, …] } }. Inicial y secundaria aún no están cargados.
+const DES = require('./cneb_desempenos_primaria.json');
+const clave = s => sinAcentos(s).replace(/[^a-z ]/g, '').split(' ').filter(w => !['de', 'en', 'los', 'la', 'manera', 'el'].includes(w)).join(' ').slice(0, 34);
+const DES_IDX = Object.fromEntries(Object.entries(DES).map(([c, g]) => [clave(c), g]));
+// «3», «3.°», «3ro», «tercer grado», «Tercero» → 3 (si no se entiende, 0).
+function numGrado(grado) {
+  const g = sinAcentos(grado), n = /(?:^|\D)([1-6])(?!\d)/.exec(g);
+  if (n) return +n[1];
+  return ['primer', 'segund', 'tercer', 'cuart', 'quint', 'sext'].findIndex(x => g.includes(x)) + 1;
+}
+function desempenos(competencia, nivel, grado) {
+  const n = nivel === 'primaria' ? numGrado(grado) : 0;
+  return (n && DES_IDX[clave(competencia)]?.[n]) || [];
+}
+
 // Devuelve el bloque de referencia del CNEB para el área indicada (texto para el prompt).
-function referencia(area, nivel) {
+function referencia(area, nivel, grado) {
   const a = sinAcentos(area);
   const m = a ? AREAS.find(x => x.re.test(a)) : null;
   const pintar = comp => comp.map(([c, caps], i) => `${i + 1}. Competencia: «${c}». Capacidades: ${caps.map(x => '«' + x + '»').join('; ')}.`).join('\n');
   const cola = `\nEnfoques transversales oficiales (son EXACTAMENTE estos siete; elige los pertinentes y nómbralos tal cual, no inventes otros): ${ENFOQUES.join('; ')}.\nCompetencias transversales (opcionales, si el tema lo amerita): ${TRANSVERSALES.map(([c]) => '«' + c + '»').join('; ')}.`;
   if (!m) return `No se reconoció el área «${area || '(sin indicar)'}». Usa SOLO competencias, capacidades, desempeños y enfoques transversales OFICIALES del CNEB del MINEDU para esa área y el grado indicado; no los inventes ni los fusiones.${cola}`;
-  return `ÁREA RECONOCIDA: ${m.nom}. Usa EXCLUSIVAMENTE estas competencias y capacidades oficiales del CNEB, copiándolas TAL CUAL (sin fusionarlas, acortarlas ni renombrarlas). Elige solo las pertinentes al tema y grado:\n${pintar(m.comp)}${cola}`;
+  const oficiales = m.comp.map(([c]) => { const d = desempenos(c, nivel, grado); return d.length ? `Desempeños de «${c}»:\n${d.map((x, i) => `${i + 1}. ${x}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+  const transv = TRANSVERSALES.map(([c]) => { const d = desempenos(c, nivel, grado); return d.length ? `Desempeños de la competencia transversal «${c}»:\n${d.map((x, i) => `${i + 1}. ${x}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+  const bloqueDes = oficiales ? `\nDESEMPEÑOS OFICIALES del ${numGrado(grado)}.º grado de primaria (MINEDU). Elige solo los pertinentes al tema y CÓPIALOS TAL CUAL, sin redactarlos de nuevo (puedes omitir el «Ejemplo»):\n${oficiales}\n\n${transv}` : '';
+  return `ÁREA RECONOCIDA: ${m.nom}. Usa EXCLUSIVAMENTE estas competencias y capacidades oficiales del CNEB, copiándolas TAL CUAL (sin fusionarlas, acortarlas ni renombrarlas). Elige solo las pertinentes al tema y grado:\n${pintar(m.comp)}${bloqueDes}${cola}`;
 }
 
-module.exports = { referencia, ENFOQUES, AREAS };
+module.exports = { referencia, desempenos, numGrado, ENFOQUES, AREAS, TRANSVERSALES };
