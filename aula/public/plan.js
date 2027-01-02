@@ -28,7 +28,12 @@
     return out;
   }
   const semanaDeHoy = anio => { const h = Date.now(), s = semanas(anio); const x = s.find(w => h < w.fin + 2 * DIA); return x ? x.n : s.length; };
-  const periodoDe = (n, total) => { const p = periodoPref(), k = p === 'bimestre' ? 4 : 3; return `${['I', 'II', 'III', 'IV'][Math.min(k - 1, Math.floor((n - 1) / Math.ceil(total / k)))]} ${p}`; };
+  // Si la programación anual tiene sus periodos con fechas, mandan; si no, se reparte en partes iguales.
+  const periodoDe = (w, total, propios) => {
+    const p = periodoPref(), k = p === 'bimestre' ? 4 : 3;
+    const x = propios && propios.periodo === p && propios.periodos.find(q => w.ini <= fecha(q.fin) && w.fin >= fecha(q.ini));
+    return x ? x.nombre : `${['I', 'II', 'III', 'IV'][Math.min(k - 1, Math.floor((w.n - 1) / Math.ceil(total / k)))]} ${p}`;
+  };
 
   // Cada sesión de cada unidad ocupa un lugar en una semana, esté preparada o no.
   const hijo = (p, n) => DOCS.filter(d => d.padre === p.id && d.num === n).pop();
@@ -92,7 +97,7 @@
     const sinCrear = sel.filter(a => a.anio === anio).reduce((n, a) => n + (a.items || []).filter((x, i) => !hijo(a, i + 1)).length, 0);
     let periodo = '';
     const cuerpo = ws.map(w => {
-      const s = ls.filter(l => l.semana === w.n), ok = s.filter(l => l.ok).length, cab = periodoDe(w.n, ws.length);
+      const s = ls.filter(l => l.semana === w.n), ok = s.filter(l => l.ok).length, cab = periodoDe(w, ws.length, sel.find(a => a.anio === anio && a.periodos));
       const titulo = cab !== periodo ? `<h3 style="margin:14px 0 4px">${(periodo = cab)}</h3>` : '';
       const nombre = `Semana ${w.n} <small class="muted">${corta(w.ini)} – ${corta(w.fin)}</small>`;
       if (!s.length) return `${titulo}<div class="muted" style="padding:6px 12px">${nombre} · sin sesiones</div>`;
@@ -219,10 +224,27 @@
   const duracion = (ej, val) => `<label>Duración</label><input name="duracion" maxlength="40" placeholder="${ej}" value="${val || ''}">`;
 
   function formNuevo(cual) {
-    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
+    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Horas semanales del área</label><input type="number" name="horas" min="1" max="20" required placeholder="Ej: 4"><small class="muted" id="plHoras"></small><label>Periodos</label><select name="periodo"><option value="bimestre">Bimestres</option><option value="trimestre">Trimestres</option></select><div id="plPeriodos"></div><label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
     else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + extra, '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo: 'sesion', suelta: 1 }));
     else pantalla('📋 Pegar mi programación', selectores() + '<label>Texto de tu programación (cópialo de Word y pégalo)</label><textarea name="texto" rows="8"></textarea><label>Tus unidades, una por línea (si lo dejas vacío, intento detectarlas del texto)</label><textarea name="items" rows="5"></textarea>', 'Revisar unidades', async d => confirmarUnidades(d));
     enlazar();
+    if (cual === 'anual') enlazarPeriodos();
+  }
+
+  // Fechas de cada periodo (editables) y total de horas del año.
+  function enlazarPeriodos() {
+    const campo = n => $(`[name=${n}]`), iso = t => new Date(t).toISOString().slice(0, 10);
+    const total = () => {
+      const ws = semanas(+campo('anio').value), k = campo('periodo').value === 'bimestre' ? 4 : 3; let n = 0;
+      for (let i = 1; i <= k; i++) n += ws.filter(w => w.fin >= fecha(campo(`p${i}i`).value) && w.ini <= fecha(campo(`p${i}f`).value)).length;
+      const h = +campo('horas').value; $('#plHoras').textContent = h ? `${h} h × ${n} semanas = ${h * n} horas al año` : `${n} semanas lectivas`;
+    };
+    const poner = () => {
+      const ws = semanas(+campo('anio').value), tipo = campo('periodo').value, k = tipo === 'bimestre' ? 4 : 3, n = Math.ceil(ws.length / k);
+      $('#plPeriodos').innerHTML = Array.from({ length: k }, (_, i) => { const g = ws.slice(i * n, (i + 1) * n); return `<div class="grid g2"><div><label>${['I', 'II', 'III', 'IV'][i]} ${tipo}: inicio</label><input type="date" name="p${i + 1}i" value="${iso(g[0].ini)}" required></div><div><label>fin</label><input type="date" name="p${i + 1}f" value="${iso(g[g.length - 1].fin)}" required></div></div>`; }).join('');
+      total();
+    };
+    campo('periodo').onchange = poner; campo('anio').onchange = poner; $('#plForm').oninput = e => { if (e.target.name === 'horas' || e.target.type === 'date') total(); }; poner();
   }
 
   // Nada se guarda sin que el docente vea y confirme las unidades detectadas.

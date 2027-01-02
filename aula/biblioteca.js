@@ -2,6 +2,7 @@
 // Reglas: nada se comparte sin aceptación; pasa validaciones por código; las versiones no se alteran; sin datos de alumnos ni del colegio.
 // Confianza: «nuevo» → «confiable» (3 docentes más lo usaron en clase y lo aprobaron) · «observación» si tiene un error reportado.
 const cneb = require('./cneb');
+const documento = require('./documento');
 const MOTIVOS = ['competencia equivocada', 'desempeño de otro grado', 'tiempos', 'redacción', 'otro'];
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const celda = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
@@ -40,9 +41,10 @@ function validar(doc, prohibidos) {
     if (t.some(x => x === null)) fallas.push('No encuentro los minutos de Inicio, Desarrollo y Cierre (escríbelos como «INICIO (15 minutos)»).');
     else if (t[0] + t[1] + t[2] !== total) fallas.push(`Los tiempos suman ${t[0] + t[1] + t[2]} minutos y la sesión dura ${total}.`);
   }
-  const todo = ' ' + norm(md + ' ' + doc.titulo + ' ' + (p.contexto || '')) + ' ';
+  const propio = documento.sinDatos(md); // los datos generales no se comparten
+  const todo = ' ' + norm(propio + ' ' + doc.titulo + ' ' + (p.contexto || '')) + ' ';
   if (prohibidos.some(x => todo.includes(' ' + x + ' '))) fallas.push('Aparece el nombre del colegio, del docente o de un alumno. Quítalo antes de compartir.');
-  if (/(^|\D)\d{8}(\D|$)/.test(md)) fallas.push('Aparece un número de 8 cifras (¿un DNI?). Quítalo antes de compartir.');
+  if (/(^|\D)\d{8}(\D|$)/.test(propio)) fallas.push('Aparece un número de 8 cifras (¿un DNI?). Quítalo antes de compartir.');
   return fallas;
 }
 
@@ -99,7 +101,7 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
 
   API['GET /api/bib/ver'] = async ({ u, url }) => {
     solo(u); const it = q1('select * from bib_items where id=?', +url.searchParams.get('id')); if (!it) throw 404;
-    return { ...ficha(it, u), texto: ultima(it.id).md };
+    return { ...ficha(it, u), texto: ultima(it.id).md.replace('[[DATOS]]\n', '') };
   };
 
   // «Usar y adaptar»: copia en los documentos del docente, atada a una versión fija. No usa IA.
@@ -113,9 +115,10 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
     if (it.tipo === 'unidad') { plan.inicio = Math.max(1, Math.min(45, Math.floor(+b.inicio) || 1)); plan.porSemana = Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)); }
     if (it.tipo === 'sesion') plan.planificada = new Date().toISOString();
     const titulo = `${it.tipo === 'unidad' ? 'Unidad ' + (h.num || '') : suelta ? 'Clase suelta' : 'Sesión ' + h.num} — ${h.item}`.slice(0, 120);
-    const id = colocar(u, titulo, v.md, plan);
+    const md = v.md.replace('[[DATOS]]', () => documento.datos(q1, u, plan));
+    const id = colocar(u, titulo, md, plan);
     if (it.autor_id !== u.id) run('insert into bib_usos(bib_id, usuario_id, version) values(?,?,?) on conflict(bib_id, usuario_id) do update set version=excluded.version, voto=case when version=excluded.version then voto else null end', it.id, u.id, v.n);
-    return { id, titulo, texto: v.md, items: plan.items };
+    return { id, titulo, texto: md, items: plan.items };
   };
 
   // Antes de compartir: qué dicen las validaciones.
@@ -126,27 +129,27 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
   // Segunda mirada de la IA (con la clave del docente): propone cambios, nunca publica ni modifica.
   API['POST /api/bib/revisar'] = async ({ u, b }) => {
     solo(u); const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
-    const t = await ia([{ role: 'system', content: 'Eres especialista pedagógico del Perú. Revisa coherencia (propósito, actividades, evidencia y criterios) y redacción. Responde en máximo 6 líneas numeradas con cambios concretos. No propongas cambiar los textos oficiales de competencias, capacidades ni desempeños. Si está bien, dilo en una línea.' }, { role: 'user', content: d.md.slice(0, 14000) }], 700, { u });
+    const t = await ia([{ role: 'system', content: 'Eres especialista pedagógico del Perú. Revisa coherencia (propósito, actividades, evidencia y criterios) y redacción. Responde en máximo 6 líneas numeradas con cambios concretos. No propongas cambiar los textos oficiales de competencias, capacidades ni desempeños. Si está bien, dilo en una línea.' }, { role: 'user', content: documento.sinDatos(d.md).slice(0, 14000) }], 700, { u });
     return { sugerencias: String(t || '').trim() };
   };
   API['POST /api/bib/publicar'] = async ({ u, b }) => {
     solo(u); const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
     if (!b.aprobado || !b.compartir) throw 'Para compartir marca tu aprobación y tu consentimiento.';
     const fallas = validar(d, prohibidos(u)); if (fallas.length) throw fallas.join(' ');
-    const p = d.plan, visible = b.autor ? 1 : 0;
+    const p = d.plan, visible = b.autor ? 1 : 0, comun = documento.sinDatos(d.md, '[[DATOS]]');
     // Una mejora del propio autor es una versión nueva; la de otro docente, un aporte aparte (nadie altera lo ajeno).
     const prev = p.origen && q1('select * from bib_items where id=?', p.origen.bib);
     let it = prev && prev.autor_id === u.id ? prev : null;
-    if (prev && !it && ultima(prev.id).md === d.md) throw 'No has cambiado nada respecto del material que usaste.';
-    if (it && ultima(it.id).md === d.md) throw 'Ya está compartido tal cual.';
+    if (prev && !it && ultima(prev.id).md === comun) throw 'No has cambiado nada respecto del material que usaste.';
+    if (it && ultima(it.id).md === comun) throw 'Ya está compartido tal cual.';
     if (!it) {
-      if (q1('select 1 ok from bib_items i join bib_versiones v on v.bib_id=i.id where i.autor_id=? and v.md=?', u.id, d.md)) throw 'Ya está compartido tal cual.';
+      if (q1('select 1 ok from bib_items i join bib_versiones v on v.bib_id=i.id where i.autor_id=? and v.md=?', u.id, comun)) throw 'Ya está compartido tal cual.';
       const id = run('insert into bib_items(tipo, anio, nivel, grado, area, autor_id, autor_visible) values(?,?,?,?,?,?,?)', p.tipo, p.anio, p.nivel, p.grado, p.area, u.id, visible).lastInsertRowid;
       it = q1('select * from bib_items where id=?', id);
     } else run('update bib_items set autor_visible=? where id=?', visible, it.id);
     const n = (q1('select max(n) n from bib_versiones where bib_id=?', it.id).n || 0) + 1;
     const tema = p.tema || d.titulo.replace(/^[^—]*—\s*/, '');
-    run('insert into bib_versiones(bib_id, n, titulo, tema, duracion, contexto, md, items) values(?,?,?,?,?,?,?,?)', it.id, n, limpio(tema, 120), limpio(tema, 300), p.duracion || '', limpio(p.contexto, 200), d.md, JSON.stringify(p.items || []));
+    run('insert into bib_versiones(bib_id, n, titulo, tema, duracion, contexto, md, items) values(?,?,?,?,?,?,?,?)', it.id, n, limpio(tema, 120), limpio(tema, 300), p.duracion || '', limpio(p.contexto, 200), comun, JSON.stringify(p.items || []));
     return { bib: it.id, version: n };
   };
 

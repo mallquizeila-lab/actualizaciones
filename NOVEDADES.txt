@@ -1,3 +1,9 @@
+9.308.0 · 🗓️ Programación anual mejorada
+- Datos generales desde tu perfil; lo que falta queda como [etiqueta] editable. La IA no inventa nombres.
+- Pide horas semanales y calcula el total anual; bimestres o trimestres con fechas editables.
+- Nombres cortos de competencias (sin C1, C2), TIC solo si hay actividad digital y sin títulos repetidos.
+- Incluye diagnóstico, orientaciones de evaluación y un reto en cada situación significativa.
+
 9.307.0 · 🏅 Insignias, revisores y permiso de difusión
 - Las insignias suben solas y se ven junto al nombre del autor; nueva: Profe Insigne (100 aportes bien valorados).
 - Cualquier docente puede pedir ser revisor de su especialidad enviando su currículum; ProfeTok aprueba desde su panel y se emite una constancia.

@@ -5,6 +5,7 @@
 // Privacidad (Ley 29733): a la IA solo va el TEMA y parámetros pedagógicos; NUNCA datos de alumnos.
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 const cneb = require('./cneb'); // competencias/capacidades oficiales del CNEB para inyectarlas en el Planificador
+const doc = require('./documento'); // datos generales, calendarización, nombres cortos y títulos: los pone el código
 function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
@@ -79,7 +80,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     const num = Math.floor(+n) || 0, item = (padre.plan.items || [])[num - 1];
     if (!item) throw 'Elige cuál de la lista quieres preparar.';
     const p = padre.plan;
-    return { padre, num, item, base: { nivel: p.nivel, grado: p.grado, area: p.area, anio: p.anio, seccion: p.seccion || '' } };
+    return { padre, num, item, base: { nivel: p.nivel, grado: p.grado, area: p.area, anio: p.anio, seccion: p.seccion || '', ...(p.horas ? { horas: p.horas } : {}) } };
   }
   // Guarda un documento en su lugar: si esa sesión ya existía, se reemplaza (nunca queda duplicada).
   function colocar(u, titulo, md, plan) {
@@ -135,28 +136,29 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     const nombreTipo = { anual: 'una PROGRAMACIÓN ANUAL', unidad: 'una UNIDAD DIDÁCTICA', sesion: 'una SESIÓN DE APRENDIZAJE' }[tipo];
     // Qué es cada documento y qué alcance tiene (para no confundir una sesión con una unidad ni con el anual).
     const campos = {
-      anual: `Una PROGRAMACIÓN ANUAL es la planificación de TODO EL AÑO escolar de un área y grado: distribuye las unidades en los bimestres/periodos. Estructura:
-## DATOS GENERALES (tabla: institución, nivel, grado, área, docente, año lectivo, n.º de horas/periodos).
-## PRESENTACIÓN / DESCRIPCIÓN DEL ÁREA (propósito del área en ese grado).
-## COMPETENCIAS Y CAPACIDADES DEL ÁREA (las que se desarrollarán durante el año, con sus capacidades).
+      anual: `Una PROGRAMACIÓN ANUAL es la planificación de TODO EL AÑO escolar de un área y grado: distribuye las unidades en los periodos. Estructura:
+## PRESENTACIÓN (propósito del área en ese grado).
+## DIAGNÓSTICO (necesidades, intereses y nivel de partida esperado del grupo; usa solo el contexto que dio el docente y deja entre corchetes lo que él debe completar, por ejemplo [Resultado de la evaluación diagnóstica]).
 ## ENFOQUES TRANSVERSALES (los pertinentes, de los siete oficiales).
-## ORGANIZACIÓN DE LAS UNIDADES (una tabla por bimestre/periodo: n.º de unidad, título, situación significativa, duración aprox. y las competencias que prioriza cada unidad).
-## CALENDARIZACIÓN (tabla con los periodos y semanas tentativas).
-## VÍNCULOS CON EL PROYECTO CURRICULAR Y MATERIALES. NO desarrolles ninguna sesión paso a paso (nada de Inicio-Desarrollo-Cierre minuto a minuto): eso NO va en el anual.`,
+## ORGANIZACIÓN DE LAS UNIDADES (una tabla: n.º de unidad, periodo, título, situación significativa, semanas y competencias que prioriza). CADA situación significativa termina con un reto escrito así: «Reto: ¿…?».
+## ORIENTACIONES PARA LA EVALUACIÓN (diagnóstica, formativa y de cierre: momentos, instrumentos y retroalimentación).
+## MATERIALES Y RECURSOS. NO desarrolles ninguna sesión paso a paso (nada de Inicio-Desarrollo-Cierre): eso NO va en el anual.`,
       unidad: `Una UNIDAD DIDÁCTICA es un conjunto de VARIAS sesiones (unas 2 a 5 semanas) en torno a una situación significativa. Estructura:
-## DATOS GENERALES. ## TÍTULO DE LA UNIDAD. ## SITUACIÓN SIGNIFICATIVA (reto o problema del contexto y el producto/evidencia final).
+## TÍTULO DE LA UNIDAD. ## SITUACIÓN SIGNIFICATIVA (problema del contexto, producto o evidencia final y un reto escrito así: «Reto: ¿…?»).
 ## PROPÓSITOS DE APRENDIZAJE (tabla con: competencia, sus capacidades y los desempeños del grado).
 ## ENFOQUES TRANSVERSALES. ## SECUENCIA DE SESIONES (lista numerada: título y una o dos líneas de lo que se hará en cada sesión; SIN desarrollar los momentos minuto a minuto).
 ## EVIDENCIAS DE APRENDIZAJE. ## CRITERIOS DE EVALUACIÓN E INSTRUMENTOS (tabla). NO desarrolles una sola clase con su Inicio-Desarrollo-Cierre detallado: eso es la sesión.`,
       sesion: `Una SESIÓN DE APRENDIZAJE es UNA sola clase (una o dos horas pedagógicas). Estructura:
-## DATOS GENERALES (área, grado, duración, fecha). ## TÍTULO Y PROPÓSITO DE APRENDIZAJE.
-## COMPETENCIA, CAPACIDADES Y DESEMPEÑOS (los del grado, en tabla). ## CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO.
+## TÍTULO Y PROPÓSITO DE APRENDIZAJE.
+## CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO.
 ## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE (titula cada uno así: «INICIO (15 minutos)»; los tres deben sumar exactamente la duración de la sesión, 90 minutos si no se indica), cada uno con las actividades y los materiales/recursos.
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
     const of = cneb.oficial(area, nivel, grado);
     const refCNEB = !of ? cneb.referencia(area, nivel, grado) : `CURRÍCULO OFICIAL (solo para que elijas y planifiques; NO lo copies en tu texto):\n${cneb.listado(of)}\nEnfoques transversales (nómbralos tal cual): ${cneb.ENFOQUES.join('; ')}.
-NO escribas tablas ni listas de competencias, capacidades o desempeños: el sistema las inserta con el texto oficial. Donde iría esa sección escribe solo una línea: [[PROPOSITOS]]`;
+NO escribas tablas ni listas de competencias, capacidades o desempeños: el sistema las inserta con el texto oficial. Donde iría esa sección escribe solo una línea, sin ponerle título: [[PROPOSITOS]]
+Cuando menciones una competencia usa su nombre corto, nunca códigos como C1 o D2. Nombres cortos: ${of.comps.map(c => `${c.cod} = ${doc.corto(c.nombre)}`).join('; ')} (los códigos solo se usan en la línea de selección).
+La competencia TIC solo se considera si planificas una actividad digital concreta.`;
     const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB) del MINEDU. Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
 
 QUÉ DEBES ENTREGAR:
@@ -168,10 +170,18 @@ Reglas de rigor curricular: no inventes ni fusiones competencias ni capacidades;
 
 FORMATO (el documento se exporta y se edita en Word): entrega texto limpio, SIN marcas de formato: no uses asteriscos (* ni **), no uses guiones ni viñetas con «-», y no escribas etiquetas HTML (nada de <br>, <b>, etc.). Lo único permitido es «## » al inicio de la línea para los títulos de sección y tablas con «|» para los datos estructurados; ambos se vuelven encabezados y tablas reales de Word, sin símbolos visibles. Para enumerar usa números (1., 2., 3.).
 
+NO escribas «DATOS GENERALES» ni la calendarización: el sistema los inserta. NO inventes nombres de personas, instituciones, comunidades ni lugares: usa solo los que dio el docente y, si falta uno, deja una etiqueta entre corchetes, como [Nombre de la comunidad]. No repitas títulos.
+
 Es una propuesta EDITABLE: no la presentes como documento normativo oficial validado. Devuelve solo el contenido, listo para imprimir y editar.`;
-    const calendario = tipo === 'anual' && anio === 2027 ? '\nCalendario referencial 2027: 39 semanas lectivas, del 8 de marzo al 23 de julio (20 semanas) y del 9 de agosto al 17 de diciembre (19 semanas).' : '';
+    if (tipo === 'anual') {
+      let cal = CAL[anio] || CAL[2027];
+      const mio = q1('select datos from ch_calendario where usuario_id=? and anio=?', u.id, anio); if (mio) try { cal = JSON.parse(mio.datos); } catch (e) {}
+      const p = doc.periodos(b, cal), horas = Math.max(0, Math.min(20, Math.floor(+b.horas) || 0));
+      base = { ...base, periodo: p.tipo, periodos: p.lista, ...(horas ? { horas } : {}) };
+    }
+    const calendario = tipo === 'anual' ? `\nPeriodos (${base.periodo}s): ${base.periodos.map(p => `${p.nombre}, ${p.semanas} semanas`).join('; ')}.${base.horas ? ' Horas semanales del área: ' + base.horas + '.' : ''} No escribas fechas.` : '';
     const escala = nivel === 'inicial' ? '' : anio >= 2027 ? '\nEvaluación: desde 2.º grado de primaria la calificación es de 0 a 20 (en 1.º de primaria se mantiene literal).' : '';
-    const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${padre.md.slice(0, 7000)}` : '';
+    const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${doc.sinDatos(padre.md).slice(0, 7000)}` : '';
     const cierre = tipo === 'sesion' ? '\n\nAl terminar todo, escribe en una línea aparte exactamente: ===FIN===' : `\n\nAl terminar el documento, escribe en una línea aparte exactamente ===LISTA=== y debajo ${tipo === 'anual' ? 'los títulos de las unidades' : 'los títulos de las sesiones'}, uno por línea y en orden, los mismos del documento, sin nada más. Después escribe en una línea aparte exactamente: ===FIN===`;
     const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}`;
     const eleccion = of && tipo !== 'anual' ? '\nDespués' + (tipo === 'unidad' ? ' de la lista' : ' del documento') + ', antes de ===FIN===, escribe una línea exactamente ===SELECCION=== y debajo los códigos elegidos, una competencia por línea, así: C1: D2, D5' + (of.hayDesempenos ? '' : ' (si no hay desempeños, solo el código de la competencia, así: C1)') : '';
@@ -180,13 +190,16 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     let completo = /===\s*FIN\s*===/.test(r.texto);
     const [antes, seleccion = ''] = r.texto.replace(/===\s*FIN\s*===[\s\S]*$/, '').split(/===\s*SELECCION\s*===/);
     const [cuerpo, bloque = ''] = antes.split(/===\s*LISTA\s*===/);
-    let md = cuerpo.trim();
-    const items = tipo === 'sesion' ? [] : lista(bloque);
+    let md = doc.sinCodigos(doc.sinDatos(cuerpo.trim()), of).trim();
+    const items = tipo === 'sesion' ? [] : lista(doc.sinCodigos(bloque, of));
+    if (tipo === 'anual' && !(/^##.*DIAGN/im.test(md) && /^##.*EVALUACI/im.test(md))) completo = false;
     if (of) {
-      const t = cneb.tabla(of, seleccion, tipo);
-      if (!t) completo = false;
-      md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => t || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [t, md].filter(Boolean).join('\n\n');
+      const tabla = cneb.tabla(of, seleccion, tipo, doc.hayDigital(md + '\n' + extra));
+      if (!tabla) completo = false;
+      md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => tabla || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [tabla, md].filter(Boolean).join('\n\n');
     }
+    const cabeza = doc.datos(q1, u, { tipo, ...base, duracion: dur });
+    md = doc.sinRepetidos([cabeza, md, tipo === 'anual' ? doc.tablaPeriodos(base.periodos, base.horas) : ''].filter(Boolean).join('\n\n'));
     const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
     const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
     const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo, tema, duracion: dur, contexto: extra };

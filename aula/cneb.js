@@ -151,8 +151,10 @@ const listado = of => of.comps.map(c => `${c.cod}${c.transversal ? ' (transversa
 const celda = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 const PENDIENTE = 'Pendiente: copiar del Programa Curricular (aún no cargado en ProfeTok)';
 // seleccion: texto «C1: D2, D5». Devuelve la tabla, o null si la IA no eligió nada válido.
-function tabla(of, seleccion, tipo) {
+function tabla(of, seleccion, tipo, digital) {
   if (!of) return null;
+  // La competencia de TIC solo entra si el documento tiene alguna actividad digital.
+  if (!digital) of = { ...of, comps: of.comps.filter(c => !/entornos virtuales/.test(c.nombre)) };
   if (tipo === 'anual') return '## PROPÓSITOS DE APRENDIZAJE (currículo oficial)\n| Competencia | Capacidades |\n|---|---|\n' + of.comps.map(c => `| ${celda(c.nombre)} | ${celda(c.caps.join('. '))} |`).join('\n');
   const pedidos = new Set(String(seleccion || '').match(/\b[CD]\d+\b/g) || []);
   const filas = [];
