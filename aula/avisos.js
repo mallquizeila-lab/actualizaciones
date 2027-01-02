@@ -49,7 +49,9 @@ function crear({ db, q, q1, run, hoy, pushUsuario }) {
   // encola el aviso para cada familia del alumno (una sola vez por clave)
   function encolar(tipo, alumnoId, d, clave, soloPadre) {
     const al = q1('select a.id, a.nombres, x.escala from alumnos a join aulas x on x.id=a.aula_id where a.id=?', +alumnoId); if (!al) return 0;
-    const nivel = d.nivel || (d.valor != null ? nivelDe(al.escala, d.valor) : null), m = mensaje(tipo, { ...d, nivel, alumno: al.nombres }); if (!m) return 0;
+    const nivel = d.nivel || (d.valor != null ? nivelDe(al.escala, d.valor) : null);
+    const x = parseFloat(d.valor), valor = al.escala === 'vigesimal' && !isNaN(x) ? `${x} (${x >= 18 ? 'AD' : x >= 14 ? 'A' : x >= 11 ? 'B' : 'C'})` : d.valor;
+    const m = mensaje(tipo, { ...d, valor, nivel, alumno: al.nombres }); if (!m) return 0;
     let n = 0;
     for (const p of q("select u.id from familia f join usuarios u on u.id=f.padre_id where f.alumno_id=? and u.rol='padre' and u.activo=1", al.id)) {
       if (soloPadre && p.id !== +soloPadre) continue; if (!prefs(p.id)[PREF_DE[tipo]]) continue;

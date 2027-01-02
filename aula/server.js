@@ -209,7 +209,9 @@ function riesgo(alumnoId) {
   if (racha >= 4) { pts += 3; motivos.push(`🚩 ${racha} faltas seguidas (no viene)`); } else if (racha >= 2) { pts += 1; motivos.push(`${racha} faltas seguidas`); }
   return { nivel: pts >= 5 ? 'alto' : pts >= 2 ? 'medio' : 'bajo', puntos: pts, motivos, promedio: prom, asistencia: pctAsis, faltas, tardanzas: tard, incidencias: inc, sinEntregar, tendencia };
 }
-const letraDe = (p, escala) => p == null ? '–' : escala === 'vigesimal' ? (p * 5).toFixed(1) : p >= 3.5 ? 'AD' : p >= 2.5 ? 'A' : p >= 1.75 ? 'B' : 'C';
+// 2027: la nota oficial es de 0 a 20; la letra va de referencia («17 (A)»). Mismos rangos en avisos.js y public/app.js.
+const nota20 = v => { const x = Math.round(parseFloat(v) * 10) / 10; return isNaN(x) ? String(v ?? '') : `${x} (${x >= 18 ? 'AD' : x >= 14 ? 'A' : x >= 11 ? 'B' : 'C'})`; };
+const letraDe = (p, escala) => p == null ? '–' : escala === 'vigesimal' ? nota20(p * 5) : p >= 3.5 ? 'AD' : p >= 2.5 ? 'A' : p >= 1.75 ? 'B' : 'C';
 
 // ---------- 🏆 Logros (gamificación): XP, nivel e insignias, SIEMPRE en positivo, con sus propios datos (sin IA, S/ 0) ----------
 const NIVELES = [
