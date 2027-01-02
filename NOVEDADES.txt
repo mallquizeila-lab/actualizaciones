@@ -1,3 +1,8 @@
+9.302.0 · 🔑 Cada usuario usa sus propias claves de IA
+- ProfeTok ya no presta su IA: para usar las funciones con IA, cada usuario conecta su clave en «🔌 Mis IA» (Gemini es gratis).
+- La voz natural de Libretín (que solo funcionaba con la IA compartida) queda apagada.
+- Todo lo que no usa IA sigue igual.
+
 9.301.0 · 🔢 Notas de 0 a 20 con letra de referencia: «17 (A)»
 - En las aulas con escala 0–20, la libreta, la vista de las familias y los avisos muestran el número y la letra (AD 18–20, A 14–17, B 11–13, C 0–10).
 - Las aulas nuevas salen en 0–20, salvo Inicial y 1.º de primaria, que quedan en letras. Se puede cambiar al crear el aula.

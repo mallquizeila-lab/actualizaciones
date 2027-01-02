@@ -77,6 +77,7 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
         } catch (e) { if (!(E.AULA_SF_URL && E.AULA_IA_TOKEN)) throw e; }
       }
     }
+    if (!listo()) throw 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).';
     const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, body: JSON.stringify({ messages, max: 4000, prefiere: true, tarea: 'asistente' }), signal: AbortSignal.timeout(120000) }); // Libretín siempre con Gemini
     const j = await r.json().catch(() => ({})); if (!r.ok || j.error || !j.text) throw new Error(j.error ? 'La IA no respondió: ' + j.error : 'La IA no respondió. Intenta de nuevo en un momento.');
     return { texto: j.text.trim(), motor: 'profetok' };
@@ -91,7 +92,7 @@ Datos del docente (para personalizar):\n${contexto(u)}`;
   };
   API['POST /api/asistente'] = async ({ u, b }) => {
     const suIA = tieneIA(u.id);
-    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !suIA) throw 'Tu asistente se está activando. Intenta en unos minutos.';
+    if (!['docente', 'director'].includes(u.rol)) throw 403; if (!listo() && !suIA) throw 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).';
     const col = q1('select * from colegios where id=?', u.colegio_id), m = membresia(col), lim = LIM[m.prueba ? 'prueba' : col.plan] || 40;
     // Con su propia IA (Gemini) conectada NO se aplica el límite del plan: usa su cupo gratis.
     if (!suIA && usoMes(u) >= lim) throw `Usaste tus ${lim} consultas de este mes. Conecta tu propia IA gratis (arriba, «Conecta tu propia IA») para no tener límite, o mejora tu plan.`;

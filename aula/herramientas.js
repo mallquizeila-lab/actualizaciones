@@ -16,7 +16,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
   async function generar(u, sistema, pedido, max) {
     if (!gestiona(u)) throw 403;
     if (!tienePropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
-    if (!iaActiva() && !tienePropia(u.id)) return { texto: '', aviso: 'El asistente con IA aún no está activado. Conecta tu IA gratis en «🔌 Mis IA», o escribe el contenido a mano; todo lo demás funciona.' };
+    if (!iaActiva() && !tienePropia(u.id)) return { texto: '', aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: pedido }], max, { u });
     return { texto: String(texto || '').trim() };
   }
@@ -150,7 +150,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
       }
       // 2) Pool compartido de ProfeTok.
       if (text == null) {
-        if (!iaActiva()) throw new Error('Conecta tu IA en «🔌 Mis IA» (Gemini es gratis) o pídele al administrador activar el cupo compartido.');
+        if (!iaActiva()) throw new Error('Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).');
         const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: tieneFotos, tarea: 'centro-sesion' }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.text) {
@@ -170,7 +170,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
 
   API['POST /api/herr/sesion'] = async ({ u, b }) => {
     if (!gestiona(u)) throw 403;
-    if (!iaActiva() && !tienePropia(u.id)) return { aviso: 'El asistente con IA aún no está activado. Conecta tu IA gratis en «🔌 Mis IA», o pídele al administrador que active la clave de Libretín en el VPS.' };
+    if (!iaActiva() && !tienePropia(u.id)) return { aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     if (!tienePropia(u.id) && tope(u.id, 40)) throw 'Por hoy ya creaste bastante material, profe. Volvamos mañana 🙂';
     const fotos = (Array.isArray(b.fotos) ? b.fotos : []).filter(f => typeof f === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(f)).slice(0, 8);
     const textos = (Array.isArray(b.textos) ? b.textos : []).filter(d => d && typeof d.text === 'string' && d.text.trim()).slice(0, 6).map(d => ({ name: limpio(d.name, 120) || 'documento', text: String(d.text).slice(0, 16000) }));

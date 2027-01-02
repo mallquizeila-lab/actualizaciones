@@ -177,7 +177,7 @@
   // (en vez de un toast que se va). Es la clave para que ProfeTok escale: cada docente con su propio cupo.
   function avisoIA(msg, cont) {
     const m = String(msg || '');
-    if (!/Mi asistente|cupo de IA compartido/i.test(m)) { CTX.toast('⚠️ ' + m); return; }
+    if (!/Mis IA|Mi asistente/i.test(m)) { CTX.toast('⚠️ ' + m); return; }
     if (!cont) { CTX.toast('⚡ ' + m); return; }
     let box = cont.querySelector('#iaAviso'); if (!box) { box = document.createElement('div'); box.id = 'iaAviso'; cont.appendChild(box); }
     box.innerHTML = '<div class="card" style="border:2px solid #f59e0b;background:#fffbeb;margin-top:10px"><b>⚡ ' + CTX.esc(m) + '</b><div style="margin-top:10px"><a class="btn" href="#/asistente">🔌 Conectar mi IA gratis</a></div><p class="small muted" style="margin:8px 0 0">Google Gemini te da un cupo gratis grande cada día por cada cuenta. Con tu propia clave ya no dependes del cupo compartido.</p></div>';

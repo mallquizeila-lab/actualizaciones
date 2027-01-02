@@ -10,6 +10,8 @@ catch (e) { if (process.execArgv.includes('--experimental-sqlite')) throw e; pro
 for (const f of ['.env', '.env.txt']) { const fp = path.join(__dirname, f); if (!fs.existsSync(fp)) continue; for (const l of fs.readFileSync(fp, 'utf8').split(/\r?\n/)) { const m = /^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*?)\s*$/.exec(l); if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ''); } break; }
 
 const E = process.env, PORT = +E.AULA_PORT || +E.PORT || 3400;
+// 🔑 Cada usuario usa SUS propias claves de IA («🔌 Mis IA»). No hay IA compartida (para reactivarla: AULA_IA_COMPARTIDA=1).
+if (E.AULA_IA_COMPARTIDA !== '1') { delete E.AULA_IA_TOKEN; delete E.AULA_OPEN_KEY; }
 const DATA = E.AULA_DATA || path.join(__dirname, 'data'), PUB = path.join(__dirname, 'public'), ARCH = path.join(DATA, 'archivos');
 fs.mkdirSync(ARCH, { recursive: true });
 let db, q, q1, run;

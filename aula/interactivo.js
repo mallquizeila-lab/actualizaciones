@@ -210,7 +210,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E, iakeys }) {
     const tema = limpio(b.tema, 400);
     if (!tema) throw 'Escribe un tema o una instrucción.';
     const modo = ['ideas', 'esquema', 'pasos', 'preguntas', 'texto'].includes(b.modo) ? b.modo : 'ideas';
-    if (!iaActiva(u)) return { texto: '', aviso: 'El asistente con IA aún no está activado. El docente puede escribir el contenido a mano; todo lo demás funciona.' };
+    if (!iaActiva(u)) return { texto: '', aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const guia = {
       ideas: 'Da entre 5 y 8 ideas o puntos breves, uno por línea, sin numerar, listos para pegar en una pizarra.',
       esquema: 'Devuelve un esquema jerárquico simple (tema central y ramas) en texto, una idea por línea, usando guiones para las ramas. Pensado para un mapa conceptual.',
@@ -229,7 +229,7 @@ function crear({ db, q, q1, run, hoy, limpio, getS, setS, E, iakeys }) {
     if (!iaPropia(u.id) && tope(u.id, 60)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe un tema o idea para el diseño.';
-    if (!iaActiva(u)) return { aviso: 'El diseñador con IA aún no está activado. Puedes elegir una plantilla y escribir el texto a mano.' };
+    if (!iaActiva(u)) return { aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const sistema = `Eres «Libretín», diseñador para docentes del Perú. A partir de un tema, propones un diseño escolar breve y bonito.
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin comillas de código) con EXACTAMENTE estas claves:
 "tipo": uno de "cartel", "diploma", "portada", "frase", "felicitacion";
@@ -261,7 +261,7 @@ Español del Perú. No inventes datos de personas. No agregues nada fuera del JS
     if (!iaPropia(u.id) && tope(u.id, 80)) throw 'Alcanzaste el límite de ayudas de hoy. Vuelve mañana.';
     const instr = limpio(b.instruccion, 300);
     if (!instr) throw 'Escribe qué quieres cambiar.';
-    if (!iaActiva(u)) return { ops: [], aviso: 'El editor con IA aún no está activado. Puedes editar a mano; todo lo demás funciona.' };
+    if (!iaActiva(u)) return { ops: [], aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const estado = Array.isArray(b.estado) ? b.estado.slice(0, 60) : [];
     const W = Math.max(100, Math.min(5000, +b.w || 1080)), H = Math.max(100, Math.min(5000, +b.h || 1080));
     const lista = estado.map(o => `#${o.i} ${o.t}${o.texto ? ' "' + String(o.texto).slice(0, 30) + '"' : ''} color=${o.color || '-'} pos=(${Math.round(o.x || 0)},${Math.round(o.y || 0)})${o.tam ? ' tam=' + o.tam : ''}`).join('\n') || '(lienzo vacío)';
@@ -513,7 +513,7 @@ Reglas: usa los índices # que te di; coordenadas dentro del lienzo; colores en 
     if (!iaPropia(u.id) && tope(u.id, 150)) throw 'Por hoy ya conversamos bastante, profe. Volvamos mañana. 🙂';
     const msg = limpio(b.mensaje, 1000);
     if (!msg) throw 'Dime algo, profe.';
-    if (!iaActiva(u)) return { texto: 'Por ahora no estoy conectado a la inteligencia artificial, profe. Pídele al administrador que active la clave de Libretín en el VPS y vuelvo a hablar contigo.' };
+    if (!iaActiva(u)) return { texto: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const hist = Array.isArray(b.historial) ? b.historial.slice(-8).map(h => ({ role: h.rol === 'user' ? 'user' : 'assistant', content: String(h.texto || '').slice(0, 1500) })) : [];
     let img = ''; if (b.imagen && /^data:image\/(png|jpe?g|webp);base64,/.test(b.imagen)) { if (b.imagen.length > 3e6) throw 'La imagen pesa mucho. Tómala más liviana.'; img = b.imagen; }
     // 🖼️ Si el docente pide CREAR/DIBUJAR una imagen (y no adjuntó una foto), la generamos con SU Gemini y la devolvemos en el chat.
@@ -545,7 +545,7 @@ IDENTIDAD: Eres Libretín y estás siempre al día. NUNCA digas que tu informaci
     const tema = limpio(b.tema, 300);
     if (!tema) throw 'Escribe el tema de la presentación, profe.';
     const n = Math.max(4, Math.min(12, parseInt(b.laminas, 10) || 7));
-    if (!iaActiva(u)) return { aviso: 'El generador con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
+    if (!iaActiva(u)) return { aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const sistema = `Eres «Libretín», que arma presentaciones escolares PROFESIONALES para docentes del Perú (CNEB). A partir de un tema creas una presentación clara, pedagógica y bien estructurada.
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
 {"titulo":"Título corto y atractivo","subtitulo":"frase que resume la presentación (máx 80 caracteres)","laminas":[{"titulo":"Título de la lámina","emoji":"un emoji que represente la lámina","puntos":["idea breve","otra idea"],"nota":"1 o 2 frases que el docente dice al explicar esta lámina"}]}
@@ -574,7 +574,7 @@ Reglas: exactamente ${n} láminas de contenido (además la portada se arma sola 
     if (!tema) throw 'Escribe el tema de la canción, profe.';
     const estilos = ['cumbia', 'reggaeton suave', 'pop alegre', 'rap educativo', 'balada', 'marinera', 'huayno', 'infantil'];
     const estilo = estilos.includes(b.estilo) ? b.estilo : '';
-    if (!iaActiva(u)) return { aviso: 'El generador con IA aún no está activado. Pídele al administrador que active la clave de Libretín en el VPS.' };
+    if (!iaActiva(u)) return { aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const sistema = `Eres «Libretín», que compone canciones EDUCATIVAS para docentes del Perú (CNEB). A partir de un tema creas una canción pegajosa y fácil de memorizar para estudiantes.
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto antes ni después, sin bloques de código) con esta forma EXACTA:
 {"titulo":"Título de la canción","estilo":"estilo musical y ritmo, en pocas palabras, en inglés o español, apto para Suno","letra":"la letra completa con [Verso 1], [Coro], [Verso 2], [Coro] usando saltos de línea reales"}

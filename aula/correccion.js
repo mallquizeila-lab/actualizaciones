@@ -32,7 +32,7 @@ function crear({ db, q, q1, run, aulaDe, hoy, API, E, limpio, guardarImagen, ARC
       }
       // 2) Pool compartido de ProfeTok (Gemini del dueño).
       if (text == null) {
-        if (!iaLista()) throw new Error('Conecta tu propia IA con visión en «🔌 Mis IA» (Google Gemini es gratis) para corregir con foto; o pídele al administrador activar el cupo compartido.');
+        if (!iaLista()) throw new Error('Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).');
         const r = await fetch(E.AULA_SF_URL + '/api/libretin-ia', { method: 'POST', headers: { 'content-type': 'application/json', 'x-sf-token': E.AULA_IA_TOKEN }, signal: AbortSignal.timeout(120000), body: JSON.stringify({ messages, max, json: true, prefiere: true, tarea: 'correccion' }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.text) {
@@ -106,7 +106,7 @@ Si una pregunta no aparece o está en blanco: puntos 0 y "leido":"(en blanco)". 
   api['POST /api/examen-borrar'] = async ({ u, b }) => { const e = deExamen(u, b.id); for (const c of q('select fotos from correcciones where examen_id=?', e.id)) for (const f of J(c.fotos, [])) fs.rmSync(path.join(ARCH, f), { force: true }); run('delete from correcciones where examen_id=?', e.id); run('delete from examenes where id=?', e.id); return { ok: 1 }; };
   // lee las preguntas desde la foto del examen en blanco (o ya resuelto por el docente)
   api['POST /api/examen/leer'] = async ({ u, b }) => {
-    const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!iaLista() && !tieneVision(u.id)) throw 'Conecta tu IA con visión en «🔌 Mis IA» (Gemini es gratis) o espera a que el administrador active el cupo compartido.';
+    const a = aulaDe(u, b.aula_id); if (!a) throw 403; if (!iaLista() && !tieneVision(u.id)) throw 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).';
     const sys = 'Lees exámenes escolares del Perú. Devuelve SOLO JSON {"titulo":"...","preguntas":[{"pregunta":"texto breve","respuesta":"respuesta correcta si aparece marcada o si es evidente; si no, vacío","opciones":["texto alt A","texto alt B",...],"correcta":índice 0 de la alternativa correcta,"puntos":número si está indicado, si no 0}]}.\nSi la pregunta es de SELECCIÓN SIMPLE (opción múltiple con alternativas a), b), c), d) o 1,2,3,4): pon TODAS las alternativas EN ORDEN en "opciones" (solo el texto, SIN la letra) y en "correcta" el índice de la correcta (la marcada/encerrada, o la evidente): 0=primera, 1=segunda, 2=tercera, 3=cuarta. Si no es selección simple, NO pongas "opciones" ni "correcta". Para Verdadero/Falso escribe "Verdadero" o "Falso" en "respuesta". Para abiertas, la respuesta esperada en "respuesta". No inventes preguntas ni alternativas.';
     const txt = String(b.texto || '').trim(); let id = null, contenido;
     if (txt) contenido = [{ type: 'text', text: 'Extrae el título y las preguntas de este examen (lo pegó el docente como texto). En las de selección simple devuelve TODAS las alternativas en orden y el índice de la correcta.\n\n===== EXAMEN =====\n' + txt.slice(0, 16000) }];
