@@ -49,6 +49,13 @@ try {
   const arm = createRequire(import.meta.url)('../armado.js');
   ok(arm.enfoquesQueCoinciden([{ donde: 'Inicio', actividad: 'Conversamos sobre el agua' }], '## SECUENCIA DIDÁCTICA\n| INICIO (15) | Conversamos sobre el agua |\n| CIERRE (15) | Fin |', 'sesion').length === 1, 'momentos escritos en tabla');
   ok(arm.enfoquesQueCoinciden([{ donde: 2, actividad: 'Escribimos acuerdos' }], '## SECUENCIA DE SESIONES\n### Sesión 1: Fugas\nObservamos.\n### Sesión 2: Acuerdos\nEscribimos acuerdos del aula.', 'unidad').length === 1, 'sesiones escritas como subtítulos');
+  // Revisor: solo bloquea lo comprobable.
+  const rev = createRequire(import.meta.url)('../revision.js'), fuente = 'Aula sin internet. Los niños buscan en internet los datos del agua.';
+  ok(rev.leerRevision('CONTRADICCION | sin internet | buscan en internet | No hay conexión', fuente).fallas.length === 1, 'contradicción con dos citas reales bloquea');
+  ok(!rev.leerRevision('CONTRADICCION | frase que no existe | buscan en internet | x', fuente).fallas.length, 'cita inventada se descarta');
+  ok(!rev.leerRevision('- La actividad es poco motivadora\nCONTRADICCION | sin internet', fuente).fallas.length, 'sin dos citas se descarta');
+  const sg = rev.leerRevision('SUGERENCIA | Añadir un juego al inicio', fuente); ok(!sg.fallas.length && sg.sugerencias.length === 1, 'la sugerencia no bloquea');
+  ok(rev.sinActitud([{ actividad: 'Subrayan datos del agua' }, { actividad: 'Proponen cómo cuidar el agua' }]).length === 1, 'enfoque sin actitud se detecta');
 } finally { srv.kill(); ia.close(); fs.rmSync(datos, { recursive: true, force: true }); }
 console.log(fallos ? `❌ PLANIFICADOR: ${fallos} de ${hechas} fallaron.` : `✅ PLANIFICADOR OK — ${hechas} comprobaciones en ${CASOS.length} casos.`);
 process.exit(fallos ? 1 : 0);

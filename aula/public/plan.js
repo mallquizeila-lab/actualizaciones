@@ -214,7 +214,16 @@
     marco(`<div class="fila" style="gap:8px;margin-top:12px">${boton('✏️ Editar texto', 'data-edit', true)}</div>`);
     $('[data-edit]').onclick = async () => formEditar(await texto(x.id));
     const doc = porId(x.id), barra = $('[data-edit]').parentElement;
-    if (doc && doc.revision && doc.revision.length) barra.insertAdjacentHTML('afterend', `<div class="card" style="margin-top:8px;border:2px solid #f59e0b"><b>⚠️ Requiere revisión</b>${doc.revision.map(t => `<p style="margin:4px 0">${C.esc(t)}</p>`).join('')}<small class="muted">Corrígelo con «Editar texto». No se puede compartir en la biblioteca así.</small></div>`);
+    const lineas = l => l.map(t => `<p style="margin:6px 0;white-space:normal;overflow-wrap:anywhere">${C.esc(t)}</p>`).join('');
+    if (doc && doc.sugerencias && doc.sugerencias.length) barra.insertAdjacentHTML('afterend', `<details class="card" style="margin-top:8px"><summary style="cursor:pointer">💡 Sugerencias (${doc.sugerencias.length}) · no bloquean</summary>${lineas(doc.sugerencias)}</details>`);
+    if (doc && doc.revision && doc.revision.length) {
+      barra.insertAdjacentHTML('afterend', `<div class="card" style="margin-top:8px;border:2px solid #f59e0b"><b>⚠️ Requiere revisión</b>${lineas(doc.revision)}<button class="btn sm" data-corregir>🔧 Corregir</button> <small class="muted">o usa «Editar texto».</small></div>`);
+      $('[data-corregir]').onclick = async e => {
+        const b = e.target; b.disabled = true; b.textContent = '⏳ Corrigiendo…';
+        try { const r = await C.api('herr/corregir', { id: x.id }); await cargar(); ver(r); C.toast(r.revision.length ? '⚠️ Aún falta revisar algo.' : '✅ Corregido'); }
+        catch (er) { b.disabled = false; b.textContent = '🔧 Corregir'; C.toast('⚠️ ' + er.message); }
+      };
+    }
     const agregar = (t, fn) => { const b = document.createElement('button'); b.className = 'btn sec sm'; b.textContent = t; b.onclick = fn; barra.appendChild(b); };
     agregar('🗑️ Eliminar', () => borrar(x.id));
     if (doc && doc.tipo !== 'anual') agregar('🤝 Compartir en la biblioteca', () => formCompartir(x));

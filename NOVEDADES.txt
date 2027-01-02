@@ -1,3 +1,9 @@
+9.315.0 · 🔎 Revisor más justo y botón «Corregir»
+- Solo bloquea errores comprobables; lo de estilo o pedagogía queda como sugerencia.
+- Una contradicción debe citar las dos frases; si no, se descarta.
+- Mensajes completos y botón «Corregir».
+- Cada actividad de un enfoque debe mostrar su actitud; «pocos materiales» permite impresos sencillos.
+
 9.314.0 · 📐 Plantilla fija y enfoques por unidad
 - El orden y los títulos los pone el sistema: Presentación y Diagnóstico antes de Propósitos.
 - Cada unidad trae sus actividades y sus enfoques salen de ellas; se comprueba que coincidan.

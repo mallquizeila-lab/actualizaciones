@@ -28,11 +28,32 @@ function ordenMal(orden) {
 }
 
 // Lo que el código puede comprobar solo. Devuelve frases claras (vacío = todo bien).
-function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidades, nUnidades }) {
+// Lo que dice el revisor de IA. Una contradicción solo cuenta si cita dos frases que de verdad están escritas;
+// el resto son sugerencias y no bloquean.
+function leerRevision(texto, fuente) {
+  const plano = norm(fuente), fallas = [], sugerencias = [];
+  for (const l of String(texto || '').split('\n')) {
+    const p = l.replace(/^\s*[-•\d.)]*\s*/, '').split('|').map(x => x.trim());
+    const tipo = norm(p[0]), cita = s => String(s || '').replace(/^[«"“']+|[»"”'.]+$/g, '').trim();
+    if (tipo === 'contradiccion') {
+      const a = cita(p[1]), b = cita(p[2]);
+      if (a && b && norm(a).length >= 8 && norm(b).length >= 8 && norm(a) !== norm(b) && plano.includes(norm(a)) && plano.includes(norm(b)))
+        fallas.push(`Se contradicen «${a}» y «${b}».${p[3] ? ' ' + p.slice(3).join(' ') : ''}`);
+    } else if (tipo === 'sugerencia' && p[1]) sugerencias.push(p.slice(1).join(' '));
+  }
+  return { fallas: fallas.slice(0, 3), sugerencias: sugerencias.slice(0, 3) };
+}
+
+// Un enfoque se ve en una actitud: proponer, cuidar, acordar… No basta con subrayar o copiar datos.
+const ACTITUD = /propon|cuid|acuerd|respet|ayud|compromet|decid|organiz|compart|valor|reconoc|evit|reutiliz|recicl|colabor|incluy|escuch|dialog|turno|solidar|particip|mejor|esfuerz|supera|reflexion|defiend|protege|ahorr|agradec|apoy/;
+const sinActitud = lista => lista.filter(e => !ACTITUD.test(norm(e.actividad)));
+
+function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidades, nUnidades, soloTexto }) {
   const arm = require('./armado');
   const f = [], cuerpo = doc.sinDatos(md);
   for (const s of arm.faltan(cuerpo, tipo)) f.push(`Falta la sección «## ${s}».`);
   if (sinEq && doc.hayDigital(cuerpo + ' ' + (unidades || []).map(x => x.situacion + ' ' + x.actividades.join(' ')).join(' '))) f.push('Pide actividades o productos digitales y el aula no tiene equipos o internet.');
+  if (soloTexto) return f; // documento editado a mano: solo lo que se comprueba en el texto
   if (tipo === 'unidad' && !items.length) f.push('Falta la lista de sesiones.');
   if (tipo === 'anual') {
     if (unidades.length !== nUnidades) f.push(`Deben ser ${nUnidades} unidades en el bloque ===UNIDADES=== y salieron ${unidades.length}.`);
@@ -53,15 +74,15 @@ function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidade
 
 // Reemplaza solo las secciones corregidas (mismo título «## »). No toca las que pone el código.
 const titulo = p => norm((/^##[ \t]*([^\n]*)/.exec(p) || [])[1]).replace(/ curriculo oficial$/, '');
-function reemplazar(md, arreglo, tipo) {
+function reemplazar(md, arreglo, tipo, tablas) {
   const partes = String(md).split(/(?=^##[ \t])/m);
   for (const nueva of String(arreglo).split(/(?=^##[ \t])/m).filter(p => p.startsWith('##'))) {
     const t = titulo(nueva);
-    if (!t || /datos generales|propositos de aprendizaje|calendarizacion|enfoques transversales|organizacion de las unidades/.test(t)) continue;
+    if (!t || /datos generales|propositos de aprendizaje|calendarizacion/.test(t) || (!tablas && /enfoques transversales|organizacion de las unidades/.test(t))) continue;
     const arm = require('./armado'), c = arm.canon(t, tipo);
     const i = partes.findIndex(p => titulo(p) === t || (c && arm.canon(titulo(p), tipo) === c));
     if (i >= 0) partes[i] = nueva.trim() + '\n\n'; else if (c) partes.push('\n\n' + nueva.trim());
   }
   return partes.join('').trim();
 }
-module.exports = { sinEquipos, semanasDe, leerOrden, ordenMal, problemas, reemplazar };
+module.exports = { sinEquipos, semanasDe, leerOrden, ordenMal, leerRevision, sinActitud, problemas, reemplazar };
