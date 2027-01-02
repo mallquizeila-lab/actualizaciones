@@ -1,3 +1,8 @@
+9.307.0 · 🏅 Insignias, revisores y permiso de difusión
+- Las insignias suben solas y se ven junto al nombre del autor; nueva: Profe Insigne (100 aportes bien valorados).
+- Cualquier docente puede pedir ser revisor de su especialidad enviando su currículum; ProfeTok aprueba desde su panel y se emite una constancia.
+- Cada docente decide si ProfeTok puede mostrar su nombre y sus clases en redes.
+
 9.306.0 · 📚 Biblioteca común del Planificador
 - Antes de gastar IA se busca material parecido: «Usar y adaptar» (no consume IA) o «Crear una nueva».
 - Solo se comparte si pasa las validaciones, el docente lo aprueba y acepta compartirlo. Sin nombres de alumnos ni del colegio.

@@ -296,7 +296,7 @@
 
   // ---------- 📚 Biblioteca ----------
   const ESTADO = { nuevo: '🆕 Nuevo', confiable: '✅ Confiable', observacion: '🔎 En observación' };
-  const tarjeta = (x, acciones) => fila(x.tipo === 'unidad' ? '📘' : '📄', `<b>${C.esc(x.titulo)}</b><br><small class="muted">${ESTADO[x.estado]} · ${C.esc(x.area)} ${C.esc(x.grado)} ${x.anio}${x.duracion ? ' · ' + C.esc(x.duracion) : ''} · usado por ${x.usos}${x.autor ? ' · de ' + C.esc(x.autor) : ''}${x.contexto ? ' · ' + C.esc(x.contexto) : ''}</small>`, acciones);
+  const tarjeta = (x, acciones) => fila(x.tipo === 'unidad' ? '📘' : '📄', `<b>${C.esc(x.titulo)}</b><br><small class="muted">${ESTADO[x.estado]} · ${C.esc(x.area)} ${C.esc(x.grado)} ${x.anio}${x.duracion ? ' · ' + C.esc(x.duracion) : ''} · usado por ${x.usos}${x.autor ? ' · de <b>' + C.esc(x.autor) + '</b>' + (x.insignia ? ' ' + C.esc(x.insignia) : '') : ''}${x.contexto ? ' · ' + C.esc(x.contexto) : ''}</small>`, acciones);
 
   // «Usar y adaptar» o «Crear una nueva»: primero se busca, así no se gasta IA en lo que ya existe.
   async function buscarAntes(datos) {
@@ -322,10 +322,50 @@
       <p class="small muted">Aportes: ${r.medidas.aportes} · usados por otros: ${r.medidas.usados} · bien valorados: ${r.medidas.valorados}.${sig ? ` Siguiente: ${sig.ic} ${sig.nombre} (${r.medidas[sig.meta]} de ${sig.n} ${sig.texto}).` : ''}</p>
       <form id="plBus" class="fila" style="gap:8px"><input name="tema" placeholder="Buscar por tema… (vacío = lo último)" style="flex:1"><button class="btn sm">🔎 Buscar</button></form><div id="plRes"></div>
       ${r.reportes.length ? `<h3>🚩 Errores por atender</h3>${r.reportes.map(x => fila('🚩', `<b>${C.esc(x.titulo)}</b><br><small class="muted">${C.esc(x.motivo)}${x.seccion ? ' · ' + C.esc(x.seccion) : ''}${x.detalle ? ' · ' + C.esc(x.detalle) : ''}</small>`, boton('Ver', `data-bibver="${x.bib}"`) + boton('Resuelto', `data-resolver="${x.id}"`))).join('')}<p class="small muted">Para corregir tu aporte: usa tu documento, edítalo y vuelve a compartirlo (crea una versión nueva).</p>` : ''}
+      <h3>🔍 Ser revisor de mi especialidad</h3>
+      ${r.revisor.map(x => fila(x.estado === 'aprobado' ? '✅' : x.estado === 'pendiente' ? '⏳' : '✖️', `<b>${C.esc(x.area)}</b> · ${{ aprobado: 'Aprobado', pendiente: 'En evaluación', rechazado: 'No aprobado' }[x.estado]}`, (x.estado === 'aprobado' ? boton('📄 Mi constancia', `data-const="${C.esc(x.area)}"`, true) : '') + boton('Retirar', `data-retirar="${C.esc(x.area)}"`))).join('')}
+      <p class="small muted">Envía tu solicitud y currículum. Si ProfeTok la aprueba, atiendes los errores de tu área y recibes tu constancia.</p>${boton('Enviar solicitud', 'data-solicitar')}
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="plDif"${r.difusion ? ' checked' : ''}> Doy permiso para que ProfeTok muestre mi nombre y mis clases en redes. Puedo quitarlo cuando quiera.</label>
       <h3>Mis aportes</h3>${r.aportes.length ? r.aportes.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`))).join('') : '<p class="muted">Abre una sesión o unidad tuya y toca «Compartir en la biblioteca».</p>'}`;
+    $('#plDif').onchange = async e => { try { await C.api('bib/difusion', { permiso: e.target.checked }); C.toast(e.target.checked ? '✅ Permiso guardado' : 'Permiso retirado'); } catch (er) { e.target.checked = !e.target.checked; C.toast('⚠️ ' + er.message); } };
+    caja.querySelectorAll('[data-const]').forEach(b => b.onclick = () => constancia(r.nombre, r.revisor.find(x => x.area === b.dataset.const)));
+    caja.querySelectorAll('[data-retirar]').forEach(b => b.onclick = async () => { if (!confirm('¿Retirar tu solicitud de ' + b.dataset.retirar + '? Se borra tu currículum.')) return; await C.api('bib/retirar', { area: b.dataset.retirar }); pintar(); });
+    const sol = caja.querySelector('[data-solicitar]'); if (sol) sol.onclick = formRevisor;
     const buscar = async tema => { const res = (await C.api('bib/buscar', { tema })).resultados; $('#plRes').innerHTML = res.length ? res.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`))).join('') : '<p class="muted">Todavía no hay material con ese tema.</p>'; };
     $('#plBus').onsubmit = e => { e.preventDefault(); buscar(e.target.tema.value); };
     buscar('');
+  }
+
+  function constancia(nombre, x) {
+    C.imprimir('Constancia de participación', `## CONSTANCIA DE PARTICIPACIÓN\n\nProfeTok deja constancia de que **${nombre}** participa como docente revisor(a) del área de **${x.area}** en su biblioteca común de planificación.\n\nFecha de aprobación: ${String(x.resuelto || '').slice(0, 10)}\nCódigo: ${x.codigo}\n\nEsta constancia es un reconocimiento de ProfeTok. No es una certificación del Ministerio de Educación.`);
+  }
+  function formRevisor() {
+    const areas = [...new Set(Object.values(AREAS).flat())];
+    pantalla('🔍 Solicitud para ser revisor', `<label>Especialidad</label><select name="area">${op(areas)}</select><label>Cuéntanos tu experiencia (opcional)</label><textarea name="mensaje" rows="3" maxlength="500"></textarea><label>Currículum en PDF (máximo 2 MB)</label><input type="file" id="plCv" accept="application/pdf" required><label class="chk"><input type="checkbox" name="consentimiento" required> Autorizo a ProfeTok a guardar mi currículum solo para evaluar esta solicitud.</label>`, 'Enviar solicitud', async d => {
+      const f = $('#plCv').files[0]; if (!f) return C.toast('Adjunta tu currículum.');
+      if (f.size > 2 * 1024 * 1024) return C.toast('El PDF pesa más de 2 MB.');
+      const cv = await new Promise((ok, no) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = no; l.readAsDataURL(f); });
+      await C.api('bib/solicitar', { ...d, cv }); C.toast('✅ Solicitud enviada'); VISTA = 'biblio'; await inicio();
+    });
+  }
+
+  // Panel de ProfeTok (solo el dueño): solicitudes de revisores y quién autorizó difusión.
+  async function admin(caja, api, esc, toast) {
+    let r; try { r = await api('bib/admin'); } catch (e) { caja.innerHTML = ''; return; }
+    caja.innerHTML = `<h3>🔍 Revisores de la biblioteca</h3>${r.solicitudes.length ? r.solicitudes.map((x, i) => `<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${esc(x.nombre)}</b> · ${esc(x.area)} · <b>${esc(x.estado)}</b><br><small class="muted">${esc(x.email)}${x.colegio ? ' · ' + esc(x.colegio) : ''}${x.mensaje ? ' · ' + esc(x.mensaje) : ''}</small><div class="fila" style="gap:6px;flex-wrap:wrap;margin-top:4px">${x.estado !== 'rechazado' ? `<button class="btn sec sm" data-cv="${i}">📄 Currículum</button>` : ''}${x.estado !== 'aprobado' && x.estado !== 'rechazado' ? `<button class="btn sm" data-si="${i}">Aprobar</button>` : ''}${x.estado !== 'rechazado' ? `<button class="btn sec sm" data-no="${i}">${x.estado === 'aprobado' ? 'Quitar' : 'Rechazar'}</button>` : ''}</div></div>`).join('') : '<p class="muted">Aún no hay solicitudes.</p>'}
+      <h3>📣 Autorizaron salir en redes</h3>${r.difusion.length ? r.difusion.map(p => `<p><b>${esc(p.nombre)}</b> <small class="muted">${esc(p.email)}${p.colegio ? ' · ' + esc(p.colegio) : ''}${p.aportes.length ? ' · Clases: ' + p.aportes.map(esc).join(', ') : ''}</small></p>`).join('') : '<p class="muted">Nadie todavía.</p>'}`;
+    caja.onclick = async e => {
+      const d = (e.target.closest('button') || {}).dataset; if (!d) return;
+      const x = r.solicitudes[d.cv ?? d.si ?? d.no]; if (!x) return;
+      try {
+        if (d.cv !== undefined) {
+          const { pdf } = await api(`bib/cv?uid=${x.uid}&area=${encodeURIComponent(x.area)}`), a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(pdf), c => c.charCodeAt(0))], { type: 'application/pdf' })); a.download = 'curriculum-' + x.uid + '.pdf'; a.click(); return;
+        }
+        if (d.no !== undefined && !confirm(`¿${x.estado === 'aprobado' ? 'Quitar' : 'Rechazar'} a ${x.nombre}? Se borra su currículum.`)) return;
+        await api('bib/decidir', { uid: x.uid, area: x.area, aprobar: d.si !== undefined }); await admin(caja, api, esc, toast);
+      } catch (er) { toast('⚠️ ' + er.message); }
+    };
   }
 
   async function verBib(id) {
@@ -348,5 +388,5 @@
     $('[data-rev]').onclick = async e => { e.target.disabled = true; e.target.textContent = '⏳ Revisando…'; try { const r = await C.api('bib/revisar', { id: x.id }); $('#plIA').innerHTML = '<b>Sugerencias de la IA</b><div style="white-space:pre-wrap">' + C.esc(r.sugerencias || 'No respondió. Puedes compartir igual.') + '</div><small class="muted">Si quieres aplicarlas, vuelve y edita el texto.</small>'; } catch (er) { e.target.textContent = 'Pedir sugerencias'; e.target.disabled = false; C.toast('⚠️ ' + er.message); } };
   }
 
-  window.PLAN = { montar };
+  window.PLAN = { montar, admin };
 })();

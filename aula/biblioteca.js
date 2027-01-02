@@ -7,10 +7,10 @@ const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const celda = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 const palabras = s => new Set(norm(s).split(' ').filter(w => w.length > 2 && !['del', 'los', 'las', 'una', 'con', 'para', 'por', 'que'].includes(w)));
 
-// Niveles (cantidades configurables con AULA_NIVELES="3,15,40").
+// Niveles (cantidades configurables con AULA_NIVELES="3,15,40,100"). Las insignias suben solas.
 function niveles(env) {
-  const [a, b, c] = String((env || {}).AULA_NIVELES || '3,15,40').split(',').map(x => Math.max(1, parseInt(x, 10) || 0));
-  return [{ nombre: 'Profe Colaborador', ic: '🥉', meta: 'aportes', n: a || 3, texto: 'aportes aprobados' }, { nombre: 'Profe Constructor', ic: '🥈', meta: 'usados', n: b || 15, texto: 'aportes usados por otros' }, { nombre: 'Profe Mentor', ic: '🥇', meta: 'valorados', n: c || 40, texto: 'aportes bien valorados' }];
+  const [a, b, c, d] = String((env || {}).AULA_NIVELES || '3,15,40,100').split(',').map(x => Math.max(1, parseInt(x, 10) || 0));
+  return [{ nombre: 'Profe Colaborador', ic: '🥉', meta: 'aportes', n: a || 3, texto: 'aportes aprobados' }, { nombre: 'Profe Constructor', ic: '🥈', meta: 'usados', n: b || 15, texto: 'aportes usados por otros' }, { nombre: 'Profe Mentor', ic: '🥇', meta: 'valorados', n: c || 40, texto: 'aportes bien valorados' }, { nombre: 'Profe Insigne', ic: '🏅', meta: 'valorados', n: d || 100, texto: 'aportes bien valorados' }];
 }
 
 // Validaciones por código. Devuelve la lista de problemas (vacía = puede publicarse).
@@ -51,7 +51,11 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
   run(`create table if not exists bib_versiones (bib_id integer, n integer, titulo text, tema text, duracion text, contexto text, md text, items text, creado text default (datetime('now')), primary key(bib_id, n))`);
   run(`create table if not exists bib_usos (bib_id integer, usuario_id integer, version integer, voto text, creado text default (datetime('now')), primary key(bib_id, usuario_id))`);
   run(`create table if not exists bib_reportes (id integer primary key, bib_id integer, version integer, usuario_id integer, seccion text, motivo text, detalle text, resuelto integer default 0, creado text default (datetime('now')))`);
+  // Fase 4: revisores de especialidad (solicitud + currículum, aprueba ProfeTok) y permiso de difusión.
+  run(`create table if not exists bib_revisores (usuario_id integer, area text, mensaje text, cv blob, estado text default 'pendiente', codigo text, creado text default (datetime('now')), resuelto text, primary key(usuario_id, area))`);
+  run(`create table if not exists bib_difusion (usuario_id integer primary key, desde text default (datetime('now')))`);
   const API = {};
+  const esRevisor = (uid, area) => !!q1("select 1 ok from bib_revisores where usuario_id=? and area=? and estado='aprobado'", uid, area);
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol);
   const solo = u => { if (!gestiona(u)) throw 403; };
 
@@ -63,7 +67,8 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
     const v = ultima(it.id), ok = aprobaron(it, v.n);
     const estado = abiertos(it.id, v.n) ? 'observacion' : ok >= 3 ? 'confiable' : 'nuevo';
     const autor = it.autor_visible ? (q1('select nombre from usuarios where id=?', it.autor_id)?.nombre || '') : '';
-    return { id: it.id, version: v.n, tipo: it.tipo, titulo: v.titulo, anio: it.anio, nivel: it.nivel, grado: it.grado, area: it.area, duracion: v.duracion, contexto: v.contexto, estado, usos: usos(it), aprobaron: ok, autor, mio: it.autor_id === u.id };
+    const insignia = it.autor_visible ? insigniaDe(it.autor_id, it.area) : '';
+    return { id: it.id, version: v.n, tipo: it.tipo, titulo: v.titulo, anio: it.anio, nivel: it.nivel, grado: it.grado, area: it.area, duracion: v.duracion, contexto: v.contexto, estado, usos: usos(it), aprobaron: ok, autor, insignia, mio: it.autor_id === u.id };
   }
 
   // Lo que no puede aparecer en algo compartido: colegio, docente y alumnos del colegio del autor.
@@ -167,18 +172,61 @@ function crear({ q, q1, run, limpio, E, ia, leerDoc, colocar, heredar }) {
     return { aportes: mios.length, usados: mios.filter(it => usos(it) > 0).length, valorados: mios.filter(it => q1("select count(*) n from bib_usos where bib_id=? and voto='si' and usuario_id<>?", it.id, uid).n > 0).length };
   }
   const nivelDe = uid => { const m = medidas(uid); return { medidas: m, logrados: niveles(E).filter(n => m[n.meta] >= n.n), siguiente: niveles(E).find(n => m[n.meta] < n.n) || null }; };
-  // Un error lo puede dar por resuelto el autor, o un Profe Mentor que ya aporta en esa área.
-  const puedeAtender = (u, it) => it.autor_id === u.id || (nivelDe(u.id).logrados.some(n => n.meta === 'valorados') && !!q1('select 1 ok from bib_items where autor_id=? and area=?', u.id, it.area));
+  const insigniaDe = (uid, area) => [nivelDe(uid).logrados.slice(-1).map(n => n.ic + ' ' + n.nombre)[0], esRevisor(uid, area) ? '🔍 Revisor de ' + area : ''].filter(Boolean).join(' · ');
+  // Un error lo puede dar por resuelto el autor, el revisor de esa área, o un Profe Mentor que ya aporta en ella.
+  const puedeAtender = (u, it) => it.autor_id === u.id || esRevisor(u.id, it.area) || (nivelDe(u.id).logrados.some(n => n.meta === 'valorados') && !!q1('select 1 ok from bib_items where autor_id=? and area=?', u.id, it.area));
   API['GET /api/bib/mio'] = async ({ u }) => {
     solo(u);
     const reportes = q('select r.*, i.autor_id, i.area from bib_reportes r join bib_items i on i.id=r.bib_id where r.resuelto=0 order by r.id desc limit 100')
       .filter(r => puedeAtender(u, { autor_id: r.autor_id, area: r.area })).map(r => ({ id: r.id, bib: r.bib_id, seccion: r.seccion, motivo: r.motivo, detalle: r.detalle, titulo: ultima(r.bib_id).titulo }));
-    return { ...nivelDe(u.id), aportes: q('select * from bib_items where autor_id=? order by id desc limit 100', u.id).map(it => ficha(it, u)), reportes };
+    const revisor = q('select area, estado, codigo, resuelto, creado from bib_revisores where usuario_id=? order by area', u.id);
+    return { ...nivelDe(u.id), revisor, nombre: q1('select nombre from usuarios where id=?', u.id)?.nombre || '', difusion: !!q1('select 1 ok from bib_difusion where usuario_id=?', u.id), aportes: q('select * from bib_items where autor_id=? order by id desc limit 100', u.id).map(it => ficha(it, u)), reportes };
   };
   API['POST /api/bib/resolver'] = async ({ u, b }) => {
     solo(u); const r = q1('select * from bib_reportes where id=?', +b.id), it = r && q1('select * from bib_items where id=?', r.bib_id);
     if (!it || !puedeAtender(u, it)) throw 403;
     run('update bib_reportes set resuelto=1 where id=?', r.id); return { ok: 1 };
+  };
+  API['POST /api/bib/difusion'] = async ({ u, b }) => {
+    solo(u);
+    if (b.permiso) run('insert into bib_difusion(usuario_id) values(?) on conflict(usuario_id) do nothing', u.id); else run('delete from bib_difusion where usuario_id=?', u.id);
+    return { difusion: !!b.permiso };
+  };
+  // Solicitud para revisar una especialidad. El currículum es dato personal: solo lo ve ProfeTok.
+  API['POST /api/bib/solicitar'] = async ({ u, b }) => {
+    solo(u); const area = limpio(b.area, 60);
+    if (!area) throw 'Elige tu especialidad.';
+    if (!b.consentimiento) throw 'Autoriza el uso de tu currículum para evaluar la solicitud.';
+    const cv = Buffer.from(String(b.cv || '').replace(/^data:[^,]*,/, ''), 'base64');
+    if (cv.length < 100 || cv.subarray(0, 4).toString() !== '%PDF') throw 'Adjunta tu currículum en PDF.';
+    if (cv.length > 2 * 1024 * 1024) throw 'El PDF pesa más de 2 MB. Redúcelo e inténtalo otra vez.';
+    if (esRevisor(u.id, area)) throw 'Ya eres revisor de esa área.';
+    run("insert into bib_revisores(usuario_id, area, mensaje, cv) values(?,?,?,?) on conflict(usuario_id, area) do update set mensaje=excluded.mensaje, cv=excluded.cv, estado='pendiente', creado=datetime('now'), resuelto=null", u.id, area, limpio(b.mensaje, 500), cv);
+    return { ok: 1 };
+  };
+  API['POST /api/bib/retirar'] = async ({ u, b }) => { solo(u); run('delete from bib_revisores where usuario_id=? and area=?', u.id, String(b.area || '')); return { ok: 1 }; };
+
+  const soloProfeTok = u => { if (u.rol !== 'dueno') throw 403; };
+  const persona = 'u.nombre, u.email, (select nombre from colegios where id=u.colegio_id) colegio';
+  API['GET /api/bib/admin'] = async ({ u }) => {
+    soloProfeTok(u);
+    return {
+      solicitudes: q(`select r.usuario_id uid, r.area, r.mensaje, r.estado, r.creado, ${persona} from bib_revisores r join usuarios u on u.id=r.usuario_id order by r.estado<>'pendiente', r.creado desc`),
+      difusion: q(`select d.usuario_id uid, d.desde, ${persona} from bib_difusion d join usuarios u on u.id=d.usuario_id order by u.nombre`)
+        .map(p => ({ ...p, aportes: q('select * from bib_items where autor_id=?', p.uid).map(it => ultima(it.id).titulo) }))
+    };
+  };
+  API['GET /api/bib/cv'] = async ({ u, url }) => {
+    soloProfeTok(u); const r = q1('select cv from bib_revisores where usuario_id=? and area=?', +url.searchParams.get('uid'), url.searchParams.get('area'));
+    if (!r || !r.cv) throw 404; return { pdf: Buffer.from(r.cv).toString('base64') };
+  };
+  // Aprobar da la constancia; rechazar (o retirar) borra el currículum.
+  API['POST /api/bib/decidir'] = async ({ u, b }) => {
+    soloProfeTok(u); const uid = +b.uid, area = String(b.area || '');
+    if (!q1('select 1 ok from bib_revisores where usuario_id=? and area=?', uid, area)) throw 404;
+    if (b.aprobar) run("update bib_revisores set estado='aprobado', codigo=coalesce(codigo, ?), resuelto=datetime('now') where usuario_id=? and area=?", 'PT-' + require('crypto').randomBytes(4).toString('hex').toUpperCase(), uid, area);
+    else run("update bib_revisores set estado='rechazado', cv=null, codigo=null, resuelto=datetime('now') where usuario_id=? and area=?", uid, area);
+    return { ok: 1 };
   };
   return { API };
 }
