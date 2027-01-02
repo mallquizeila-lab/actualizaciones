@@ -856,7 +856,7 @@ for (const [k, f] of Object.entries(correccionM.API)) API[k] = f;
 const interactivoM = require('./interactivo').crear({ db, q, q1, run, hoy, limpio, getS, setS, E, iakeys: iakeysM });
 for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 // 🛠️ Planificador y Generador de fichas (Centro de Herramientas, Etapa 1B): reutilizan el motor IA de interactivo (ver herramientas.js)
-const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, tope: interactivoM.tope, leerClave: interactivoM.leerClave, E, iaPropia: interactivoM.iaPropia, iakeys: iakeysM });
+const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, tope: interactivoM.tope, leerClave: interactivoM.leerClave, E, iaPropia: interactivoM.iaPropia, iakeys: iakeysM, q, q1, run });
 for (const [k, f] of Object.entries(herrM.API)) API[k] = f;
 
 // 💬 Asistente de ventas público: Libretín conversa con el visitante (sin cuenta). Tope por IP para que no cueste de más.

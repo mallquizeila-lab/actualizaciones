@@ -5,7 +5,7 @@
 // Privacidad (Ley 29733): a la IA solo va el TEMA y parámetros pedagógicos; NUNCA datos de alumnos.
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 const cneb = require('./cneb'); // competencias/capacidades oficiales del CNEB para inyectarlas en el Planificador
-function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
+function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
   // ¿Tiene IA propia (panel nuevo «🔌 Mis IA» o clave antigua)? Exime del tope y activa la función aunque no haya cupo compartido.
@@ -21,12 +21,59 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
     return { texto: String(texto || '').trim() };
   }
 
-  // 🗂️ Planificador: programación anual, unidad didáctica o sesión de aprendizaje (CNEB).
+  // 🗂️ Planificador en CADENA: programación anual → unidad → sesión. Cada documento nace del anterior y hereda
+  // nivel, grado, área y año. Única excepción: la «clase suelta» (una sesión marcada fuera de la programación).
+  const leerDoc = (u, id) => {
+    const r = q1("select id, titulo, datos from ch_trabajos where id=? and usuario_id=? and tool='planificador'", +id || 0, u.id);
+    if (!r) return null;
+    try { const d = JSON.parse(r.datos); return d && d.plan ? { id: r.id, titulo: r.titulo, md: d.md || '', plan: d.plan } : null; } catch (e) { return null; }
+  };
+  const lista = v => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => limpio(String(x).replace(/^\s*(?:(?:unidad|sesi[oó]n)\s*)?\d{1,2}\s*[.):-]\s*/i, ''), 200)).filter(Boolean).slice(0, 40);
+  const guardarDoc = (u, titulo, md, plan) => run("insert into ch_trabajos(usuario_id, colegio_id, tool, titulo, datos, actualizado) values(?,?,'planificador',?,?,datetime('now'))", u.id, u.colegio_id, limpio(titulo, 120), JSON.stringify({ _pt: 1, md, plan })).lastInsertRowid;
+  const datosBase = b => ({ nivel: NIVELES.includes(b.nivel) ? b.nivel : '', grado: limpio(b.grado, 30), area: limpio(b.area, 50), anio: Math.min(2100, Math.max(2026, Number(b.anio) || new Date().getFullYear())) });
+
+  // Todo lo planificado por el docente, sin el contenido (para dibujar el árbol).
+  API['GET /api/herr/cadena'] = async ({ u }) => {
+    if (!gestiona(u)) throw 403;
+    return { docs: q("select id, titulo, datos from ch_trabajos where usuario_id=? and tool='planificador' order by id", u.id).map(r => { try { const p = JSON.parse(r.datos).plan; return p ? { id: r.id, titulo: r.titulo, ...p } : null; } catch (e) { return null; } }).filter(Boolean) };
+  };
+  // El docente corrige la lista de unidades (del anual) o de sesiones (de la unidad).
+  API['POST /api/herr/lista'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const d = leerDoc(u, b.id); if (!d || d.plan.tipo === 'sesion') throw 'Documento no válido';
+    const items = lista(b.items); if (!items.length) throw 'Escribe al menos una línea.';
+    run("update ch_trabajos set datos=?, actualizado=datetime('now') where id=?", JSON.stringify({ _pt: 1, md: d.md, plan: { ...d.plan, items } }), d.id);
+    return { items };
+  };
+  // «Pegar mi programación»: quien ya tiene su plan anual no lo rehace. No usa IA.
+  API['POST /api/herr/propia'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const base = datosBase(b), md = String(b.texto || '').replace(/[<>]/g, '').trim().slice(0, 60000), items = lista(b.items);
+    if (!base.nivel || !base.grado || !base.area) throw 'Elige nivel, grado y área.';
+    if (!items.length) throw 'Escribe tus unidades, una por línea.';
+    const titulo = `Programación anual — ${base.area} ${base.grado} ${base.anio}`;
+    return { id: guardarDoc(u, titulo, md || '## UNIDADES\n' + items.map((x, i) => `${i + 1}. ${x}`).join('\n'), { tipo: 'anual', ...base, items }), titulo };
+  };
+
   API['POST /api/herr/plan'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
     const tipo = ['anual', 'unidad', 'sesion'].includes(b.tipo) ? b.tipo : 'sesion';
-    const nivel = NIVELES.includes(b.nivel) ? b.nivel : '';
-    const grado = limpio(b.grado, 30), area = limpio(b.area, 50), bim = limpio(b.bimestre, 20), tema = limpio(b.tema, 300), dur = limpio(b.duracion, 30), extra = limpio(b.extra, 500);
-    if (!tema) throw 'Escribe el tema o la situación significativa.';
+    const suelta = tipo === 'sesion' && !!b.suelta;
+    let padre = null, num = 0, base = datosBase(b), tema = limpio(b.tema, 300);
+    if (tipo !== 'anual' && !suelta) {
+      padre = leerDoc(u, b.padre);
+      const necesita = tipo === 'unidad' ? 'anual' : 'unidad';
+      if (!padre || padre.plan.tipo !== necesita) throw tipo === 'unidad' ? 'Primero crea tu programación anual.' : 'Primero crea la unidad de esta sesión.';
+      num = Math.floor(+b.num) || 0;
+      const item = (padre.plan.items || [])[num - 1];
+      if (!item) throw 'Elige cuál de la lista quieres preparar.';
+      base = { nivel: padre.plan.nivel, grado: padre.plan.grado, area: padre.plan.area, anio: padre.plan.anio };
+      tema = limpio(item + (tema ? '. ' + tema : ''), 500);
+    }
+    const { nivel, grado, area, anio } = base;
+    if (!nivel || !grado || !area) throw 'Elige nivel, grado y área.';
+    if (suelta && !tema) throw 'Escribe el tema de la clase.';
+    const dur = limpio(b.duracion, 40), extra = limpio(b.extra, 500);
     const nombreTipo = { anual: 'una PROGRAMACIÓN ANUAL', unidad: 'una UNIDAD DIDÁCTICA', sesion: 'una SESIÓN DE APRENDIZAJE' }[tipo];
     // Qué es cada documento y qué alcance tiene (para no confundir una sesión con una unidad ni con el anual).
     const campos = {
@@ -49,7 +96,6 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys }) {
 ## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE, cada uno con su tiempo, las actividades y los materiales/recursos.
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
-    const anio = new Date().getFullYear();
     const refCNEB = cneb.referencia(area, nivel, grado);
     const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB) del MINEDU. Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
 
@@ -63,8 +109,20 @@ Reglas de rigor curricular: no inventes ni fusiones competencias ni capacidades;
 FORMATO (el documento se exporta y se edita en Word): entrega texto limpio, SIN marcas de formato: no uses asteriscos (* ni **), no uses guiones ni viñetas con «-», y no escribas etiquetas HTML (nada de <br>, <b>, etc.). Lo único permitido es «## » al inicio de la línea para los títulos de sección y tablas con «|» para los datos estructurados; ambos se vuelven encabezados y tablas reales de Word, sin símbolos visibles. Para enumerar usa números (1., 2., 3.).
 
 Es una propuesta EDITABLE: no la presentes como documento normativo oficial validado. Devuelve solo el contenido, listo para imprimir y editar.`;
-    const pedido = `Nivel: ${nivel || '(no indicado)'} · Grado: ${grado || '(no indicado)'} · Área: ${area || '(no indicada)'}${bim ? ' · ' + bim : ''}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema}${extra ? '\nConsideraciones: ' + extra : ''}`;
-    return generar(u, sistema, pedido, 3800);
+    const calendario = tipo === 'anual' && anio === 2027 ? '\nCalendario referencial 2027: 39 semanas lectivas, del 8 de marzo al 23 de julio (20 semanas) y del 9 de agosto al 17 de diciembre (19 semanas).' : '';
+    const escala = nivel === 'inicial' ? '' : anio >= 2027 ? '\nEvaluación: desde 2.º grado de primaria la calificación es de 0 a 20 (en 1.º de primaria se mantiene literal).' : '';
+    const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${padre.md.slice(0, 7000)}` : '';
+    const cierre = tipo === 'sesion' ? '\n\nAl terminar todo, escribe en una línea aparte exactamente: ===FIN===' : `\n\nAl terminar el documento, escribe en una línea aparte exactamente ===LISTA=== y debajo ${tipo === 'anual' ? 'los títulos de las unidades' : 'los títulos de las sesiones'}, uno por línea y en orden, los mismos del documento, sin nada más. Después escribe en una línea aparte exactamente: ===FIN===`;
+    const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}`;
+    const r = await generar(u, sistema + cierre, pedido, tipo === 'anual' ? 7000 : 4500);
+    if (!r.texto) return r;
+    const completo = /===\s*FIN\s*===/.test(r.texto);
+    const [cuerpo, bloque = ''] = r.texto.replace(/===\s*FIN\s*===[\s\S]*$/, '').split(/===\s*LISTA\s*===/);
+    const md = cuerpo.trim(), items = tipo === 'sesion' ? [] : lista(bloque);
+    const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
+    const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
+    const id = guardarDoc(u, titulo, md, { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items });
+    return { id, titulo, texto: md, items, incompleto: !completo };
   };
 
   // 📄 Generador de fichas de trabajo por área, grado, dificultad y cantidad de ejercicios.

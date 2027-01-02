@@ -1,3 +1,9 @@
+9.304.0 · 🗂️ Planificador en cadena: año → unidad → sesión
+- Primero la programación anual; de ella salen las unidades y de cada unidad sus sesiones. Nivel, grado, área y año se heredan.
+- «Pegar mi programación» para quien ya la tiene hecha (no usa IA).
+- «Clase suelta» para urgencias, marcada fuera de la programación.
+- Nivel, grado y área en listas; año 2027; duración; el anual ya no exige tema; avisa si el texto sale cortado.
+
 9.303.0 · 📚 Desempeños oficiales de Primaria en el Planificador
 - Se cargaron los desempeños de 1.º a 6.º de primaria tal como figuran en el Programa Curricular del Minedu.
 - Al elegir nivel primaria, grado y área, Libretín usa esos textos en vez de redactarlos.

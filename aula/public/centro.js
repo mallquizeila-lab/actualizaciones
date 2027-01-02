@@ -471,8 +471,16 @@
 
   function volver() { pintar(); }
 
+  // El Planificador tiene su propia pantalla en cadena (plan.js): año → unidad → sesión.
+  function planVista() {
+    try { CTX.api('centro/abrir', { tool: 'planificador' }); } catch (e) {}
+    window.PLAN.montar(CTX._M, { api: CTX.api, esc: CTX.esc, toast: CTX.toast, volver, avisoIA,
+      abrir: (id, titulo, texto) => { if (!DATA.trabajos.some(w => w.id === id)) DATA.trabajos = [{ id, tool: 'planificador', titulo, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; herrResultado('planificador', titulo, texto, id); } });
+  }
+
   function herrForm(id, prefill) {
     const H = HERR[id]; if (!H) return; const M = CTX._M; if (!M) return;
+    if (id === 'planificador' && window.PLAN) return planVista();
     try { CTX.api('centro/abrir', { tool: id }); } catch (e) {}
     M.innerHTML = `<div class="ch-wrap"><div class="fila" style="gap:8px;align-items:center"><button class="btn sec sm" data-volver>← Centro</button><h2 style="margin:0">${H.ic} ${CTX.esc(H.nom)}</h2></div>
       <div class="card" style="margin-top:12px"><form id="chForm">${H.campos()}<div class="fila" style="margin-top:12px"><button class="btn">${H.btn}</button></div></form></div>

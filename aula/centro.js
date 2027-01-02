@@ -11,6 +11,7 @@ function crear({ db, q, q1, run, limpio, esStaff }) {
     create table if not exists ch_trabajos (id integer primary key, usuario_id integer, colegio_id integer, tool text, titulo text, datos text, creado text default (datetime('now')), actualizado text);
     create index if not exists ch_trab_u on ch_trabajos(usuario_id, id);`);
 
+  const planDe = datos => { try { return JSON.parse(datos).plan || null; } catch (e) { return null; } };
   const limpiaTool = t => String(t || '').toLowerCase().replace(/[^a-z0-9:_-]/g, '').slice(0, 40);
   const puede = u => esStaff(u); // docente / director / secretaria / dueño (el frontend filtra el catálogo por rol)
   const misAulas = u => q(['director', 'secretaria'].includes(u.rol)
@@ -55,12 +56,17 @@ function crear({ db, q, q1, run, limpio, esStaff }) {
   // Guardar / editar / borrar un trabajo del propio usuario
   API['POST /api/centro/trabajo'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (b.borrar) { const r = q1('select id from ch_trabajos where id=? and usuario_id=?', +b.borrar, u.id); if (!r) throw 404; run('delete from ch_trabajos where id=?', r.id); return { ok: 1 }; }
+    if (b.borrar) { const r = q1('select id from ch_trabajos where id=? and usuario_id=?', +b.borrar, u.id); if (!r) throw 404;
+      if (q('select datos from ch_trabajos where usuario_id=? and tool=?', u.id, 'planificador').some(x => planDe(x.datos)?.padre === r.id)) throw 'Este documento tiene unidades o sesiones que dependen de él. Bórralas primero.';
+      run('delete from ch_trabajos where id=?', r.id); return { ok: 1 }; }
     const tool = limpiaTool(b.tool); if (!tool) throw 'Herramienta no válida';
     const titulo = limpio(b.titulo, 120) || 'Sin título';
     const datos = (typeof b.datos === 'string' ? b.datos : JSON.stringify(b.datos || {})).slice(0, 400000); // tope ~400 KB
-    if (b.id) { const r = q1('select id from ch_trabajos where id=? and usuario_id=?', +b.id, u.id); if (!r) throw 404;
-      run("update ch_trabajos set titulo=?, datos=?, actualizado=datetime('now') where id=?", titulo, datos, r.id); return { id: r.id }; }
+    if (b.id) { const r = q1('select id, datos from ch_trabajos where id=? and usuario_id=?', +b.id, u.id); if (!r) throw 404;
+      // Al re-guardar un documento del Planificador no se pierde su lugar en la cadena.
+      const plan = planDe(r.datos);
+      const nuevo = plan && !planDe(datos) ? JSON.stringify({ _pt: 1, md: datos, plan }) : datos;
+      run("update ch_trabajos set titulo=?, datos=?, actualizado=datetime('now') where id=?", titulo, nuevo, r.id); return { id: r.id }; }
     const id = run("insert into ch_trabajos(usuario_id, colegio_id, tool, titulo, datos, actualizado) values(?,?,?,?,?,datetime('now'))", u.id, u.colegio_id, tool, titulo, datos).lastInsertRowid;
     return { id };
   };
