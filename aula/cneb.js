@@ -131,6 +131,39 @@ function desempenos(competencia, nivel, grado) {
   return (n && DES_IDX[clave(competencia)]?.[n]) || [];
 }
 
+// ✅ Las capacidades se toman del PDF oficial (son las mismas en todos los niveles): pisan la lista escrita a mano.
+const CAPS = Object.fromEntries(Object.entries(require('./cneb_capacidades_primaria.json')).map(([c, v]) => [clave(c), v]));
+for (const a of [...AREAS, { comp: TRANSVERSALES }]) for (const par of a.comp) if (CAPS[clave(par[0])]) par[1] = CAPS[clave(par[0])];
+// Áreas que el PDF trae y faltaban en la lista. Castellano L2 va primero para que no lo capture «Comunicación».
+AREAS.unshift({ nom: 'Castellano como segunda lengua', re: /segunda lengua/, comp: ['Se comunica oralmente en castellano como segunda lengua', 'Lee diversos tipos de textos escritos en castellano como segunda lengua', 'Escribe diversos tipos de textos en castellano como segunda lengua'].map(c => [c, CAPS[clave(c)] || []]) });
+const ingles = AREAS.find(a => /^Ingl/.test(a.nom));
+if (ingles) { const i = ingles.comp.findIndex(([c]) => /^Lee /.test(c)), c = 'Lee diversos tipos de textos en inglés como lengua extranjera'; if (i >= 0) ingles.comp[i] = [c, CAPS[clave(c)] || ingles.comp[i][1]]; }
+
+// 🧱 Propósitos de aprendizaje armados POR CÓDIGO: la IA solo elige códigos (C1, D3); los textos salen de la base.
+function oficial(area, nivel, grado) {
+  const a = sinAcentos(area), m = a ? AREAS.find(x => x.re.test(a)) : null;
+  if (!m) return null;
+  let d = 0;
+  const comps = [...m.comp, ...TRANSVERSALES].map(([nombre, caps], i) => ({ cod: 'C' + (i + 1), nombre, caps, transversal: i >= m.comp.length, des: desempenos(nombre, nivel, grado).map(texto => ({ cod: 'D' + (++d), texto })) }));
+  return { area: m.nom, comps, hayDesempenos: comps.some(c => c.des.length) };
+}
+const listado = of => of.comps.map(c => `${c.cod}${c.transversal ? ' (transversal)' : ''}: ${c.nombre}\n${c.des.map(x => `  ${x.cod}: ${x.texto}`).join('\n')}`).join('\n');
+const celda = t => String(t).replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
+const PENDIENTE = 'Pendiente: copiar del Programa Curricular (aún no cargado en ProfeTok)';
+// seleccion: texto «C1: D2, D5». Devuelve la tabla, o null si la IA no eligió nada válido.
+function tabla(of, seleccion, tipo) {
+  if (!of) return null;
+  if (tipo === 'anual') return '## PROPÓSITOS DE APRENDIZAJE (currículo oficial)\n| Competencia | Capacidades |\n|---|---|\n' + of.comps.map(c => `| ${celda(c.nombre)} | ${celda(c.caps.join('. '))} |`).join('\n');
+  const pedidos = new Set(String(seleccion || '').match(/\b[CD]\d+\b/g) || []);
+  const filas = [];
+  for (const c of of.comps) {
+    const des = c.des.filter(x => pedidos.has(x.cod));
+    if (!des.length && !(pedidos.has(c.cod) && !c.des.length)) continue;
+    (des.length ? des.map(x => x.texto) : [PENDIENTE]).forEach((t, i) => filas.push(`| ${i ? '' : celda(c.nombre)} | ${i ? '' : celda(c.caps.join('. '))} | ${celda(t)} |`));
+  }
+  return filas.length ? '## PROPÓSITOS DE APRENDIZAJE (currículo oficial)\n| Competencia | Capacidades | Desempeño |\n|---|---|---|\n' + filas.join('\n') : null;
+}
+
 // Devuelve el bloque de referencia del CNEB para el área indicada (texto para el prompt).
 function referencia(area, nivel, grado) {
   const a = sinAcentos(area);
@@ -144,4 +177,4 @@ function referencia(area, nivel, grado) {
   return `ÁREA RECONOCIDA: ${m.nom}. Usa EXCLUSIVAMENTE estas competencias y capacidades oficiales del CNEB, copiándolas TAL CUAL (sin fusionarlas, acortarlas ni renombrarlas). Elige solo las pertinentes al tema y grado:\n${pintar(m.comp)}${bloqueDes}${cola}`;
 }
 
-module.exports = { referencia, desempenos, numGrado, ENFOQUES, AREAS, TRANSVERSALES };
+module.exports = { referencia, oficial, listado, tabla, desempenos, numGrado, ENFOQUES, AREAS, TRANSVERSALES };

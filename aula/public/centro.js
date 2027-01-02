@@ -474,7 +474,7 @@
   // El Planificador tiene su propia pantalla en cadena (plan.js): año → unidad → sesión.
   function planVista() {
     try { CTX.api('centro/abrir', { tool: 'planificador' }); } catch (e) {}
-    window.PLAN.montar(CTX._M, { api: CTX.api, esc: CTX.esc, toast: CTX.toast, volver, avisoIA,
+    window.PLAN.montar(CTX._M, { api: CTX.api, esc: CTX.esc, toast: CTX.toast, volver, avisoIA, imprimir: (t, x) => imprimir(t, md(x)), word: (t, x) => descargarWord(t, md(x)),
       abrir: (id, titulo, texto) => { if (!DATA.trabajos.some(w => w.id === id)) DATA.trabajos = [{ id, tool: 'planificador', titulo, creado: '', actualizado: new Date().toISOString() }, ...DATA.trabajos]; herrResultado('planificador', titulo, texto, id); } });
   }
 

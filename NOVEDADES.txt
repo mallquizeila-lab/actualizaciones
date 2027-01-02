@@ -1,3 +1,10 @@
+9.305.0 · 📅 Mis semanas, marcas y «Preparar mi semana»
+- Historial por semanas y bimestre o trimestre, con filtros por año, grado, sección y área; fechas editables.
+- Marcas por sesión: Planificada (automática), Revisada y Clase realizada, con su fecha. Se puede mover una sesión a otra semana.
+- «Preparar mi semana» genera una por una y, si se corta, continúa solo con las pendientes.
+- «Tu próxima clase», unidades «En curso», edición del texto y confirmación de unidades al pegar tu programación.
+- Competencias, capacidades y desempeños los inserta ProfeTok con el texto oficial (ya no los escribe la IA). Se corrigieron 9 listas de capacidades.
+
 9.304.0 · 🗂️ Planificador en cadena: año → unidad → sesión
 - Primero la programación anual; de ella salen las unidades y de cada unidad sus sesiones. Nivel, grado, área y año se heredan.
 - «Pegar mi programación» para quien ya la tiene hecha (no usa IA).

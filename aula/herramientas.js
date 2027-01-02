@@ -30,12 +30,57 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
   };
   const lista = v => (Array.isArray(v) ? v : String(v || '').split('\n')).map(x => limpio(String(x).replace(/^\s*(?:(?:unidad|sesi[oó]n)\s*)?\d{1,2}\s*[.):-]\s*/i, ''), 200)).filter(Boolean).slice(0, 40);
   const guardarDoc = (u, titulo, md, plan) => run("insert into ch_trabajos(usuario_id, colegio_id, tool, titulo, datos, actualizado) values(?,?,'planificador',?,?,datetime('now'))", u.id, u.colegio_id, limpio(titulo, 120), JSON.stringify({ _pt: 1, md, plan })).lastInsertRowid;
-  const datosBase = b => ({ nivel: NIVELES.includes(b.nivel) ? b.nivel : '', grado: limpio(b.grado, 30), area: limpio(b.area, 50), anio: Math.min(2100, Math.max(2026, Number(b.anio) || new Date().getFullYear())) });
+  run('create table if not exists ch_calendario (usuario_id integer, anio integer, datos text, primary key(usuario_id, anio))');
+  const datosBase = b => ({ seccion: limpio(b.seccion, 10), nivel: NIVELES.includes(b.nivel) ? b.nivel : '', grado: limpio(b.grado, 30), area: limpio(b.area, 50), anio: Math.min(2100, Math.max(2026, Number(b.anio) || new Date().getFullYear())) });
+
+  const ponerDoc = (id, titulo, md, plan) => run("update ch_trabajos set titulo=coalesce(?, titulo), datos=?, actualizado=datetime('now') where id=?", titulo ? limpio(titulo, 120) : null, JSON.stringify({ _pt: 1, md, plan }), id);
+  const ahora = () => new Date().toISOString();
+  // Calendario del docente (fechas editables). Por defecto, el año escolar 2027.
+  const CAL = { 2027: ['2027-03-08', '2027-07-23', '2027-08-09', '2027-12-17'], 2026: ['2026-03-16', '2026-07-24', '2026-08-10', '2026-12-18'] };
+  const fechaOk = f => /^\d{4}-\d{2}-\d{2}$/.test(f || '') && !isNaN(Date.parse(f));
+  API['POST /api/herr/calendario'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const anio = Math.floor(+b.anio), f = [b.ini1, b.fin1, b.ini2, b.fin2].map(String);
+    if (!(anio >= 2026 && anio <= 2100) || !f.every(fechaOk) || !(f[0] < f[1] && f[1] < f[2] && f[2] < f[3])) throw 'Revisa las fechas: deben ir en orden.';
+    run('insert into ch_calendario(usuario_id, anio, datos) values(?,?,?) on conflict(usuario_id, anio) do update set datos=excluded.datos', u.id, anio, JSON.stringify(f));
+    return { ok: 1 };
+  };
+  // Marcas del docente sobre una sesión. «Planificada» la pone el sistema al guardar el documento completo.
+  API['POST /api/herr/marca'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const d = leerDoc(u, b.id), m = ['revisada', 'realizada'].includes(b.marca) ? b.marca : '';
+    if (!d || d.plan.tipo !== 'sesion' || !m) throw 'Marca no válida';
+    const plan = { ...d.plan, [m]: b.on ? ahora() : null }; ponerDoc(d.id, null, d.md, plan);
+    return { [m]: plan[m] };
+  };
+  // Mover una sesión a otra semana (no duplica nada: la semana es un dato de su unidad).
+  API['POST /api/herr/mover'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const d = leerDoc(u, b.unidad), num = Math.floor(+b.num), semana = Math.floor(+b.semana);
+    if (!d || d.plan.tipo !== 'unidad' || !(d.plan.items || [])[num - 1] || !(semana >= 1 && semana <= 45)) throw 'No se pudo mover.';
+    const hecha = q("select datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).some(r => { try { const p = JSON.parse(r.datos).plan; return p.padre === d.id && p.num === num && p.realizada; } catch (e) { return false; } });
+    if (hecha) throw 'Esa clase ya está marcada como realizada.';
+    ponerDoc(d.id, null, d.md, { ...d.plan, sem: { ...(d.plan.sem || {}), [num]: semana } });
+    return { ok: 1 };
+  };
+  // Edición del texto por el docente: lo que guarda así queda como completo.
+  API['POST /api/herr/editar'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
+    const md = String(b.texto || '').replace(/<[^>]*>/g, '').trim().slice(0, 100000); if (md.length < 20) throw 'El documento quedó casi vacío.';
+    ponerDoc(d.id, null, md, { ...d.plan, incompleto: false, revisada: null, ...(d.plan.tipo === 'sesion' ? { planificada: d.plan.planificada || ahora() } : {}) });
+    return { ok: 1 };
+  };
 
   // Todo lo planificado por el docente, sin el contenido (para dibujar el árbol).
   API['GET /api/herr/cadena'] = async ({ u }) => {
     if (!gestiona(u)) throw 403;
-    return { docs: q("select id, titulo, datos from ch_trabajos where usuario_id=? and tool='planificador' order by id", u.id).map(r => { try { const p = JSON.parse(r.datos).plan; return p ? { id: r.id, titulo: r.titulo, ...p } : null; } catch (e) { return null; } }).filter(Boolean) };
+    const docs = q("select id, titulo, datos, actualizado from ch_trabajos where usuario_id=? and tool='planificador' order by id", u.id).map(r => { try { const p = JSON.parse(r.datos).plan; if (!p) return null;
+      if (p.tipo === 'sesion' && p.planificada === undefined && !p.incompleto) p.planificada = r.actualizado; // sesiones creadas antes de las marcas
+      return { id: r.id, titulo: r.titulo, ...p }; } catch (e) { return null; } }).filter(Boolean);
+    const calendario = { ...CAL };
+    for (const r of q('select anio, datos from ch_calendario where usuario_id=?', u.id)) try { calendario[r.anio] = JSON.parse(r.datos); } catch (e) {}
+    return { docs, calendario };
   };
   // El docente corrige la lista de unidades (del anual) o de sesiones (de la unidad).
   API['POST /api/herr/lista'] = async ({ u, b }) => {
@@ -67,7 +112,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
       num = Math.floor(+b.num) || 0;
       const item = (padre.plan.items || [])[num - 1];
       if (!item) throw 'Elige cuál de la lista quieres preparar.';
-      base = { nivel: padre.plan.nivel, grado: padre.plan.grado, area: padre.plan.area, anio: padre.plan.anio };
+      base = { nivel: padre.plan.nivel, grado: padre.plan.grado, area: padre.plan.area, anio: padre.plan.anio, seccion: padre.plan.seccion || '' };
       tema = limpio(item + (tema ? '. ' + tema : ''), 500);
     }
     const { nivel, grado, area, anio } = base;
@@ -96,7 +141,9 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
 ## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE, cada uno con su tiempo, las actividades y los materiales/recursos.
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
-    const refCNEB = cneb.referencia(area, nivel, grado);
+    const of = cneb.oficial(area, nivel, grado);
+    const refCNEB = !of ? cneb.referencia(area, nivel, grado) : `CURRÍCULO OFICIAL (solo para que elijas y planifiques; NO lo copies en tu texto):\n${cneb.listado(of)}\nEnfoques transversales (nómbralos tal cual): ${cneb.ENFOQUES.join('; ')}.
+NO escribas tablas ni listas de competencias, capacidades o desempeños: el sistema las inserta con el texto oficial. Donde iría esa sección escribe solo una línea: [[PROPOSITOS]]`;
     const sistema = `Actúas como especialista pedagógico del Perú y experto en el Currículo Nacional de la Educación Básica (CNEB) del MINEDU. Elabora ${nombreTipo} clara, realista y bien estructurada, en español del Perú, para el año lectivo ${anio} (usa ese año salvo que el tema indique otro; nunca uses años pasados).
 
 QUÉ DEBES ENTREGAR:
@@ -114,14 +161,30 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${padre.md.slice(0, 7000)}` : '';
     const cierre = tipo === 'sesion' ? '\n\nAl terminar todo, escribe en una línea aparte exactamente: ===FIN===' : `\n\nAl terminar el documento, escribe en una línea aparte exactamente ===LISTA=== y debajo ${tipo === 'anual' ? 'los títulos de las unidades' : 'los títulos de las sesiones'}, uno por línea y en orden, los mismos del documento, sin nada más. Después escribe en una línea aparte exactamente: ===FIN===`;
     const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}`;
-    const r = await generar(u, sistema + cierre, pedido, tipo === 'anual' ? 7000 : 4500);
+    const eleccion = of && tipo !== 'anual' ? '\nDespués' + (tipo === 'unidad' ? ' de la lista' : ' del documento') + ', antes de ===FIN===, escribe una línea exactamente ===SELECCION=== y debajo los códigos elegidos, una competencia por línea, así: C1: D2, D5' + (of.hayDesempenos ? '' : ' (si no hay desempeños, solo el código de la competencia, así: C1)') : '';
+    const r = await generar(u, sistema + cierre + eleccion, pedido, tipo === 'anual' ? 7000 : 4500);
     if (!r.texto) return r;
-    const completo = /===\s*FIN\s*===/.test(r.texto);
-    const [cuerpo, bloque = ''] = r.texto.replace(/===\s*FIN\s*===[\s\S]*$/, '').split(/===\s*LISTA\s*===/);
-    const md = cuerpo.trim(), items = tipo === 'sesion' ? [] : lista(bloque);
+    let completo = /===\s*FIN\s*===/.test(r.texto);
+    const [antes, seleccion = ''] = r.texto.replace(/===\s*FIN\s*===[\s\S]*$/, '').split(/===\s*SELECCION\s*===/);
+    const [cuerpo, bloque = ''] = antes.split(/===\s*LISTA\s*===/);
+    let md = cuerpo.trim();
+    const items = tipo === 'sesion' ? [] : lista(bloque);
+    if (of) {
+      const t = cneb.tabla(of, seleccion, tipo);
+      if (!t) completo = false;
+      md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => t || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [t, md].filter(Boolean).join('\n\n');
+    }
     const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
     const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
-    const id = guardarDoc(u, titulo, md, { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items });
+    const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo };
+    if (tipo === 'unidad') { plan.inicio = Math.max(1, Math.min(45, Math.floor(+b.inicio) || 1)); plan.porSemana = Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)); }
+    if (tipo === 'sesion') plan.planificada = completo ? ahora() : null;
+    // Si esa sesión ya existía, se reemplaza el mismo documento (nunca queda duplicada).
+    const previa = tipo === 'sesion' && padre ? q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).map(x => { try { return { id: x.id, plan: JSON.parse(x.datos).plan }; } catch (e) { return {}; } }).find(x => x.plan && x.plan.padre === padre.id && x.plan.num === num) : null;
+    if (previa && !completo && previa.plan.planificada) throw 'El nuevo texto salió cortado. Conservé el que ya tenías; vuelve a intentarlo.';
+    let id;
+    if (previa) { id = previa.id; ponerDoc(id, titulo, md, { ...plan, realizada: previa.plan.realizada || null }); }
+    else id = guardarDoc(u, titulo, md, plan);
     return { id, titulo, texto: md, items, incompleto: !completo };
   };
 
