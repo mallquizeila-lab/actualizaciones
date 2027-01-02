@@ -27,33 +27,23 @@ function ordenMal(orden) {
   return fallas;
 }
 
-// Enfoques: solo quedan los que aparecen también en alguna actividad (fuera de su propia sección).
-const ENF = [/derechos/, /inclusiv|atencion a la diversidad/, /intercultural/, /igualdad de genero/, /ambiental/, /bien comun/, /excelencia/];
-function enfoques(md) {
-  const partes = String(md).split(/(?=^##[ \t])/m), i = partes.findIndex(p => /^##[^\n]*ENFOQUES/i.test(p));
-  if (i < 0) return { md, falta: false };
-  const resto = norm(partes.filter((_, j) => j !== i).join('\n'));
-  let quedan = 0;
-  const lineas = partes[i].split('\n').filter((l, k) => {
-    const idx = ENF.findIndex(re => re.test(norm(l)));
-    if (k === 0 || idx < 0) return true;
-    if (ENF[idx].test(resto)) { quedan++; return true; }
-    return false;
-  });
-  partes[i] = lineas.join('\n');
-  return { md: partes.join(''), falta: !quedan };
-}
-
 // Lo que el código puede comprobar solo. Devuelve frases claras (vacío = todo bien).
-function problemas({ md, sinEq, tipo, items, nSesiones, orden, faltaEnfoque }) {
+function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidades, nUnidades }) {
   const f = [], cuerpo = doc.sinDatos(md);
   if (sinEq && doc.hayDigital(cuerpo)) f.push('Pide actividades o productos digitales y el aula no tiene equipos o internet.');
-  if (tipo !== 'sesion' && !items.length) f.push('Falta la lista de ' + (tipo === 'anual' ? 'unidades' : 'sesiones') + '.');
+  if (tipo === 'unidad' && !items.length) f.push('Falta la lista de sesiones.');
+  if (tipo === 'anual') {
+    if (unidades.length !== nUnidades) f.push(`Deben ser ${nUnidades} unidades en el bloque ===UNIDADES=== y salieron ${unidades.length}.`);
+    const sinReto = unidades.filter(x => !/reto\s*:/i.test(x.situacion)).map(x => x.num);
+    if (sinReto.length) f.push(`A la situación significativa de la unidad ${sinReto.join(', ')} le falta su «Reto: ¿…?».`);
+    if (!/^##.*DIAGN/im.test(cuerpo)) f.push('Falta la sección «## DIAGNÓSTICO».');
+    if (!/^##.*EVALUACI/im.test(cuerpo)) f.push('Falta la sección «## ORIENTACIONES PARA LA EVALUACIÓN».');
+  }
   if (tipo === 'unidad') {
     if (nSesiones && items.length && items.length !== nSesiones) f.push(`Deben ser ${nSesiones} sesiones y salieron ${items.length}.`);
     if (orden.length !== items.length) f.push('Falta indicar qué produce y qué necesita cada sesión.'); else f.push(...ordenMal(orden));
   }
-  if (faltaEnfoque) f.push('Ningún enfoque transversal se trabaja en las actividades.');
+  if (enfoques && !enfoques.length) f.push('Falta decir en qué actividad se trabaja al menos uno de los 7 enfoques, en el bloque ===ENFOQUES===.');
   return f;
 }
 
@@ -63,10 +53,10 @@ function reemplazar(md, arreglo) {
   const partes = String(md).split(/(?=^##[ \t])/m);
   for (const nueva of String(arreglo).split(/(?=^##[ \t])/m).filter(p => p.startsWith('##'))) {
     const t = titulo(nueva);
-    if (!t || /datos generales|propositos de aprendizaje|calendarizacion/.test(t)) continue;
+    if (!t || /datos generales|propositos de aprendizaje|calendarizacion|enfoques transversales|organizacion de las unidades/.test(t)) continue;
     const i = partes.findIndex(p => titulo(p) === t);
-    if (i >= 0) partes[i] = nueva.trim() + '\n\n';
+    if (i >= 0) partes[i] = nueva.trim() + '\n\n'; else if (/diagnostico|orientaciones/.test(t)) partes.push('\n\n' + nueva.trim());
   }
   return partes.join('').trim();
 }
-module.exports = { sinEquipos, semanasDe, leerOrden, ordenMal, enfoques, problemas, reemplazar };
+module.exports = { sinEquipos, semanasDe, leerOrden, ordenMal, problemas, reemplazar };

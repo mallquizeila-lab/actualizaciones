@@ -62,7 +62,10 @@ function sinCodigos(texto, of) {
   return String(texto).replace(/\b(?:competencia[ \t]+)?(C\d{1,2})\b(?:[ \t]*[:\-–][ \t]*)?/gi, (m, c) => n[c.toUpperCase()] ? n[c.toUpperCase()] + (/[:\-–][ \t]*$/.test(m) ? ': ' : /[ \t]$/.test(m) ? ' ' : '') : m).replace(/[ \t]*\((?:D\d+(?:,[ \t]*)?)+\)/g, '').replace(/\bD\d{1,2}\b[ \t]*[:\-–]?[ \t]*/g, '');
 }
 // ¿Hay alguna actividad digital? («sin internet» no cuenta).
-const hayDigital = s => /computadora|laptop|tableta|tablets?\b|celular|internet|aplicativo|\bapps?\b|en linea|entorno virtual|\bdigital|scratch|procesador de texto|hoja de calculo|\bxo\b/.test(norm(s).replace(/\b(sin|no hay|no tenemos|no contamos con)\b[^.,;\n]{0,30}/g, ''));
+const DIG = '(?:computadoras?|laptops?|tabletas?|tablets?|celulares?|internet|aplicativos?|apps?\\b|en linea|entornos? virtual(?:es)?|digital(?:es)?|scratch|procesador de texto|hoja de calculo|xo\\b)';
+// Frases negativas («sin internet ni computadoras», «no usar celulares», «no requiere internet») no cuentan.
+const NEG = new RegExp('\\b(?:sin|no (?:hay|tenemos|tienen|tiene|contamos con|cuentan con|cuenta con|se (?:requiere|necesita|usa|usara|usaran|utiliza)n?|requiere|necesita|usar|usaran|usan|utilizar|incluye|incluir)|carecen? de|evitar|evitando|en lugar de|en vez de|ni|tampoco)\\b(?:\\s+(?:el|la|los|las|de|del|un|una|uso|ningun[oa]?|acceso|a|con|necesidad|actividades?|productos?|recursos?|equipos?|dispositivos?|herramientas?|conexion)\\b)*\\s*' + DIG + '(?:(?:\\s*,\\s*|\\s+(?:ni|o|y)\\s+)(?:(?:de|el|la|los|las)\\s+)?' + DIG + ')*', 'g');
+const hayDigital = s => new RegExp('\\b' + DIG).test(norm(s).replace(NEG, ' '));
 
 // Títulos repetidos o vacíos.
 function sinRepetidos(md) {
@@ -79,4 +82,4 @@ function sinRepetidos(md) {
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-module.exports = { semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, hayDigital, sinRepetidos };
+module.exports = { bonita, semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, hayDigital, sinRepetidos };

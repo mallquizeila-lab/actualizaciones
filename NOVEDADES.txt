@@ -1,3 +1,10 @@
+9.313.0 · 🧱 Unidades, evaluación y enfoques armados por el sistema
+- Solo los 7 enfoques del CNEB, indicando en qué unidad o actividad se trabaja cada uno.
+- Semanas de cada unidad calculadas según los periodos: por defecto 2 por bimestre (5+5, 5+5, 5+5, 5+4).
+- Semanas de evaluación tomadas del calendario; la formativa es durante todo el proceso.
+- «Sin internet» y otras frases negativas ya no activan el aviso digital.
+- Se corrige solo antes de mostrar; el aviso queda como último recurso.
+
 9.312.0 · ♻️ Eliminar desde «Mi año» y recuperar
 - Botón «Eliminar» junto a «Abrir» en la programación anual, cada unidad y cada sesión.
 - Antes de borrar dice cuántas unidades, sesiones y checks se van.

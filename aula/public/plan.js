@@ -272,7 +272,7 @@
   const duracion = (ej, val) => `<label>Duración</label><input name="duracion" maxlength="40" placeholder="${ej}" value="${val || ''}">`;
 
   function formNuevo(cual) {
-    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Horas semanales del área</label><input type="number" name="horas" min="1" max="20" required placeholder="Ej: 4"><small class="muted" id="plHoras"></small><label>Periodos</label><select name="periodo"><option value="bimestre">Bimestres</option><option value="trimestre">Trimestres</option></select><div id="plPeriodos"></div><label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + consideraciones(), '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
+    if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Horas semanales del área</label><input type="number" name="horas" min="1" max="20" required placeholder="Ej: 4"><small class="muted" id="plHoras"></small><label>Periodos</label><select name="periodo"><option value="bimestre">Bimestres</option><option value="trimestre">Trimestres</option></select><label>Unidades por periodo</label><select name="porPeriodo"><option>1</option><option selected>2</option><option>3</option><option>4</option></select><div id="plPeriodos"></div><p class="small muted">La semana de evaluación cierra cada periodo. La evaluación formativa es durante todo el proceso.</p><label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + consideraciones(), '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
     else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + consideraciones(), '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo: 'sesion', suelta: 1 }));
     else pantalla('📋 Pegar mi programación', selectores() + '<label>Texto de tu programación (cópialo de Word y pégalo)</label><textarea name="texto" rows="8"></textarea><label>Tus unidades, una por línea (si lo dejas vacío, intento detectarlas del texto)</label><textarea name="items" rows="5"></textarea>', 'Revisar unidades', async d => confirmarUnidades(d));
     enlazar();
@@ -289,10 +289,13 @@
     };
     const poner = () => {
       const ws = semanas(+campo('anio').value), tipo = campo('periodo').value, k = tipo === 'bimestre' ? 4 : 3, n = Math.ceil(ws.length / k);
-      $('#plPeriodos').innerHTML = Array.from({ length: k }, (_, i) => { const g = ws.slice(i * n, (i + 1) * n); return `<div class="grid g2"><div><label>${['I', 'II', 'III', 'IV'][i]} ${tipo}: inicio</label><input type="date" name="p${i + 1}i" value="${iso(g[0].ini)}" required></div><div><label>fin</label><input type="date" name="p${i + 1}f" value="${iso(g[g.length - 1].fin)}" required></div></div>`; }).join('');
+      $('#plPeriodos').innerHTML = Array.from({ length: k }, (_, i) => { const g = ws.slice(i * n, (i + 1) * n); return `<div class="grid g2"><div><label>${['I', 'II', 'III', 'IV'][i]} ${tipo}: inicio</label><input type="date" name="p${i + 1}i" value="${iso(g[0].ini)}" required></div><div><label>fin</label><input type="date" name="p${i + 1}f" value="${iso(g[g.length - 1].fin)}" required></div></div><label>${['I', 'II', 'III', 'IV'][i]} ${tipo}: semana de evaluación</label><input type="date" name="e${i + 1}" value="${iso(g[g.length - 1].ini)}" required>`; }).join('');
       total();
     };
-    campo('periodo').onchange = poner; campo('anio').onchange = poner; $('#plForm').oninput = e => { if (e.target.name === 'horas' || e.target.type === 'date') total(); }; poner();
+    campo('periodo').onchange = () => { campo('porPeriodo').value = campo('periodo').value === 'bimestre' ? '2' : '3'; poner(); }; campo('anio').onchange = poner; $('#plForm').oninput = e => {
+      const fin = /^p(\d)f$/.exec(e.target.name || '');
+      if (fin && e.target.value) { const d = fecha(e.target.value); campo('e' + fin[1]).value = iso(d - ((new Date(d).getUTCDay() + 6) % 7) * DIA); } // la evaluación sigue al fin del periodo
+      if (e.target.name === 'horas' || e.target.type === 'date') total(); }; poner();
   }
 
   // Nada se guarda sin que el docente vea y confirme las unidades detectadas.
@@ -304,8 +307,9 @@
 
   function formHijo(tipo, padre, num) {
     const que = tipo === 'unidad' ? 'Unidad' : 'Sesión', anual = tipo === 'unidad' ? padre : porId(padre.padre);
-    const cuando = tipo === 'unidad' ? `<div class="grid g2"><div><label>Empieza en la semana</label><select name="inicio">${semanas(anual.anio).map(w => `<option value="${w.n}"${w.n === libreDe(anual) ? ' selected' : ''}>${w.n} (${corta(w.ini)})</option>`).join('')}</select></div><div><label>Sesiones por semana</label><select name="porSemana">${op(['1', '2', '3', '4', '5'], String(ultimo('unidad', padre.id, 'porSemana') || 2))}</select></div></div>` : '';
-    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}${padre.seccion ? ' · sección ' + C.esc(padre.seccion) : ''}. Para cambiar estos datos, edita la programación anual.</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', C.esc(ultimo(tipo, padre.id, 'duracion') || (tipo === 'sesion' ? '90 minutos' : '4 semanas'))) + consideraciones(padre.contexto), '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo, padre: padre.id, num }));
+    const del = tipo === 'unidad' ? (padre.unidades || [])[num - 1] : null, desde = del ? del.inicio : libreDe(anual);
+    const cuando = tipo === 'unidad' ? `<div class="grid g2"><div><label>Empieza en la semana</label><select name="inicio">${semanas(anual.anio).map(w => `<option value="${w.n}"${w.n === desde ? ' selected' : ''}>${w.n} (${corta(w.ini)})</option>`).join('')}</select></div><div><label>Sesiones por semana</label><select name="porSemana">${op(['1', '2', '3', '4', '5'], String(ultimo('unidad', padre.id, 'porSemana') || 2))}</select></div></div>` : '';
+    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}${padre.seccion ? ' · sección ' + C.esc(padre.seccion) : ''}. Para cambiar estos datos, edita la programación anual.</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', C.esc(del ? del.semanas + ' semanas' : ultimo(tipo, padre.id, 'duracion') || (tipo === 'sesion' ? '90 minutos' : '4 semanas'))) + consideraciones(padre.contexto), '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo, padre: padre.id, num }));
   }
 
   function formLista(doc) {
