@@ -115,7 +115,7 @@
     const marca = (k, t) => `<label class="chk" style="margin:0"><input type="checkbox" data-marca="${k}" data-id="${d.id}"${d[k] ? ' checked' : ''}> ${t}${cuando(d[k])}</label>`;
     const mover = d && d.realizada ? '' : `<select data-mover="${l.unidad.id}" data-num="${l.num}" style="width:auto">${ws.map(w => `<option value="${w.n}"${w.n === l.semana ? ' selected' : ''}>Semana ${w.n}</option>`).join('')}</select>`;
     return `<div style="border-top:1px solid #e2e8f0;padding:8px 0"><b>${C.esc(l.tema)}</b><br><small class="muted">Unidad ${l.nUnidad} · sesión ${l.num} · ${C.esc(l.anual.area)} ${C.esc(l.anual.grado)} ${C.esc(l.anual.seccion || '')}</small>
-      <div class="fila" style="gap:12px;flex-wrap:wrap;margin:6px 0">${l.ok ? `<span>✅ Planificada${cuando(d.planificada)}</span>` : `<span class="muted">${d ? '⚠️ Salió cortada: revísala o vuelve a generarla' : '⬜ Sin planificar'}</span>`}${d ? marca('revisada', 'Revisada') + marca('realizada', 'Clase realizada') : ''}</div>
+      <div class="fila" style="gap:12px;flex-wrap:wrap;margin:6px 0">${d && d.revision ? '<b>⚠️ Requiere revisión</b>' : ''}${l.ok ? `<span>✅ Planificada${cuando(d.planificada)}</span>` : `<span class="muted">${d ? '⚠️ Salió cortada: revísala o vuelve a generarla' : '⬜ Sin planificar'}</span>`}${d ? marca('revisada', 'Revisada') + marca('realizada', 'Clase realizada') : ''}</div>
       <div class="fila" style="gap:6px;flex-wrap:wrap">${d ? boton('Abrir', `data-ver="${d.id}"`) + boton('✏️ Editar', `data-editar="${d.id}"`) + boton('🖨️ Imprimir', `data-imprimir="${d.id}"`) + boton('📄 Word', `data-word="${d.id}"`) + boton('🗑️ Eliminar', `data-borrar="${d.id}"`) : boton('Preparar', `data-crear="sesion" data-padre="${l.unidad.id}" data-num="${l.num}"`, true)}${mover ? `<span class="small muted">Mover a</span>${mover}` : ''}</div></div>`;
   }
 
@@ -197,6 +197,7 @@
     marco(`<div class="fila" style="gap:8px;margin-top:12px">${boton('✏️ Editar texto', 'data-edit', true)}</div>`);
     $('[data-edit]').onclick = async () => formEditar(await texto(x.id));
     const doc = porId(x.id), barra = $('[data-edit]').parentElement;
+    if (doc && doc.revision && doc.revision.length) barra.insertAdjacentHTML('afterend', `<div class="card" style="margin-top:8px;border:2px solid #f59e0b"><b>⚠️ Requiere revisión</b>${doc.revision.map(t => `<p style="margin:4px 0">${C.esc(t)}</p>`).join('')}<small class="muted">Corrígelo con «Editar texto». No se puede compartir en la biblioteca así.</small></div>`);
     const agregar = (t, fn) => { const b = document.createElement('button'); b.className = 'btn sec sm'; b.textContent = t; b.onclick = fn; barra.appendChild(b); };
     agregar('🗑️ Eliminar', () => borrar(x.id));
     if (doc && doc.tipo !== 'anual') agregar('🤝 Compartir en la biblioteca', () => formCompartir(x));
@@ -222,6 +223,7 @@
     if (!r.texto) return C.toast(r.aviso || 'No se pudo generar. Intenta de nuevo.');
     await cargar();
     ver(r);
+    if (r.aviso2) C.toast('⚠️ ' + r.aviso2);
     if (r.incompleto) C.toast('⚠️ El documento pudo salir cortado y no cuenta como planificado. Revísalo o vuelve a generarlo.');
     else if (datos.tipo !== 'sesion' && !(r.items || []).length) C.toast('✏️ Escribe la lista de ' + (datos.tipo === 'anual' ? 'unidades' : 'sesiones') + ' para seguir.');
   }

@@ -6,6 +6,7 @@
 const { extraer } = require('./jsonia'); // parseo robusto del JSON de la IA (repara comas faltantes, cercos, texto cortado…)
 const cneb = require('./cneb'); // competencias/capacidades oficiales del CNEB para inyectarlas en el Planificador
 const doc = require('./documento'); // datos generales, calendarización, nombres cortos y títulos: los pone el código
+const rev = require('./revision'); // revisión automática antes de mostrar
 function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run }) {
   const gestiona = u => ['docente', 'director', 'dueno'].includes(u.rol); // la secretaria no crea contenido pedagógico
   const iaActiva = () => !!(E.AULA_SF_URL && E.AULA_IA_TOKEN);
@@ -20,6 +21,30 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     if (!iaActiva() && !tienePropia(u.id)) return { texto: '', aviso: 'Para usar la IA, conecta tu propia clave en «🔌 Mis IA» (Google Gemini es gratis, toma 1 minuto).' };
     const texto = await ia([{ role: 'system', content: sistema }, { role: 'user', content: pedido }], max, { u });
     return { texto: String(texto || '').trim() };
+  }
+
+  // 🔎 Revisión automática: código + segunda mirada de IA. Corrige solo lo que falla (máximo 2 intentos).
+  async function revisar(u, e) {
+    let { md, items, orden } = e, aviso = '';
+    const comprobar = () => { const enf = rev.enfoques(md); md = enf.md; return rev.problemas({ ...e, md, items, orden, faltaEnfoque: enf.falta }); };
+    const segunda = async () => {
+      try {
+        const t = String(await ia([{ role: 'system', content: 'Revisas documentos pedagógicos del Perú. Busca SOLO contradicciones reales: algo que se usa antes de producirse, actividades que no corresponden al propósito o a los materiales, datos que se contradicen. No opines de estilo. Si no hay ninguna responde exactamente OK. Si hay, una por línea, máximo 3, empezando con «- ».' }, { role: 'user', content: doc.sinDatos(md).slice(0, 14000) }], 500, { u }) || '').trim();
+        if (!t) throw 0;
+        return t.split('\n').filter(l => /^\s*[-•]\s+\S/.test(l)).map(l => l.replace(/^\s*[-•]\s+/, '').slice(0, 200)).slice(0, 3);
+      } catch (err) { aviso = 'No se pudo hacer la segunda revisión de la IA. Léelo con atención.'; return []; }
+    };
+    let fallas = comprobar(); if (!fallas.length) fallas = await segunda();
+    for (let i = 0; i < 2 && fallas.length; i++) {
+      let r = '';
+      try { r = String(await ia([{ role: 'system', content: 'Corriges un documento pedagógico. Devuelve SOLO las secciones que cambian, cada una completa y con su mismo título «## ». No devuelvas lo demás ni expliques. Sin códigos como C1 o D2. Si cambia la lista de sesiones, añade al final ===LISTA=== con todos los títulos y ===ORDEN=== con una línea por sesión: «1 | produce: a | necesita: nada».' }, { role: 'user', content: `PROBLEMAS A CORREGIR:\n${fallas.join('\n')}\n${e.nSesiones ? 'Deben ser ' + e.nSesiones + ' sesiones.\n' : ''}${e.sinEq ? 'No hay equipos ni internet.\n' : ''}\nDOCUMENTO:\n${doc.sinDatos(md).slice(0, 14000)}` }], 4000, { u }) || ''); } catch (err) { aviso = 'Tu IA no pudo terminar la corrección.'; break; }
+      const limpio2 = r.replace(/===\s*FIN\s*===/g, ''), bloque = m => ((new RegExp('===\\s*' + m + '\\s*===([\\s\\S]*?)(?====|$)').exec(limpio2) || [])[1] || '').trim();
+      md = rev.reemplazar(md, doc.sinCodigos(limpio2.split(/===\s*(?:LISTA|ORDEN)\s*===/)[0], e.of));
+      if (e.tipo !== 'sesion' && bloque('LISTA')) items = lista(bloque('LISTA'));
+      if (e.tipo === 'unidad' && bloque('ORDEN')) orden = rev.leerOrden(bloque('ORDEN'));
+      fallas = comprobar(); if (!fallas.length) fallas = await segunda();
+    }
+    return { md: doc.sinRepetidos(md), items, orden, revision: fallas, aviso };
   }
 
   // 🗂️ Planificador en CADENA: programación anual → unidad → sesión. Cada documento nace del anterior y hereda
@@ -69,7 +94,8 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     if (!gestiona(u)) throw 403;
     const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
     const md = String(b.texto || '').replace(/<[^>]*>/g, '').trim().slice(0, 100000); if (md.length < 20) throw 'El documento quedó casi vacío.';
-    ponerDoc(d.id, null, md, { ...d.plan, incompleto: false, revisada: null, ...(d.plan.tipo === 'sesion' ? { planificada: d.plan.planificada || ahora() } : {}) });
+    const quedan = d.plan.revision ? rev.problemas({ md, sinEq: d.plan.sinEquipos, tipo: 'sesion', items: [], orden: [] }) : [];
+    ponerDoc(d.id, null, md, { ...d.plan, revision: quedan.length ? quedan : undefined, incompleto: false, revisada: null, ...(d.plan.tipo === 'sesion' ? { planificada: d.plan.planificada || ahora() } : {}) });
     return { ok: 1 };
   };
 
@@ -193,31 +219,44 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const calendario = tipo === 'anual' ? `\nPeriodos (${base.periodo}s): ${base.periodos.map(p => `${p.nombre}, ${p.semanas} semanas`).join('; ')}.${base.horas ? ' Horas semanales del área: ' + base.horas + '.' : ''} No escribas fechas.` : '';
     const escala = nivel === 'inicial' ? '' : anio >= 2027 ? '\nEvaluación: desde 2.º grado de primaria la calificación es de 0 a 20 (en 1.º de primaria se mantiene literal).' : '';
     const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${doc.sinDatos(padre.md).slice(0, 7000)}` : '';
+    const sinEq = rev.sinEquipos(extra + ' ' + tema + ' ' + (padre?.plan.contexto || ''));
+    const nSesiones = tipo === 'unidad' ? rev.semanasDe(dur) * Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)) : 0;
+    const previas = tipo === 'sesion' && padre ? (padre.plan.orden || []) : [], mia = previas.find(x => x.num === num);
+    const reglas = [sinEq ? 'El aula tiene pocos materiales o no tiene internet ni equipos: NO exijas ninguna actividad ni producto digital.' : '',
+      nSesiones ? `La unidad tiene exactamente ${nSesiones} sesiones.` : '',
+      'Incluye solo los enfoques transversales que se trabajen en alguna actividad y nómbralos también en esa actividad.',
+      'Respeta el orden: ninguna actividad usa algo que todavía no se haya producido (por ejemplo, no se lee un texto propio antes de escribirlo).',
+      mia ? `Esta sesión produce: ${mia.produce.join('; ') || 'lo indicado'}. Usa lo producido antes: ${mia.necesita.join('; ') || 'nada'}. No uses nada que aún no exista.` : '',
+      tipo === 'unidad' ? 'Al final, antes de ===FIN===, escribe una línea exactamente ===ORDEN=== y debajo una línea por sesión: «1 | produce: cosa; cosa | necesita: nada». En «necesita» pon SOLO productos de sesiones anteriores, con el mismo nombre con que aparecen en «produce».' : ''].filter(Boolean).join('\n');
     const cierre = tipo === 'sesion' ? '\n\nAl terminar todo, escribe en una línea aparte exactamente: ===FIN===' : `\n\nAl terminar el documento, escribe en una línea aparte exactamente ===LISTA=== y debajo ${tipo === 'anual' ? 'los títulos de las unidades' : 'los títulos de las sesiones'}, uno por línea y en orden, los mismos del documento, sin nada más. Después escribe en una línea aparte exactamente: ===FIN===`;
     const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}`;
     const eleccion = of && tipo !== 'anual' ? '\nDespués' + (tipo === 'unidad' ? ' de la lista' : ' del documento') + ', antes de ===FIN===, escribe una línea exactamente ===SELECCION=== y debajo los códigos elegidos, una competencia por línea, así: C1: D2, D5' + (of.hayDesempenos ? '' : ' (si no hay desempeños, solo el código de la competencia, así: C1)') : '';
-    const r = await generar(u, sistema + cierre + eleccion, pedido, tipo === 'anual' ? 7000 : 4500);
+    const r = await generar(u, sistema + '\n\nREGLAS DE COHERENCIA:\n' + reglas + cierre + eleccion, pedido, tipo === 'anual' ? 7000 : 4500);
     if (!r.texto) return r;
     let completo = /===\s*FIN\s*===/.test(r.texto);
-    const [antes, seleccion = ''] = r.texto.replace(/===\s*FIN\s*===[\s\S]*$/, '').split(/===\s*SELECCION\s*===/);
-    const [cuerpo, bloque = ''] = antes.split(/===\s*LISTA\s*===/);
+    const limpia = r.texto.replace(/===\s*FIN\s*===/g, '');
+    const bloqueDe = m => ((new RegExp('===\\s*' + m + '\\s*===([\\s\\S]*?)(?====|$)').exec(limpia) || [])[1] || '').trim();
+    const seleccion = bloqueDe('SELECCION'), bloque = bloqueDe('LISTA'), orden = tipo === 'unidad' ? rev.leerOrden(bloqueDe('ORDEN')) : [];
+    const cuerpo = limpia.split(/===\s*(?:LISTA|SELECCION|ORDEN)\s*===/)[0];
     let md = doc.sinCodigos(doc.sinDatos(cuerpo.trim()), of).trim();
-    const items = tipo === 'sesion' ? [] : lista(doc.sinCodigos(bloque, of));
+    let items = tipo === 'sesion' ? [] : lista(doc.sinCodigos(bloque, of));
     if (tipo === 'anual' && !(/^##.*DIAGN/im.test(md) && /^##.*EVALUACI/im.test(md))) completo = false;
     if (of) {
-      const tabla = cneb.tabla(of, seleccion, tipo, doc.hayDigital(md));
+      const tabla = cneb.tabla(of, seleccion, tipo, !sinEq && doc.hayDigital(md));
       if (!tabla) completo = false;
       md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => tabla || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [tabla, md].filter(Boolean).join('\n\n');
     }
     const cabeza = doc.datos(q1, u, { tipo, ...base, duracion: dur });
     md = doc.sinRepetidos([cabeza, md, tipo === 'anual' ? doc.tablaPeriodos(base.periodos, base.horas) : ''].filter(Boolean).join('\n\n'));
+    const rv = completo ? await revisar(u, { md, items, orden, tipo, sinEq, nSesiones, of }) : { md, items, orden, revision: [] };
+    md = rv.md; items = rv.items;
     const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
     const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
-    const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo, tema, duracion: dur, contexto: extra };
+    const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo, tema, duracion: dur, contexto: extra, ...(rv.orden.length ? { orden: rv.orden } : {}), ...(rv.revision.length ? { revision: rv.revision } : {}), ...(sinEq ? { sinEquipos: true } : {}) };
     if (tipo === 'unidad') { plan.inicio = Math.max(1, Math.min(45, Math.floor(+b.inicio) || 1)); plan.porSemana = Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)); }
     if (tipo === 'sesion') plan.planificada = completo ? ahora() : null;
     const id = colocar(u, titulo, md, plan);
-    return { id, titulo, texto: md, items, incompleto: !completo };
+    return { id, titulo, texto: md, items, incompleto: !completo, revision: rv.revision, aviso2: rv.aviso };
   };
 
   // 📄 Generador de fichas de trabajo por área, grado, dificultad y cantidad de ejercicios.

@@ -59,7 +59,7 @@ const corto = nombre => (CORTOS.find(([re]) => re.test(norm(nombre))) || [0, nom
 function sinCodigos(texto, of) {
   if (!of) return texto;
   const n = Object.fromEntries(of.comps.map(c => [c.cod, corto(c.nombre)]));
-  return String(texto).replace(/\b(?:competencia[ \t]+)?(C\d{1,2})\b(?:[ \t]*[:\-–][ \t]*)?/gi, (m, c) => n[c.toUpperCase()] ? n[c.toUpperCase()] + (/[:\-–][ \t]*$/.test(m) ? ': ' : /[ \t]$/.test(m) ? ' ' : '') : m).replace(/[ \t]*\((?:D\d+(?:,[ \t]*)?)+\)/g, '');
+  return String(texto).replace(/\b(?:competencia[ \t]+)?(C\d{1,2})\b(?:[ \t]*[:\-–][ \t]*)?/gi, (m, c) => n[c.toUpperCase()] ? n[c.toUpperCase()] + (/[:\-–][ \t]*$/.test(m) ? ': ' : /[ \t]$/.test(m) ? ' ' : '') : m).replace(/[ \t]*\((?:D\d+(?:,[ \t]*)?)+\)/g, '').replace(/\bD\d{1,2}\b[ \t]*[:\-–]?[ \t]*/g, '');
 }
 // ¿Hay alguna actividad digital? («sin internet» no cuenta).
 const hayDigital = s => /computadora|laptop|tableta|tablets?\b|celular|internet|aplicativo|\bapps?\b|en linea|entorno virtual|\bdigital|scratch|procesador de texto|hoja de calculo|\bxo\b/.test(norm(s).replace(/\b(sin|no hay|no tenemos|no contamos con)\b[^.,;\n]{0,30}/g, ''));

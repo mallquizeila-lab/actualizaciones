@@ -1,3 +1,9 @@
+9.311.0 · 🔎 Revisión automática antes de mostrar
+- El código comprueba sesiones, orden (qué se produce y qué se necesita), equipos e internet, y enfoques que sí se trabajan.
+- Una segunda revisión de IA busca contradicciones; corrige solo lo que falla (máximo 2 intentos).
+- Si sigue fallando: «Requiere revisión», se explica qué pasa y no se puede compartir.
+- Usa más consultas de tu IA por documento.
+
 9.310.0 · ✍️ Consideraciones más fáciles
 - Ayuda debajo del campo y botones de sugerencias que se agregan o se quitan sin borrar lo escrito.
 - Cada unidad o sesión aparece con las consideraciones del documento anterior, listas para editar.

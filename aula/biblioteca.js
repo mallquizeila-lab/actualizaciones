@@ -18,6 +18,7 @@ function niveles(env) {
 function validar(doc, prohibidos) {
   const p = doc.plan, md = doc.md, fallas = [];
   if (!['sesion', 'unidad'].includes(p.tipo)) return ['Solo se comparten unidades y sesiones.'];
+  if (p.revision && p.revision.length) fallas.push('Requiere revisión: ' + p.revision.join(' '));
   if (p.incompleto || /\[\[|===/.test(md) || md.length < 300) fallas.push('El texto no está completo.');
   const of = cneb.oficial(p.area, p.nivel, p.grado);
   const filas = []; let dentro = false;
