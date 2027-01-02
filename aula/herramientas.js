@@ -135,7 +135,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     if (!gestiona(u)) throw 403;
     const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
     const md = String(b.texto || '').replace(/<[^>]*>/g, '').trim().slice(0, 100000); if (md.length < 20) throw 'El documento quedó casi vacío.';
-    const quedan = d.plan.revision ? rev.problemas({ md, sinEq: d.plan.sinEquipos, tipo: 'sesion', items: [], orden: [] }) : [];
+    const quedan = d.plan.revision ? rev.problemas({ md, sinEq: d.plan.sinEquipos, tipo: d.plan.tipo, items: [], orden: [], soloTexto: true }) : [];
     ponerDoc(d.id, null, md, { ...d.plan, borrador: undefined, sugerencias: undefined, revision: quedan.length ? quedan : undefined, incompleto: false, revisada: null, ...(d.plan.tipo === 'sesion' ? { planificada: d.plan.planificada || ahora() } : {}) });
     return { ok: 1 };
   };
@@ -317,7 +317,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const unidades = tipo === 'anual' ? arm.leerUnidades(doc.sinCodigos(bloqueDe(limpia, 'UNIDADES'), of)) : [];
     const enfoques = tipo === 'anual' ? [] : arm.leerEnfoques(doc.sinCodigos(bloqueDe(limpia, 'ENFOQUES'), of), tipo, items.length);
     if (of) {
-      const tabla = cneb.tabla(of, seleccion, tipo, !sinEq && doc.hayDigital(md));
+      const tabla = cneb.tabla(of, seleccion, tipo, !sinEq && !!doc.exigeDigital(md, tipo, unidades.flatMap(x => x.actividades)));
       if (!tabla) completo = false;
       md = md.includes('[[PROPOSITOS]]') ? md.replace('[[PROPOSITOS]]', () => tabla || '').replace(/\[\[PROPOSITOS\]\]/g, '') : [tabla, md].filter(Boolean).join('\n\n');
     }

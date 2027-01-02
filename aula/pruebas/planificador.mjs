@@ -56,6 +56,18 @@ try {
   ok(!rev.leerRevision('- La actividad es poco motivadora\nCONTRADICCION | sin internet', fuente).fallas.length, 'sin dos citas se descarta');
   const sg = rev.leerRevision('SUGERENCIA | Añadir un juego al inicio', fuente); ok(!sg.fallas.length && sg.sugerencias.length === 1, 'la sugerencia no bloquea');
   ok(rev.sinActitud([{ actividad: 'Subrayan datos del agua' }, { actividad: 'Proponen cómo cuidar el agua' }]).length === 1, 'enfoque sin actitud se detecta');
+  // Aviso digital: solo si se EXIGE. Anual que no debe dar aviso (frases negativas, diagnóstico y contexto).
+  const doc = createRequire(import.meta.url)('../documento.js');
+  const ANUAL = '## PRESENTACIÓN\nEl área promueve la ciudadanía digital y la lectura crítica de lo que circula en internet.\n## DIAGNÓSTICO\nAula sin internet. Algunos usan el celular de sus padres en casa.\n## ORGANIZACIÓN DE LAS UNIDADES\n| N.º | Título | Situación significativa | Actividades principales |\n|---|---|---|---|\n| 1 | La brecha digital | En el barrio no hay internet. Reto: ¿Cómo nos informamos? | Conversan sobre la brecha digital; Crean carteles sin usar computadoras |\n## ORIENTACIONES PARA LA EVALUACIÓN\nNo se requerirá internet ni equipos digitales.\n## MATERIALES Y RECURSOS\nPapelotes y fichas impresas. No se requerirá computadoras, tablets ni internet.';
+  ok(doc.exigeDigital(ANUAL, 'anual') === '', 'anual sin aviso: ' + doc.exigeDigital(ANUAL, 'anual'));
+  for (const [frase, esperado] of [['Buscan información en internet sobre el agua.', true], ['Graban un audio con el celular.', true], ['Elaboran una infografía digital.', true], ['Conversan sobre la huella digital.', false], ['No buscan en internet: preguntan a sus abuelos.', false], ['Sin internet, computadoras ni tablets.', false]])
+    ok(!!doc.exigeDigital('## SECUENCIA DIDÁCTICA\n' + frase, 'sesion') === esperado, 'exige digital: ' + frase);
+  ok(doc.exigeDigital('## MATERIALES Y RECURSOS\nPapelotes, tablets.', 'anual') !== '', 'material digital exigido');
+  ok(!rev.leerRevision('CONTRADICCION | Aula sin internet | la ciudadanía digital | x', 'Aula sin internet y la ciudadanía digital').fallas.length, 'la IA no bloquea por una mención');
+  // Anual real de Comunicación 3.º que daba falsa alarma (sin nombres de personas ni del colegio).
+  const real = fs.readFileSync(path.join(AULA, 'pruebas', 'anual_comunicacion_3.md'), 'utf8');
+  ok(doc.exigeDigital(real, 'anual') === '', 'anual real sin aviso: ' + doc.exigeDigital(real, 'anual'));
+  ok(doc.exigeDigital(real.replace('escuchar relatos familiares;', 'grabar relatos familiares con el celular;'), 'anual') === 'grabar relatos familiares con el celular', 'y si se pide, avisa con la frase exacta');
 } finally { srv.kill(); ia.close(); fs.rmSync(datos, { recursive: true, force: true }); }
 console.log(fallos ? `❌ PLANIFICADOR: ${fallos} de ${hechas} fallaron.` : `✅ PLANIFICADOR OK — ${hechas} comprobaciones en ${CASOS.length} casos.`);
 process.exit(fallos ? 1 : 0);

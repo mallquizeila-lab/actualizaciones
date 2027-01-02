@@ -61,11 +61,27 @@ function sinCodigos(texto, of) {
   const n = Object.fromEntries(of.comps.map(c => [c.cod, corto(c.nombre)]));
   return String(texto).replace(/\b(?:competencia[ \t]+)?(C\d{1,2})\b(?:[ \t]*[:\-–][ \t]*)?/gi, (m, c) => n[c.toUpperCase()] ? n[c.toUpperCase()] + (/[:\-–][ \t]*$/.test(m) ? ': ' : /[ \t]$/.test(m) ? ' ' : '') : m).replace(/[ \t]*\((?:D\d+(?:,[ \t]*)?)+\)/g, '').replace(/\bD\d{1,2}\b[ \t]*[:\-–]?[ \t]*/g, '');
 }
-// ¿Hay alguna actividad digital? («sin internet» no cuenta).
-const DIG = '(?:computadoras?|laptops?|tabletas?|tablets?|celulares?|internet|aplicativos?|apps?\\b|en linea|entornos? virtual(?:es)?|digital(?:es)?|scratch|procesador de texto|hoja de calculo|xo\\b)';
-// Frases negativas («sin internet ni computadoras», «no usar celulares», «no requiere internet») no cuentan.
-const NEG = new RegExp('\\b(?:sin|no (?:hay|tenemos|tienen|tiene|contamos con|cuentan con|cuenta con|se (?:requiere|necesita|usa|usara|usaran|utiliza)n?|requiere|necesita|usar|usaran|usan|utilizar|incluye|incluir)|carecen? de|evitar|evitando|en lugar de|en vez de|ni|tampoco)\\b(?:\\s+(?:el|la|los|las|de|del|un|una|uso|ningun[oa]?|acceso|a|con|necesidad|actividades?|productos?|recursos?|equipos?|dispositivos?|herramientas?|conexion)\\b)*\\s*' + DIG + '(?:(?:\\s*,\\s*|\\s+(?:ni|o|y)\\s+)(?:(?:de|el|la|los|las)\\s+)?' + DIG + ')*', 'g');
-const hayDigital = s => new RegExp('\\b' + DIG).test(norm(s).replace(NEG, ' '));
+// ¿Se EXIGE algo digital? No basta una palabra suelta («internet», «digital»): tiene que haber una actividad,
+// evidencia o material que lo pida. Devuelve la frase exacta que lo pide, o '' si no hay ninguna.
+const APARATO = '(?:computadoras?|laptops?|tabletas?|tablets?|celular(?:es)?|internet|aplicativos?|apps?|proyector(?:es)?|xo|scratch|power ?point|procesador de texto|hojas? de calculo|entornos? virtual(?:es)?|plataformas? virtual(?:es)?|paginas? web|sitios? web|blogs?|redes sociales|correo electronico|youtube|google|whatsapp|en linea)';
+const USA = '(?:usa\\w*|utiliz\\w*|emple\\w*|busc\\w*|investig\\w*|naveg\\w*|grab\\w*|film\\w*|fotografi\\w*|envi\\w*|sub[aei]\\w*|public\\w*|descarg\\w*|escrib\\w*|crea\\w*|crean|elabor\\w*|disen\\w*|consult\\w*|ingres\\w*|acced\\w*|visit\\w*|visualiz\\w*|observa\\w*|compart\\w*|present\\w*|registr\\w*|proyect(?:an|aran|amos))';
+const PIDE = new RegExp('\\b' + USA + '\\b[^.]{0,60}?\\b' + APARATO + '\\b|\\b(?:en|con|por|mediante|a traves de)\\s+(?:(?:el|la|los|las|un|una|su|sus)\\s+)?' + APARATO + '\\b|\\b(?:infografia|presentacion|video|afiche|mural|cuento|libro|portafolio|revista|mapa|encuesta|historieta)e?s?\\s+digital(?:es)?\\b|\\bpodcast\\b');
+const LISTADO = new RegExp('\\b' + APARATO + '\\b'); // en «Materiales», nombrar el equipo ya es pedirlo
+const NEGADA = /\b(?:sin|no|ni|tampoco|ningun\w*|carece\w*|evita\w*|en lugar de|en vez de)\b/;
+const pide = (frase, esMaterial) => norm(frase).split(/,|\bpero\b|\bsino\b/).some(c => !NEGADA.test(c) && (esMaterial ? LISTADO : PIDE).test(c));
+const ZONAS = { anual: /material|recurso|organizacion de las unidades/, unidad: /secuencia|evidencia|material|recurso/, sesion: /secuencia|evidencia|criterio|material|recurso|^inicio|^desarrollo|^cierre/ };
+function exigeDigital(md, tipo, actividades) {
+  const frases = s => String(s).split(/\n|;|(?<=\.)\s+/).map(x => x.replace(/^[\s|#\d.)-]+|[\s|]+$/g, '').trim()).filter(Boolean);
+  for (const a of actividades || []) for (const f of frases(a)) if (pide(f)) return f;
+  for (const parte of String(md).split(/(?=^##[ \t])/m)) {
+    const titulo = norm((/^##[ \t]*([^\n]*)/.exec(parte) || [])[1] || '');
+    if (!ZONAS[tipo].test(titulo)) continue; // diagnóstico, contexto y presentación no cuentan
+    let cuerpo = parte.replace(/^##[^\n]*\n?/, '');
+    if (/organizacion de las unidades/.test(titulo)) cuerpo = cuerpo.split('\n').map(l => l.trim().startsWith('|') ? l.trim().replace(/\|$/, '').split('|').pop() : '').join('\n'); // solo la columna de actividades
+    for (const f of frases(cuerpo.replace(/\|/g, '\n'))) if (pide(f, /material|recurso/.test(titulo))) return f;
+  }
+  return '';
+}
 
 // Concordancia que suele fallar: «los ocho unidades» → «las ocho unidades».
 const FEM = '(?:unidades|sesiones|semanas|competencias|capacidades|actividades|evidencias)';
@@ -86,4 +102,4 @@ function sinRepetidos(md) {
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-module.exports = { bonita, semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, hayDigital, sinRepetidos, concordar };
+module.exports = { bonita, semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, exigeDigital, sinRepetidos, concordar };

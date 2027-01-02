@@ -1,3 +1,8 @@
+9.316.0 · 📵 Aviso digital sin falsas alarmas
+- Solo avisa si una actividad, evidencia o material lo exige, y muestra la frase exacta.
+- Ya no cuenta el diagnóstico, el contexto ni las frases negativas.
+- Corregido: al editar un documento marcado ya no se le agregan avisos de otro tipo.
+
 9.315.0 · 🔎 Revisor más justo y botón «Corregir»
 - Solo bloquea errores comprobables; lo de estilo o pedagogía queda como sugerencia.
 - Una contradicción debe citar las dos frases; si no, se descarta.

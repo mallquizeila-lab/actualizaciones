@@ -38,7 +38,9 @@ function leerRevision(texto, fuente) {
     if (tipo === 'contradiccion') {
       const a = cita(p[1]), b = cita(p[2]);
       if (a && b && norm(a).length >= 8 && norm(b).length >= 8 && norm(a) !== norm(b) && plano.includes(norm(a)) && plano.includes(norm(b)))
-        fallas.push(`Se contradicen «${a}» y «${b}».${p[3] ? ' ' + p.slice(3).join(' ') : ''}`);
+        // Sobre lo digital, una de las dos frases tiene que EXIGIRLO; si solo se menciona, no es contradicción.
+        if (!/internet|digital|computadora|laptop|tablet|celular|virtual/.test(norm(a + ' ' + b)) || [a, b].some(x => doc.exigeDigital('## SECUENCIA\n' + x, 'sesion')))
+          fallas.push(`Se contradicen «${a}» y «${b}».${p[3] ? ' ' + p.slice(3).join(' ') : ''}`);
     } else if (tipo === 'sugerencia' && p[1]) sugerencias.push(p.slice(1).join(' '));
   }
   return { fallas: fallas.slice(0, 3), sugerencias: sugerencias.slice(0, 3) };
@@ -52,7 +54,8 @@ function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidade
   const arm = require('./armado');
   const f = [], cuerpo = doc.sinDatos(md);
   for (const s of arm.faltan(cuerpo, tipo)) f.push(`Falta la sección «## ${s}».`);
-  if (sinEq && doc.hayDigital(cuerpo + ' ' + (unidades || []).map(x => x.situacion + ' ' + x.actividades.join(' ')).join(' '))) f.push('Pide actividades o productos digitales y el aula no tiene equipos o internet.');
+  const digital = sinEq ? doc.exigeDigital(cuerpo, tipo, (unidades || []).flatMap(x => x.actividades)) : '';
+  if (digital) f.push(`Pide algo digital y el aula no tiene equipos o internet: «${digital}»`);
   if (soloTexto) return f; // documento editado a mano: solo lo que se comprueba en el texto
   if (tipo === 'unidad' && !items.length) f.push('Falta la lista de sesiones.');
   if (tipo === 'anual') {
