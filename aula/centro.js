@@ -27,7 +27,7 @@ function crear({ db, q, q1, run, limpio, esStaff }) {
     return {
       favoritos: q('select tool from ch_fav where usuario_id=? order by creado desc', u.id).map(r => r.tool),
       recientes: q('select tool from ch_uso where usuario_id=? order by ts desc limit 10', u.id).map(r => r.tool),
-      trabajos: q('select id, tool, titulo, creado, actualizado from ch_trabajos where usuario_id=? order by coalesce(actualizado, creado) desc limit 60', u.id),
+      trabajos: q("select id, tool, titulo, creado, actualizado from ch_trabajos where usuario_id=? and tool<>'planificador_borrado' order by coalesce(actualizado, creado) desc limit 60", u.id),
       aulas: misAulas(u),
       rol: u.rol
     };
@@ -49,20 +49,23 @@ function crear({ db, q, q1, run, limpio, esStaff }) {
 
   // Recuperar un trabajo guardado (para las herramientas de la Etapa 1B: planificador, fichas, etc.)
   API['GET /api/centro/trabajo'] = async ({ u, url }) => {
-    if (!puede(u)) throw 403; const r = q1('select * from ch_trabajos where id=? and usuario_id=?', +url.searchParams.get('id'), u.id); if (!r) throw 404;
+    if (!puede(u)) throw 403; const r = q1("select * from ch_trabajos where id=? and usuario_id=? and tool<>'planificador_borrado'", +url.searchParams.get('id'), u.id); if (!r) throw 404;
     return { id: r.id, tool: r.tool, titulo: r.titulo, datos: r.datos, creado: r.creado, actualizado: r.actualizado };
   };
 
   // Guardar / editar / borrar un trabajo del propio usuario
   API['POST /api/centro/trabajo'] = async ({ u, b }) => {
     if (!puede(u)) throw 403;
-    if (b.borrar) { const r = q1('select id from ch_trabajos where id=? and usuario_id=?', +b.borrar, u.id); if (!r) throw 404;
+    if (b.borrar) { const r = q1("select id, tool, datos from ch_trabajos where id=? and usuario_id=? and tool<>'planificador_borrado'", +b.borrar, u.id); if (!r) throw 404;
       if (q('select datos from ch_trabajos where usuario_id=? and tool=?', u.id, 'planificador').some(x => planDe(x.datos)?.padre === r.id)) throw 'Este documento tiene unidades o sesiones que dependen de él. Bórralas primero.';
-      run('delete from ch_trabajos where id=?', r.id); return { ok: 1 }; }
+      let d; if (r.tool === 'planificador') try { d = JSON.parse(r.datos); } catch (e) {}
+      if (d && d.plan) run("update ch_trabajos set tool='planificador_borrado', datos=? where id=?", JSON.stringify({ ...d, plan: { ...d.plan, borrado: new Date().toISOString(), lote: r.id } }), r.id); // recuperable 30 días
+      else run('delete from ch_trabajos where id=?', r.id);
+      return { ok: 1 }; }
     const tool = limpiaTool(b.tool); if (!tool) throw 'Herramienta no válida';
     const titulo = limpio(b.titulo, 120) || 'Sin título';
     const datos = (typeof b.datos === 'string' ? b.datos : JSON.stringify(b.datos || {})).slice(0, 400000); // tope ~400 KB
-    if (b.id) { const r = q1('select id, datos from ch_trabajos where id=? and usuario_id=?', +b.id, u.id); if (!r) throw 404;
+    if (b.id) { const r = q1("select id, datos from ch_trabajos where id=? and usuario_id=? and tool<>'planificador_borrado'", +b.id, u.id); if (!r) throw 404;
       // Al re-guardar un documento del Planificador no se pierde su lugar en la cadena.
       const plan = planDe(r.datos);
       const nuevo = plan && !planDe(datos) ? JSON.stringify({ _pt: 1, md: datos, plan }) : datos;

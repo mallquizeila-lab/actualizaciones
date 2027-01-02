@@ -84,6 +84,15 @@
     M.onclick = clic;
     M.onchange = cambio;
     if (VISTA === 'biblio') vistaBiblio();
+    if ($('#plPapelera')) vistaPapelera();
+  }
+
+  async function vistaPapelera() {
+    const caja = $('#plPapelera'); let l = [];
+    try { l = (await C.api('herr/papelera')).eliminados; } catch (e) {}
+    if (!l.length || !caja.isConnected) return;
+    const dentro = x => [x.unidades && x.unidades + ' unidad(es)', x.sesiones && x.sesiones + ' sesión(es)'].filter(Boolean).join(' y ');
+    caja.innerHTML = `<details class="card" style="margin-top:12px"><summary style="cursor:pointer">♻️ Eliminados (${l.length})</summary>${l.map(x => fila('🗑️', `${C.esc(x.titulo)}<br><small class="muted">${dentro(x) ? 'Con ' + dentro(x) + '. ' : ''}Quedan ${x.dias} días.</small>`, boton('Recuperar', `data-recuperar="${x.id}"`))).join('')}</details>`;
   }
 
   // ---------- Mis semanas ----------
@@ -122,7 +131,7 @@
   // ---------- Mi año (árbol) ----------
   function vistaAnio() {
     const as = anuales(), sueltas = DOCS.filter(d => d.suelta);
-    const abrir = d => boton('Abrir', `data-ver="${d.id}"`);
+    const abrir = d => boton('Abrir', `data-ver="${d.id}"`) + boton('🗑️ Eliminar', `data-borrar="${d.id}"`);
     const sesiones = u => !(u.items || []).length
       ? fila('✏️', 'Falta la lista de sesiones de esta unidad.', boton('Escribirla', `data-lista="${u.id}"`, true))
       : u.items.map((t, i) => { const s = hijo(u, i + 1); return fila(s && s.planificada ? '✅' : s ? '⚠️' : '⬜', `Sesión ${i + 1}: ${C.esc(t)}`, s ? abrir(s) : boton('Preparar', `data-crear="sesion" data-padre="${u.id}" data-num="${i + 1}"`, true)); }).join('');
@@ -136,7 +145,7 @@
       <div class="fila" style="gap:8px;flex-wrap:wrap">${boton('➕ Programación anual', 'data-anual', true)}${boton('📋 Pegar mi programación', 'data-propia')}</div></div>
       ${as.length ? as.map(a => `<div class="card" style="margin-top:12px"><div class="fila entre" style="gap:8px;flex-wrap:wrap"><b>🗓️ ${C.esc(a.titulo)}${a.seccion ? ' · sección ' + C.esc(a.seccion) : ''}</b><span class="fila" style="gap:6px">${abrir(a)}${boton('✏️ Editar unidades', `data-lista="${a.id}"`)}</span></div>${(a.items || []).length ? unidades(a) : fila('✏️', 'Falta la lista de unidades.', boton('Escribirla', `data-lista="${a.id}"`, true))}</div>`).join('')
         : '<div class="card vacio" style="margin-top:12px">🔒 Unidades y sesiones se abren cuando tengas tu programación anual.</div>'}
-      <div class="card" style="margin-top:12px;border:1px dashed #f59e0b"><b>⚡ Clase suelta</b> <small class="muted">— solo para urgencias o reemplazos; queda fuera de tu programación.</small><div style="margin-top:8px">${boton('Preparar clase suelta', 'data-suelta')}</div>${sueltas.map(s => fila('⚡', C.esc(s.titulo), abrir(s))).join('')}</div>`;
+      <div class="card" style="margin-top:12px;border:1px dashed #f59e0b"><b>⚡ Clase suelta</b> <small class="muted">— solo para urgencias o reemplazos; queda fuera de tu programación.</small><div style="margin-top:8px">${boton('Preparar clase suelta', 'data-suelta')}</div>${sueltas.map(s => fila('⚡', C.esc(s.titulo), abrir(s))).join('')}</div><div id="plPapelera"></div>`;
   }
 
   // ---------- eventos ----------
@@ -157,6 +166,7 @@
     if (b.hasAttribute('data-suelta')) return formNuevo('suelta');
     if (b.hasAttribute('data-propia')) return formNuevo('propia');
     if (d.borrar) return borrar(+d.borrar);
+    if (d.recuperar) { try { await C.api('herr/recuperar', { id: +d.recuperar }); C.toast('♻️ Recuperado'); } catch (er) { return C.toast('⚠️ ' + er.message); } return inicio(); }
     if (d.lista) return formLista(porId(d.lista));
     if (d.crear) return formHijo(d.crear, porId(d.padre), +d.num);
     if (d.fechas) return formFechas(+d.fechas);
@@ -184,10 +194,11 @@
   }
 
   async function borrar(id) {
-    const d = porId(id), hijos = p => DOCS.filter(x => x.padre === p).flatMap(x => [x, ...hijos(x.id)]), dep = d ? hijos(d.id) : [];
-    const cuantos = t => dep.filter(x => x.tipo === t).length;
-    const aviso = dep.length ? `\n\nTambién se borrará lo que depende de él: ${[cuantos('unidad') && cuantos('unidad') + ' unidad(es)', cuantos('sesion') && cuantos('sesion') + ' sesión(es)'].filter(Boolean).join(' y ')}.` : '';
-    if (!confirm(`¿Eliminar «${d ? d.titulo : 'este trabajo'}»?${aviso}\n\nNo se puede deshacer.`)) return;
+    const d = porId(id), hijos = p => DOCS.filter(x => x.padre === p).flatMap(x => [x, ...hijos(x.id)]), todo = d ? [d, ...hijos(d.id)] : [];
+    const n = t => todo.filter(x => x.tipo === t).length, checks = todo.reduce((a, x) => a + ['planificada', 'revisada', 'realizada'].filter(k => x[k]).length, 0);
+    const detalle = [n('anual') && '1 programación anual', `${n('unidad')} unidad(es)`, `${n('sesion')} sesión(es)`, `${checks} check(s)`].filter(Boolean).join(', ');
+    const queda = d && d.tipo === 'unidad' ? '\nEl título de la unidad se queda en tu programación anual para crearla de nuevo.' : '';
+    if (!confirm(`¿Eliminar «${d ? d.titulo : 'este trabajo'}»?\n\nSe eliminarán: ${detalle}.${queda}\n\nPodrás recuperarlo durante 30 días en «Mi año → Eliminados».`)) return;
     try { await C.api('herr/borrar', { id }); C.toast('🗑️ Eliminado'); } catch (e) { return C.toast('⚠️ ' + e.message); }
     await inicio();
   }

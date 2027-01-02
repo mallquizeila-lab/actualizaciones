@@ -99,15 +99,41 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     return { ok: 1 };
   };
 
-  // Borrar un trabajo. Se lleva también lo que depende de él (no quedan unidades ni sesiones sueltas).
+  // Eliminar = enviar a la papelera (30 días). Se lleva lo que depende de él; la lista del anual o de la unidad
+  // conserva el título, así se puede crear de nuevo. La fila no se mueve, por eso su número no se reutiliza.
+  const planDe = r => { try { return JSON.parse(r.datos).plan || {}; } catch (e) { return {}; } };
+  const cambiar = (r, tool, extra) => { let d; try { d = JSON.parse(r.datos); } catch (e) { return; } d.plan = { ...d.plan, ...extra }; run('update ch_trabajos set tool=?, datos=? where id=?', tool, JSON.stringify(d), r.id); };
+  const DIAS = 30;
+  function papelera(u) {
+    const filas = q("select id, titulo, datos from ch_trabajos where usuario_id=? and tool='planificador_borrado'", u.id), viejo = Date.now() - DIAS * 86400000;
+    return filas.filter(r => { const t = Date.parse(planDe(r).borrado); if (t < viejo) { run('delete from ch_trabajos where id=?', r.id); return false; } return true; });
+  }
   API['POST /api/herr/borrar'] = async ({ u, b }) => {
     if (!gestiona(u)) throw 403;
     const d = leerDoc(u, b.id); if (!d) throw 'Documento no válido';
-    const todos = q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).map(r => { try { return { id: r.id, padre: JSON.parse(r.datos).plan.padre }; } catch (e) { return { id: r.id }; } });
-    const ids = [d.id];
-    for (let i = 0; i < ids.length; i++) ids.push(...todos.filter(x => x.padre === ids[i] && !ids.includes(x.id)).map(x => x.id));
-    for (const id of ids) run('delete from ch_trabajos where id=? and usuario_id=?', id, u.id);
+    const todos = q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id), ids = [d.id];
+    for (let i = 0; i < ids.length; i++) ids.push(...todos.filter(r => planDe(r).padre === ids[i] && !ids.includes(r.id)).map(r => r.id));
+    const borrado = ahora();
+    for (const r of todos.filter(r => ids.includes(r.id))) cambiar(r, 'planificador_borrado', { borrado, lote: d.id });
     return { borrados: ids.length };
+  };
+  API['GET /api/herr/papelera'] = async ({ u }) => {
+    if (!gestiona(u)) throw 403;
+    const filas = papelera(u);
+    return { eliminados: filas.filter(r => planDe(r).lote === r.id).map(r => { const p = planDe(r), lote = filas.filter(x => planDe(x).lote === r.id && x.id !== r.id).map(planDe);
+      return { id: r.id, titulo: r.titulo, tipo: p.tipo, dias: Math.max(1, DIAS - Math.floor((Date.now() - Date.parse(p.borrado)) / 86400000)), unidades: lote.filter(x => x.tipo === 'unidad').length, sesiones: lote.filter(x => x.tipo === 'sesion').length }; }).reverse() };
+  };
+  API['POST /api/herr/recuperar'] = async ({ u, b }) => {
+    if (!gestiona(u)) throw 403;
+    const filas = papelera(u), raiz = filas.find(r => r.id === +b.id && planDe(r).lote === r.id); if (!raiz) throw 'Ya no se puede recuperar.';
+    const p = planDe(raiz);
+    if (p.padre) {
+      if (!leerDoc(u, p.padre)) throw p.tipo === 'unidad' ? 'Primero recupera su programación anual.' : 'Primero recupera su unidad.';
+      if (q("select datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).some(r => { const x = planDe(r); return x.padre === p.padre && x.num === p.num; })) throw 'Ya creaste otra en ese lugar. Elimínala primero para recuperar esta.';
+    }
+    const lote = filas.filter(r => planDe(r).lote === raiz.id);
+    for (const r of lote) cambiar(r, 'planificador', { borrado: undefined, lote: undefined });
+    return { recuperados: lote.length };
   };
 
   // Regla de la cadena: una unidad nace de un anual y una sesión de una unidad.

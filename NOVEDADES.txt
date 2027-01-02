@@ -1,3 +1,8 @@
+9.312.0 · ♻️ Eliminar desde «Mi año» y recuperar
+- Botón «Eliminar» junto a «Abrir» en la programación anual, cada unidad y cada sesión.
+- Antes de borrar dice cuántas unidades, sesiones y checks se van.
+- Lo eliminado se puede recuperar durante 30 días.
+
 9.311.0 · 🔎 Revisión automática antes de mostrar
 - El código comprueba sesiones, orden (qué se produce y qué se necesita), equipos e internet, y enfoques que sí se trabajan.
 - Una segunda revisión de IA busca contradicciones; corrige solo lo que falla (máximo 2 intentos).
