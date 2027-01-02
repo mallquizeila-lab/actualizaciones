@@ -27,6 +27,10 @@
     }
     return out;
   }
+  // Feriados nacionales del Perú que pueden caer en días de clase.
+  const FERIADOS = { 2026: ['04-02', '04-03', '05-01', '06-29', '07-23', '07-28', '07-29', '08-06', '10-08', '12-08', '12-09'], 2027: ['03-25', '03-26', '06-07', '06-29', '07-23', '07-28', '07-29', '08-06', '08-30', '10-08', '11-01', '12-08', '12-09'] };
+  const DIAS = ['lun', 'mar', 'mié', 'jue', 'vie'];
+  const feriadosDe = (anio, w) => DIAS.map((d, i) => { const t = w.ini + i * DIA; return (FERIADOS[anio] || []).includes(new Date(t).toISOString().slice(5, 10)) ? d + ' ' + new Date(t).getUTCDate() : ''; }).filter(Boolean);
   const semanaDeHoy = anio => { const h = Date.now(), s = semanas(anio); const x = s.find(w => h < w.fin + 2 * DIA); return x ? x.n : s.length; };
   // Si la programación anual tiene sus periodos con fechas, mandan; si no, se reparte en partes iguales.
   const periodoDe = (w, total, propios) => {
@@ -104,15 +108,17 @@
     const anio = +(FILTRO.anio || (sel[0] || todas[0]).anio), ws = semanas(anio), hoy = semanaDeHoy(anio);
     const ls = sel.filter(a => a.anio === anio).flatMap(lugares), f = CAL[anio] || CAL[2027];
     const sinCrear = sel.filter(a => a.anio === anio).reduce((n, a) => n + (a.items || []).filter((x, i) => !hijo(a, i + 1)).length, 0);
-    let periodo = '';
-    const cuerpo = ws.map(w => {
-      const s = ls.filter(l => l.semana === w.n), ok = s.filter(l => l.ok).length, cab = periodoDe(w, ws.length, sel.find(a => a.anio === anio && a.periodos));
-      const titulo = cab !== periodo ? `<h3 style="margin:14px 0 4px">${(periodo = cab)}</h3>` : '';
-      const nombre = `Semana ${w.n} <small class="muted">${corta(w.ini)} – ${corta(w.fin)}</small>`;
-      if (!s.length) return `${titulo}<div class="muted" style="padding:6px 12px">${nombre} · sin sesiones</div>`;
-      return `${titulo}<details class="card" style="margin-top:6px"${w.n === hoy ? ' open' : ''} data-semana="${w.n}"><summary style="cursor:pointer">${ok === s.length ? '✅' : '⬜'} <b>${nombre}</b> · ${ok} de ${s.length}</summary>
+    const propios = sel.find(a => a.anio === anio && a.periodos), grupos = new Map();
+    for (const w of ws) { const k = periodoDe(w, ws.length, propios); grupos.set(k, [...(grupos.get(k) || []), w]); }
+    const semana = w => {
+      const s = ls.filter(l => l.semana === w.n), ok = s.filter(l => l.ok).length, fer = feriadosDe(anio, w);
+      const nombre = `Semana ${w.n} <small class="muted">${corta(w.ini)} – ${corta(w.fin)}</small>${w.n === hoy ? ' <b style="color:#0ea5e9">· Esta semana</b>' : ''}${fer.length ? ` <small>🎌 Feriado: ${fer.join(', ')}</small>` : ''}`;
+      const marco_ = w.n === hoy ? 'border:2px solid #0ea5e9;' : '';
+      if (!s.length) return `<div class="muted" style="padding:6px 12px;${marco_}border-radius:10px">${nombre} · sin sesiones</div>`;
+      return `<details class="card" style="margin-top:6px;${marco_}"${w.n === hoy ? ' open' : ''} data-semana="${w.n}"><summary style="cursor:pointer">${ok === s.length ? '✅' : '⬜'} <b>${nombre}</b> · ${ok} de ${s.length}</summary>
         ${ok < s.length ? `<div style="margin:8px 0">${boton('✨ Preparar mi semana', `data-preparar="${w.n}"`, true)}</div>` : ''}${s.map(l => sesionSemana(l, ws)).join('')}</details>`;
-    }).join('');
+    };
+    const cuerpo = [...grupos].map(([nombre, g]) => `<details data-bloque="${nombre}" style="margin-top:12px"${g.some(w => w.n === hoy) ? ' open' : ''}><summary style="cursor:pointer;font-weight:700;font-size:1.05rem">${nombre} <small class="muted">${corta(g[0].ini)} – ${corta(g[g.length - 1].fin)}</small></summary>${g.map(semana).join('')}</details>`).join('');
     return `<div class="card" style="margin-top:12px"><div class="grid g4">${filtro('anio', 'Año')}${filtro('grado', 'Grado')}${filtro('seccion', 'Sección')}${filtro('area', 'Área')}</div>
       <div class="fila" style="gap:8px;flex-wrap:wrap;margin-top:8px"><label style="margin:0">Ver por</label><select data-periodo style="width:auto">${['bimestre', 'trimestre'].map(p => `<option value="${p}"${periodoPref() === p ? ' selected' : ''}>${p}s</option>`).join('')}</select>${boton('✏️ Fechas del año', `data-fechas="${anio}"`)}</div>
       <small class="muted">${anio}: ${corta(fecha(f[0]))} – ${corta(fecha(f[1]))} y ${corta(fecha(f[2]))} – ${corta(fecha(f[3]))}. Bimestres y trimestres repartidos de forma referencial.</small></div>
@@ -183,13 +189,13 @@
     if (d.filtro) { FILTRO[d.filtro] = t.value === '*' ? (d.filtro === 'seccion' ? null : '') : t.value; return pintar(); }
     if (t.hasAttribute('data-periodo')) { try { localStorage.setItem('pt_periodo', t.value); } catch (er) {} return pintar(); }
     if (!d.marca && !d.mover) return;
-    const abiertas = [...M.querySelectorAll('details[open]')].map(x => x.dataset.semana), y = window.scrollY;
+    const abiertas = [...M.querySelectorAll('details[open]')].map(x => x.dataset.semana ? `[data-semana="${x.dataset.semana}"]` : x.dataset.bloque ? `[data-bloque="${x.dataset.bloque}"]` : ''), y = window.scrollY;
     const preguntar = d.marca === 'realizada' && t.checked && (porId(d.id) || {}).origen ? +d.id : 0;
     try {
       if (d.marca) await C.api('herr/marca', { id: +d.id, marca: d.marca, on: t.checked });
       else await C.api('herr/mover', { unidad: +d.mover, num: +d.num, semana: +t.value });
     } catch (er) { C.toast('⚠️ ' + er.message); }
-    await inicio(); abiertas.forEach(n => { const x = M.querySelector(`details[data-semana="${n}"]`); if (x) x.open = true; }); window.scrollTo(0, y);
+    await inicio(); abiertas.forEach(n => { const x = n && M.querySelector('details' + n); if (x) x.open = true; }); window.scrollTo(0, y);
     if (preguntar) { const c = M.querySelector(`[data-marca="realizada"][data-id="${preguntar}"]`); if (c) { const p = document.createElement('div'); p.className = 'card'; p.innerHTML = '<b>¿Te funcionó este material?</b> ' + [['si', 'Sí'], ['cambios', 'Con cambios'], ['no', 'No']].map(([v, n]) => boton(n, `data-voto="${v}" data-id="${preguntar}"`)).join(' '); c.closest('.fila').after(p); } }
   }
 
@@ -217,9 +223,19 @@
     window.scrollTo(0, 0);
   }
 
+  // Ayuda corta, siempre visible, debajo de cada campo (en el celular no hay «pasar el mouse»).
+  const AYUDA = { nivel: 'Nivel en el que enseñas.', grado: 'Grado o edad de tu aula.', area: 'El curso que vas a planificar.', anio: 'Año escolar.', seccion: 'Déjalo vacío si hay una sola.', horas: 'Horas de esta área por semana.', periodo: 'Como organiza el año tu colegio.', porPeriodo: 'Cuántas unidades harás en cada periodo.',
+    tema: 'El tema o problema que quieres trabajar.', duracion: 'Cuánto dura: semanas la unidad, minutos la sesión.', inicio: 'Semana del año en que empieza la unidad.', porSemana: 'Clases de esta área cada semana.', texto: 'Opcional: se guarda como tu programación.', items: 'Una por línea, en orden.', materiales: 'Lo que de verdad tienes en el aula.' };
+  function ponerAyudas() {
+    M.querySelectorAll('#plForm input, #plForm select, #plForm textarea').forEach(c => {
+      const t = AYUDA[c.name]; if (t) c.insertAdjacentHTML('afterend', `<small class="muted" style="display:block;margin:2px 0 6px">${t}</small>`);
+    });
+  }
+
   function pantalla(titulo, campos, textoBoton, alEnviar) {
     marco(`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${titulo}</h3><form id="plForm">${campos}<div class="fila" style="margin-top:12px"><button class="btn">${textoBoton}</button></div></form></div>`);
     enlazarSugerencias();
+    ponerAyudas();
     $('#plForm').onsubmit = async e => {
       e.preventDefault(); const btn = e.target.querySelector('button:not([type=button])'), datos = Object.fromEntries(new FormData(e.target)), antes = btn.textContent;
       btn.disabled = true; btn.textContent = '⏳ Un momento…';
@@ -253,7 +269,7 @@
   // Lo último que usó en un documento del mismo tipo, priorizando los hermanos.
   const ultimo = (tipo, padre, campo) => { const l = DOCS.filter(d => d.tipo === tipo && d[campo]); return (l.filter(d => d.padre === padre).pop() || l.pop() || {})[campo]; };
   // Consideraciones: campo libre + sugerencias que se ponen y se quitan sin tocar lo escrito.
-  const SUGERENCIAS = ['Aula multigrado', 'Grupo numeroso', 'Pocos materiales', 'Sin internet', 'Tenemos tablets o computadoras', 'Les cuesta comprender lo que leen', 'Les cuesta resolver problemas', 'Les cuesta expresarse en voz alta', 'Hay estudiantes con necesidades especiales', 'Su lengua materna no es el castellano', 'Zona rural'];
+  const SUGERENCIAS = ['Les cuesta leer', 'Les cuesta escribir', 'Les cuesta expresarse', 'Pocos materiales', 'Sin internet', 'Aula multigrado'];
   const consideraciones = val => `<label>Consideraciones (opcional)</label><textarea name="extra" rows="3" maxlength="500">${C.esc(val || '')}</textarea>
     <p class="small muted" style="margin:4px 0">¿Qué les cuesta a tus alumnos? ¿Qué materiales tienes? ¿Algo especial del grupo? No escribas nombres.</p>
     <div class="fila" style="gap:6px;flex-wrap:wrap">${SUGERENCIAS.map(x => `<button type="button" class="btn sec sm" data-sug="${x}">${x}</button>`).join('')}</div>`;

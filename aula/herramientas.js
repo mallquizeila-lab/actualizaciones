@@ -33,7 +33,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     const completo = () => e.armar(md, enfoques, unidades);
     const segunda = async () => {
       try {
-        const t = String(await ia([{ role: 'system', content: 'Revisas documentos pedagógicos del Perú. Busca SOLO contradicciones reales: algo que se usa antes de producirse, actividades que no corresponden al propósito o a los materiales, un enfoque asignado a una actividad donde no se trabaja, datos que se contradicen. No opines de estilo. Si no hay ninguna responde exactamente OK. Si hay, una por línea, máximo 3, empezando con «- ».' }, { role: 'user', content: doc.sinDatos(completo()).slice(0, 14000) }], 500, { u }) || '').trim();
+        const t = String(await ia([{ role: 'system', content: 'Revisas documentos pedagógicos del Perú. Busca SOLO contradicciones reales: algo que se usa antes de producirse, actividades que no corresponden al propósito o a los materiales, un enfoque asignado a una actividad donde no se trabaja, datos que se contradicen, y errores claros de redacción o concordancia. No opines de gustos de estilo. Si no hay ninguna responde exactamente OK. Si hay, una por línea, máximo 3, empezando con «- ».' }, { role: 'user', content: doc.sinDatos(completo()).slice(0, 14000) }], 500, { u }) || '').trim();
         if (!t) throw 0;
         return t.split('\n').filter(l => /^\s*[-•]\s+\S/.test(l)).map(l => l.replace(/^\s*[-•]\s+/, '').slice(0, 200)).slice(0, 3);
       } catch (err) { aviso = 'No se pudo hacer la segunda revisión de la IA. Léelo con atención.'; return []; }
@@ -41,16 +41,16 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     let fallas = comprobar(); if (!fallas.length) fallas = await segunda();
     for (let i = 0; i < 2 && fallas.length; i++) {
       let r = '';
-      try { r = String(await ia([{ role: 'system', content: 'Corriges un documento pedagógico. Devuelve SOLO lo que cambia: las secciones, cada una completa y con su mismo título «## », y si hace falta estos bloques completos: ===LISTA=== (títulos de las sesiones), ===ORDEN=== («1 | produce: a | necesita: nada»), ===UNIDADES=== («1 | título | situación que termina en Reto: ¿…? | competencias»), ===ENFOQUES=== («Enfoque ambiental | número de unidad o sesión, o momento | actividad»). No expliques. Sin códigos como C1 o D2. Los enfoques solo pueden ser: ' + cneb.ENFOQUES.join('; ') + '.' }, { role: 'user', content: `PROBLEMAS A CORREGIR:\n${fallas.join('\n')}\n${e.nSesiones ? 'Deben ser ' + e.nSesiones + ' sesiones.\n' : ''}${e.nUnidades ? 'Deben ser ' + e.nUnidades + ' unidades.\n' : ''}${e.sinEq ? 'No hay equipos ni internet.\n' : ''}\nDOCUMENTO:\n${doc.sinDatos(completo()).slice(0, 14000)}` }], 4500, { u }) || ''); } catch (err) { aviso = 'Tu IA no pudo terminar la corrección.'; break; }
+      try { r = String(await ia([{ role: 'system', content: 'Corriges un documento pedagógico. Devuelve SOLO lo que cambia: las secciones, cada una completa y con su mismo título «## », y si hace falta estos bloques completos: ===LISTA=== (títulos de las sesiones), ===ORDEN=== («1 | produce: a | necesita: nada»), ===UNIDADES=== (SOLO las unidades que cambian, cada una así: «### 1», «TITULO:», «SITUACION: … Reto: ¿…?», «COMPETENCIAS:», «ACTIVIDADES: a; b; c», «ENFOQUES: Enfoque ambiental -> a»), ===ENFOQUES=== («Enfoque ambiental | número de unidad o sesión, o momento | actividad»). No expliques. Sin códigos como C1 o D2. Los enfoques solo pueden ser: ' + cneb.ENFOQUES.join('; ') + '.' }, { role: 'user', content: `PROBLEMAS A CORREGIR:\n${fallas.join('\n')}\n${e.nSesiones ? 'Deben ser ' + e.nSesiones + ' sesiones.\n' : ''}${e.nUnidades ? 'Deben ser ' + e.nUnidades + ' unidades.\n' : ''}${e.sinEq ? 'No hay equipos ni internet.\n' : ''}\nDOCUMENTO:\n${doc.sinDatos(completo()).slice(0, 14000)}` }], 4500, { u }) || ''); } catch (err) { aviso = 'Tu IA no pudo terminar la corrección.'; break; }
       const limpio2 = r.replace(/===\s*FIN\s*===/g, '');
-      md = rev.reemplazar(md, doc.sinCodigos(limpio2.split(/===\s*(?:LISTA|ORDEN|UNIDADES|ENFOQUES)\s*===/)[0], e.of));
+      md = rev.reemplazar(md, doc.sinCodigos(limpio2.split(/===\s*(?:LISTA|ORDEN|UNIDADES|ENFOQUES)\s*===/)[0], e.of), e.tipo);
       if (e.tipo === 'unidad' && bloqueDe(limpio2, 'LISTA')) items = lista(bloqueDe(limpio2, 'LISTA'));
       if (e.tipo === 'unidad' && bloqueDe(limpio2, 'ORDEN')) orden = rev.leerOrden(bloqueDe(limpio2, 'ORDEN'));
-      if (e.tipo === 'anual' && bloqueDe(limpio2, 'UNIDADES')) unidades = arm.leerUnidades(doc.sinCodigos(bloqueDe(limpio2, 'UNIDADES'), e.of));
+      if (e.tipo === 'anual' && bloqueDe(limpio2, 'UNIDADES')) { const nuevas = arm.leerUnidades(doc.sinCodigos(bloqueDe(limpio2, 'UNIDADES'), e.of)); unidades = [...unidades.filter(x => !nuevas.some(n => n.num === x.num)), ...nuevas].sort((a, b) => a.num - b.num); } // solo se rehace el bloque con error
       if (bloqueDe(limpio2, 'ENFOQUES')) enfoques = arm.leerEnfoques(doc.sinCodigos(bloqueDe(limpio2, 'ENFOQUES'), e.of), e.tipo, e.tipo === 'anual' ? e.nUnidades : items.length);
       fallas = comprobar(); if (!fallas.length) fallas = await segunda();
     }
-    return { md: completo(), items, orden, unidades, revision: fallas, aviso };
+    return { md: doc.concordar(completo()), items, orden, unidades, revision: fallas, aviso };
   }
 
   // 🗂️ Planificador en CADENA: programación anual → unidad → sesión. Cada documento nace del anterior y hereda
@@ -208,19 +208,17 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
       anual: `Una PROGRAMACIÓN ANUAL es la planificación de TODO EL AÑO escolar de un área y grado: distribuye las unidades en los periodos. Estructura:
 ## PRESENTACIÓN (propósito del área en ese grado).
 ## DIAGNÓSTICO (necesidades, intereses y nivel de partida esperado del grupo; usa solo el contexto que dio el docente y deja entre corchetes lo que él debe completar, por ejemplo [Resultado de la evaluación diagnóstica]).
-Después escribe dos líneas solas, sin título: [[ENFOQUES]] y [[UNIDADES]] (el sistema pone ahí las tablas).
+NO escribas las unidades ni los enfoques dentro del texto: van en el bloque ===UNIDADES=== y el sistema arma las tablas.
 ## ORIENTACIONES PARA LA EVALUACIÓN (diagnóstica, formativa y de cierre: momentos, instrumentos y retroalimentación).
 ## MATERIALES Y RECURSOS. NO desarrolles ninguna sesión paso a paso (nada de Inicio-Desarrollo-Cierre): eso NO va en el anual.`,
       unidad: `Una UNIDAD DIDÁCTICA es un conjunto de VARIAS sesiones (unas 2 a 5 semanas) en torno a una situación significativa. Estructura:
 ## TÍTULO DE LA UNIDAD. ## SITUACIÓN SIGNIFICATIVA (problema del contexto, producto o evidencia final y un reto escrito así: «Reto: ¿…?»).
 ## PROPÓSITOS DE APRENDIZAJE (tabla con: competencia, sus capacidades y los desempeños del grado).
-Después una línea sola, sin título: [[ENFOQUES]].
 ## SECUENCIA DE SESIONES (lista numerada: título y una o dos líneas de lo que se hará en cada sesión; SIN desarrollar los momentos minuto a minuto).
 ## EVIDENCIAS DE APRENDIZAJE. ## CRITERIOS DE EVALUACIÓN E INSTRUMENTOS (tabla). NO desarrolles una sola clase con su Inicio-Desarrollo-Cierre detallado: eso es la sesión.`,
       sesion: `Una SESIÓN DE APRENDIZAJE es UNA sola clase (una o dos horas pedagógicas). Estructura:
 ## TÍTULO Y PROPÓSITO DE APRENDIZAJE.
 ## CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO.
-Después una línea sola, sin título: [[ENFOQUES]].
 ## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE (titula cada uno así: «INICIO (15 minutos)»; los tres deben sumar exactamente la duración de la sesión, 90 minutos si no se indica), cada uno con las actividades y los materiales/recursos.
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
@@ -257,18 +255,21 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const calendario = tipo === 'anual' ? `\nPeriodos (${base.periodo}s): ${base.periodos.map(p => `${p.nombre}, ${p.semanas} semanas`).join('; ')}.\nSon ${nUnidades} unidades: ${base.unidades.map((x, i) => `${i + 1} (${x.periodo}, ${x.semanas} semanas)`).join('; ')}.${base.horas ? ' Horas semanales del área: ' + base.horas + '.' : ''} No escribas fechas ni semanas de evaluación: las pone el sistema. La evaluación formativa es durante todo el proceso.` : '';
     const escala = nivel === 'inicial' ? '' : anio >= 2027 ? '\nEvaluación: desde 2.º grado de primaria la calificación es de 0 a 20 (en 1.º de primaria se mantiene literal).' : '';
     const heredado = padre ? `\n\nEste documento es ${tipo === 'unidad' ? 'la unidad' : 'la sesión'} N.º ${num} de «${padre.titulo}». Debe ser coherente con él (mismas competencias, enfoques y propósito). Extracto:\n${doc.sinDatos(padre.md).slice(0, 7000)}` : '';
+    const suBloque = tipo === 'unidad' && (padre.plan.bloques || []).find(x => x.num === num);
+    const propio = suBloque ? `\nEsta unidad, según el anual: ${suBloque.titulo}. ${suBloque.situacion} Competencias: ${suBloque.competencias}. Actividades: ${suBloque.actividades.join('; ')}. Enfoques: ${suBloque.enfoques.map(x => x.enfoque + ' en «' + x.actividad + '»').join('; ')}.` : '';
     const sinEq = rev.sinEquipos(extra + ' ' + tema + ' ' + (padre?.plan.contexto || ''));
     const nSesiones = tipo === 'unidad' ? rev.semanasDe(dur) * Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)) : 0;
     const previas = tipo === 'sesion' && padre ? (padre.plan.orden || []) : [], mia = previas.find(x => x.num === num);
     const reglas = [sinEq ? 'El aula tiene pocos materiales o no tiene internet ni equipos: NO exijas ninguna actividad ni producto digital.' : '',
       nSesiones ? `La unidad tiene exactamente ${nSesiones} sesiones.` : '',
-      `Enfoques transversales: usa SOLO estos 7, con su nombre exacto: ${cneb.ENFOQUES.join('; ')}. Elige solo los que de verdad se trabajen. No escribas su tabla: al final, antes de ===FIN===, escribe una línea exactamente ===ENFOQUES=== y debajo una línea por enfoque: «nombre | ${tipo === 'anual' ? 'número de unidad' : tipo === 'unidad' ? 'número de sesión' : 'Inicio, Desarrollo o Cierre'} | actividad concreta donde se trabaja».`,
-      tipo === 'anual' ? `Antes de ===FIN===, escribe una línea exactamente ===UNIDADES=== y debajo ${nUnidades} líneas: «1 | título | situación significativa que termina en «Reto: ¿…?» | competencias que prioriza (nombres cortos)».` : '',
+      `Enfoques transversales: usa SOLO estos 7, con su nombre exacto: ${cneb.ENFOQUES.join('; ')}. Elige solo los que de verdad se trabajen. No escribas su tabla.`,
+      tipo !== 'anual' ? `Al final, antes de ===FIN===, escribe una línea exactamente ===ENFOQUES=== y debajo una línea por enfoque: «nombre | ${tipo === 'unidad' ? 'número de sesión' : 'Inicio, Desarrollo o Cierre'} | la actividad, con las mismas palabras que usaste en ese lugar».` : '',
+      tipo === 'anual' ? `Antes de ===FIN===, escribe una línea exactamente ===UNIDADES=== y debajo ${nUnidades} bloques, uno por unidad, cada uno con estas líneas: «### 1», «TITULO: …», «SITUACION: contexto y problema. Reto: ¿…?», «COMPETENCIAS: nombres cortos», «ACTIVIDADES: actividad; actividad; actividad», «ENFOQUES: Enfoque ambiental -> una de esas actividades, copiada igual». Los enfoques de cada unidad salen de SUS actividades.` : '',
       'Respeta el orden: ninguna actividad usa algo que todavía no se haya producido (por ejemplo, no se lee un texto propio antes de escribirlo).',
       mia ? `Esta sesión produce: ${mia.produce.join('; ') || 'lo indicado'}. Usa lo producido antes: ${mia.necesita.join('; ') || 'nada'}. No uses nada que aún no exista.` : '',
       tipo === 'unidad' ? 'Al final, antes de ===FIN===, escribe una línea exactamente ===ORDEN=== y debajo una línea por sesión: «1 | produce: cosa; cosa | necesita: nada». En «necesita» pon SOLO productos de sesiones anteriores, con el mismo nombre con que aparecen en «produce».' : ''].filter(Boolean).join('\n');
     const cierre = tipo !== 'unidad' ? '\n\nAl terminar todo, escribe en una línea aparte exactamente: ===FIN===' : `\n\nAl terminar el documento, escribe en una línea aparte exactamente ===LISTA=== y debajo los títulos de las sesiones, uno por línea y en orden, los mismos del documento, sin nada más. Después escribe en una línea aparte exactamente: ===FIN===`;
-    const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}`;
+    const pedido = `Nivel: ${nivel} · Grado: ${grado} · Área: ${area} · Año: ${anio}${dur ? ' · Duración: ' + dur : ''}\nTema / situación significativa: ${tema || '(propón las situaciones según el grado y el área)'}${extra ? '\nConsideraciones del docente: ' + extra : ''}${calendario}${escala}${heredado}${propio}`;
     const eleccion = of && tipo !== 'anual' ? '\nDespués' + (tipo === 'unidad' ? ' de la lista' : ' del documento') + ', antes de ===FIN===, escribe una línea exactamente ===SELECCION=== y debajo los códigos elegidos, una competencia por línea, así: C1: D2, D5' + (of.hayDesempenos ? '' : ' (si no hay desempeños, solo el código de la competencia, así: C1)') : '';
     const r = await generar(u, sistema + '\n\nREGLAS DE COHERENCIA:\n' + reglas + cierre + eleccion, pedido, tipo === 'anual' ? 7000 : 4500);
     if (!r.texto) return r;
@@ -279,7 +280,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     let md = arm.sinSeccion(doc.sinCodigos(doc.sinDatos(cuerpo.trim()), of), /ENFOQUES TRANSVERSALES|ORGANIZACI[OÓ]N DE LAS UNIDADES|CALENDARIZACI/i).trim();
     const items = tipo === 'unidad' ? lista(doc.sinCodigos(bloqueDe(limpia, 'LISTA'), of)) : [];
     const unidades = tipo === 'anual' ? arm.leerUnidades(doc.sinCodigos(bloqueDe(limpia, 'UNIDADES'), of)) : [];
-    const enfoques = arm.leerEnfoques(doc.sinCodigos(bloqueDe(limpia, 'ENFOQUES'), of), tipo, tipo === 'anual' ? nUnidades : items.length);
+    const enfoques = tipo === 'anual' ? [] : arm.leerEnfoques(doc.sinCodigos(bloqueDe(limpia, 'ENFOQUES'), of), tipo, items.length);
     if (of) {
       const tabla = cneb.tabla(of, seleccion, tipo, !sinEq && doc.hayDigital(md));
       if (!tabla) completo = false;
@@ -287,9 +288,12 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     }
     const cabeza = doc.datos(q1, u, { tipo, ...base, duracion: dur });
     const armar = (cuerpoMd, enf, unis) => {
-      let m = arm.colocarEn(cuerpoMd, '[[ENFOQUES]]', arm.tablaEnfoques(enf, tipo), /^##[ \t].*(SECUENCIA|EVALUACI)/im);
-      if (tipo === 'anual') m = arm.colocarEn(m, '[[UNIDADES]]', arm.tablaUnidades(base.unidades, unis), /^##[ \t].*EVALUACI/im);
-      return doc.sinRepetidos([doc.sinDatos(m).trim() ? cabeza : '', doc.sinDatos(m), tipo === 'anual' ? arm.calendarizacion(base.periodos, base.horas) : ''].filter(Boolean).join('\n\n'));
+      const texto = doc.sinDatos(cuerpoMd);
+      if (!texto.trim()) return '';
+      // Solo se muestran los enfoques que coinciden con una actividad de su lugar.
+      const filas = tipo === 'anual' ? arm.enfoquesDeUnidades(unis) : arm.enfoquesQueCoinciden(enf, texto, tipo);
+      const partes = [texto, arm.tablaEnfoques(filas, tipo), tipo === 'anual' ? arm.tablaUnidades(base.unidades, unis) : ''].filter(Boolean).join('\n\n');
+      return doc.concordar([cabeza, arm.plantilla(partes, tipo), tipo === 'anual' ? arm.calendarizacion(base.periodos, base.horas) : ''].filter(Boolean).join('\n\n'));
     };
     const entrada = { md, items, orden, enfoques, unidades, tipo, sinEq, nSesiones, nUnidades, of, armar };
     const rv = completo ? await revisar(u, entrada) : { md: armar(md, enfoques, unidades), items, orden, unidades, revision: [] };
@@ -298,6 +302,7 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
     const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
     const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items: titulos, incompleto: !completo, tema, duracion: dur, contexto: extra, ...(rv.orden.length ? { orden: rv.orden } : {}), ...(rv.revision.length ? { revision: rv.revision } : {}), ...(sinEq ? { sinEquipos: true } : {}) };
+    if (tipo === 'anual') plan.bloques = rv.unidades;
     if (tipo === 'unidad') { plan.inicio = Math.max(1, Math.min(45, Math.floor(+b.inicio) || delAnual?.inicio || 1)); plan.porSemana = Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)); }
     if (tipo === 'sesion') plan.planificada = completo ? ahora() : null;
     const id = colocar(u, titulo, md, plan);

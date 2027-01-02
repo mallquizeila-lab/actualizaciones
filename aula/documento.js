@@ -67,6 +67,10 @@ const DIG = '(?:computadoras?|laptops?|tabletas?|tablets?|celulares?|internet|ap
 const NEG = new RegExp('\\b(?:sin|no (?:hay|tenemos|tienen|tiene|contamos con|cuentan con|cuenta con|se (?:requiere|necesita|usa|usara|usaran|utiliza)n?|requiere|necesita|usar|usaran|usan|utilizar|incluye|incluir)|carecen? de|evitar|evitando|en lugar de|en vez de|ni|tampoco)\\b(?:\\s+(?:el|la|los|las|de|del|un|una|uso|ningun[oa]?|acceso|a|con|necesidad|actividades?|productos?|recursos?|equipos?|dispositivos?|herramientas?|conexion)\\b)*\\s*' + DIG + '(?:(?:\\s*,\\s*|\\s+(?:ni|o|y)\\s+)(?:(?:de|el|la|los|las)\\s+)?' + DIG + ')*', 'g');
 const hayDigital = s => new RegExp('\\b' + DIG).test(norm(s).replace(NEG, ' '));
 
+// Concordancia que suele fallar: «los ocho unidades» → «las ocho unidades».
+const FEM = '(?:unidades|sesiones|semanas|competencias|capacidades|actividades|evidencias)';
+const concordar = s => String(s).replace(new RegExp('\\b(los|estos|dichos|unos)(?=[ \\t]+(?:(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|\\d{1,2})[ \\t]+)?' + FEM + '\\b)', 'gi'), m => ({ los: 'las', estos: 'estas', dichos: 'dichas', unos: 'unas' }[m.toLowerCase()].replace(/^./, c => m[0] === m[0].toUpperCase() ? c.toUpperCase() : c)));
+
 // Títulos repetidos o vacíos.
 function sinRepetidos(md) {
   const clave = l => norm(l).replace(/^#+/, '').replace(/\(.*?\)/g, '').replace(/[^a-z ]/g, '').trim();
@@ -82,4 +86,4 @@ function sinRepetidos(md) {
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-module.exports = { bonita, semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, hayDigital, sinRepetidos };
+module.exports = { bonita, semanas, periodos, tablaPeriodos, datos, sinDatos, corto, sinCodigos, hayDigital, sinRepetidos, concordar };

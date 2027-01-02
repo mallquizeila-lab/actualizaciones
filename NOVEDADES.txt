@@ -1,3 +1,9 @@
+9.314.0 · 📐 Plantilla fija y enfoques por unidad
+- El orden y los títulos los pone el sistema: Presentación y Diagnóstico antes de Propósitos.
+- Cada unidad trae sus actividades y sus enfoques salen de ellas; se comprueba que coincidan.
+- Concordancia corregida («las ocho unidades»).
+- Ayuda visible bajo cada campo, feriados marcados, periodos plegables y semana actual resaltada.
+
 9.313.0 · 🧱 Unidades, evaluación y enfoques armados por el sistema
 - Solo los 7 enfoques del CNEB, indicando en qué unidad o actividad se trabaja cada uno.
 - Semanas de cada unidad calculadas según los periodos: por defecto 2 por bimestre (5+5, 5+5, 5+5, 5+4).

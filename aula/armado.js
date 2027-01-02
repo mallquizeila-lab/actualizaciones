@@ -41,17 +41,42 @@ const calendarizacion = (periodos, horas) => {
     + `\n| Total |  |  | ${total} |` + (horas ? ` ${total * horas} |` : '') + ' |\nLa evaluación formativa se realiza durante todo el proceso; la semana de evaluación cierra cada periodo.';
 };
 
-// «1 | título | situación… Reto: ¿…? | competencias»
+// Cada unidad llega en un bloque con todo junto: título, reto, competencias, actividades y enfoques.
 function leerUnidades(bloque) {
   const out = [];
-  for (const l of String(bloque || '').split('\n')) {
-    const p = l.trim().replace(/^\||\|$/g, '').split('|').map(x => x.trim());
-    if (p.length >= 4 && /^\d{1,2}$/.test(p[0])) out.push({ num: +p[0], titulo: p[1], situacion: p[2], competencias: p.slice(3).join(', ') });
+  for (const parte of String(bloque || '').split(/^[ \t]*#{2,4}[ \t]*(?=(?:unidad[ \t]*)?\d)/im)) {
+    const num = +((/^(?:unidad[ \t]*)?(\d{1,2})/i.exec(parte) || [])[1] || 0); if (!num) continue;
+    const campo = n => ((new RegExp('^[ \\t]*' + n + '[ \\t]*:[ \\t]*(.*)$', 'im').exec(parte) || [])[1] || '').trim();
+    const actividades = campo('ACTIVIDADES').split(';').map(x => x.trim().replace(/\.$/, '')).filter(x => x.length > 5).slice(0, 8);
+    const enfoques = [];
+    for (const e of campo('ENFOQUES').split(';')) {
+      const [nombre, ...resto] = e.split(/->|→|:/), i = CLAVES.findIndex(re => re.test(norm(nombre || ''))), actividad = resto.join(':').trim();
+      const real = actividades.find(a => coincide(actividad, a)); // la actividad tiene que ser una de esa unidad
+      if (i >= 0 && real && !enfoques.some(x => x.enfoque === cneb.ENFOQUES[i])) enfoques.push({ enfoque: cneb.ENFOQUES[i], donde: num, actividad: celda(real) });
+    }
+    out.push({ num, titulo: campo('T[IÍ]TULO'), situacion: campo('SITUACI[OÓ]N'), competencias: campo('COMPETENCIAS'), actividades, enfoques });
   }
   return out.sort((a, b) => a.num - b.num);
 }
-const tablaUnidades = (plan, datos) => '## ORGANIZACIÓN DE LAS UNIDADES\n| N.º | Periodo | Semanas | Título | Situación significativa | Competencias |\n|---|---|---|---|---|---|\n'
-  + plan.map((p, i) => { const d = datos[i] || {}; return `| ${i + 1} | ${p.periodo} | ${p.semanas} semanas: ${p.inicio} a ${p.inicio + p.semanas - 1} (${p.fechas}) | ${celda(d.titulo) || '[Título]'} | ${celda(d.situacion) || '[Situación significativa]'} | ${celda(d.competencias) || '[Competencias]'} |`; }).join('\n');
+const tablaUnidades = (plan, datos) => '## ORGANIZACIÓN DE LAS UNIDADES\n| N.º | Periodo | Semanas | Título | Situación significativa | Competencias | Actividades principales |\n|---|---|---|---|---|---|---|\n'
+  + plan.map((p, i) => { const d = datos.find(x => x.num === i + 1) || {}; return `| ${i + 1} | ${p.periodo} | ${p.semanas} semanas: ${p.inicio} a ${p.inicio + p.semanas - 1} (${p.fechas}) | ${celda(d.titulo) || '[Título]'} | ${celda(d.situacion) || '[Situación significativa]'} | ${celda(d.competencias) || '[Competencias]'} | ${celda((d.actividades || []).join('; ')) || '[Actividades]'} |`; }).join('\n');
+const enfoquesDeUnidades = datos => datos.flatMap(d => d.enfoques);
+
+// ¿La actividad citada es realmente la de ese lugar? (coinciden la mayoría de sus palabras)
+const VACIAS = new Set(['los', 'las', 'del', 'una', 'unos', 'con', 'para', 'por', 'que', 'sus', 'como', 'sobre', 'entre', 'este', 'esta']);
+const raices = s => norm(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length > 2 && !VACIAS.has(w)).map(w => w.slice(0, 5));
+const coincide = (cita, lugar) => { const a = raices(cita), b = new Set(raices(lugar)); return a.length > 0 && a.filter(w => b.has(w)).length / a.length >= 0.5; };
+// Texto de la sesión N (en la secuencia de la unidad) o del momento (en la sesión).
+function lugar(md, donde, tipo) {
+  const sec = String(md).split(/(?=^##[ \t])/m).filter(p => /^##[^\n]*SECUENCIA|^##[ \t]*(INICIO|DESARROLLO|CIERRE)/i.test(p)).join('\n');
+  if (tipo === 'unidad') {
+    const trozos = sec.split(/^(?=[ \t#]*\|?[ \t]*(?:sesi[oó]n[ \t]*)?\d{1,2}[ \t]*[.|):-])/im);
+    return trozos.find(t => +((/^[ \t#]*\|?[ \t]*(?:sesi[oó]n[ \t]*)?(\d{1,2})/i.exec(t) || [])[1]) === donde) || '';
+  }
+  const partes = sec.split(/^(?=[^\n]{0,6}(?:INICIO|DESARROLLO|CIERRE)\b)/im);
+  return partes.filter(t => new RegExp('^[^\\n]{0,6}' + donde, 'i').test(t)).join('\n');
+}
+const enfoquesQueCoinciden = (lista, md, tipo) => lista.filter(e => coincide(e.actividad, lugar(md, e.donde, tipo)));
 
 // Los 7 enfoques: lista fija. La IA dice dónde se trabaja cada uno; el nombre lo pone el código.
 const CLAVES = [/derecho/, /inclusiv|atencion a la diversidad/, /intercultural/, /igualdad de genero|enfoque de genero/, /ambiental/, /bien comun/, /excelencia/];
@@ -71,13 +96,26 @@ function leerEnfoques(bloque, tipo, total) {
 }
 const tablaEnfoques = (lista, tipo) => lista.length ? '## ENFOQUES TRANSVERSALES\n| Enfoque | ' + { anual: 'Unidad', unidad: 'Sesión', sesion: 'Momento' }[tipo] + ' | Actividad donde se trabaja |\n|---|---|---|\n' + lista.map(e => `| ${e.enfoque} | ${e.donde} | ${e.actividad} |`).join('\n') : '';
 
-// Pone las partes del código en su marca; si la IA no dejó la marca, van antes de la evaluación o al final.
-function colocarEn(md, marca, bloque, antesDe) {
-  if (md.includes(marca)) return md.replace(marca, () => bloque).split(marca).join('');
-  if (!bloque) return md;
-  const m = antesDe && antesDe.exec(md);
-  return m ? md.slice(0, m.index) + bloque + '\n\n' + md.slice(m.index) : md + '\n\n' + bloque;
+// Plantilla fija: el orden y los títulos los pone el código, no la IA.
+const PLANTILLA = {
+  anual: [[/presentaci|descripcion del area/, 'PRESENTACIÓN', 1], [/diagnostic/, 'DIAGNÓSTICO', 1], [/proposito/, 'PROPÓSITOS DE APRENDIZAJE (currículo oficial)'], [/enfoque/, 'ENFOQUES TRANSVERSALES'], [/organizacion de las unidades|unidades/, 'ORGANIZACIÓN DE LAS UNIDADES'], [/evaluacion/, 'ORIENTACIONES PARA LA EVALUACIÓN', 1], [/material|recurso/, 'MATERIALES Y RECURSOS']],
+  unidad: [[/titulo/, 'TÍTULO DE LA UNIDAD'], [/situacion/, 'SITUACIÓN SIGNIFICATIVA', 1], [/proposito/, 'PROPÓSITOS DE APRENDIZAJE (currículo oficial)'], [/enfoque/, 'ENFOQUES TRANSVERSALES'], [/secuencia/, 'SECUENCIA DE SESIONES', 1], [/criterio|instrumento/, 'CRITERIOS DE EVALUACIÓN E INSTRUMENTOS'], [/evidencia/, 'EVIDENCIAS DE APRENDIZAJE']],
+  sesion: [[/proposito de aprendizaje.*curriculo|^propositos/, 'PROPÓSITOS DE APRENDIZAJE (currículo oficial)'], [/titulo/, 'TÍTULO Y PROPÓSITO DE APRENDIZAJE'], [/criterio|evidencia|instrumento/, 'CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO'], [/enfoque/, 'ENFOQUES TRANSVERSALES'], [/secuencia/, 'SECUENCIA DIDÁCTICA', 1], [/reflexion/, 'REFLEXIONES SOBRE EL APRENDIZAJE']]
+};
+const ORDEN = { sesion: ['TÍTULO Y', 'PROPÓSITOS', 'CRITERIOS', 'ENFOQUES', 'SECUENCIA', 'REFLEXIONES'], unidad: ['TÍTULO', 'SITUACIÓN', 'PROPÓSITOS', 'ENFOQUES', 'SECUENCIA', 'EVIDENCIAS', 'CRITERIOS'] };
+const canon = (titulo, tipo) => { const x = PLANTILLA[tipo].find(([re]) => re.test(norm(titulo).trim())); return x ? x[1] : ''; };
+function plantilla(md, tipo) {
+  const cuerpos = new Map(); let actual = PLANTILLA[tipo].find(x => x[2])[1];
+  for (const parte of String(md).replace(/\[\[[A-Z]+\]\]/g, '').split(/(?=^##[ \t])/m)) {
+    const m = /^##[ \t]+([^\n]*)\n?([\s\S]*)$/.exec(parte), nombre = m && canon(m[1], tipo);
+    // Un título que no está en la plantilla (p. ej. «## INICIO») se queda dentro de la sección anterior.
+    const texto = (m ? (nombre ? m[2] : m[1] + '\n' + m[2]) : parte).trim(); if (nombre) actual = nombre;
+    if (texto) cuerpos.set(actual, [cuerpos.get(actual), texto].filter(Boolean).join('\n'));
+  }
+  const orden = ORDEN[tipo] ? ORDEN[tipo].map(p => PLANTILLA[tipo].find(x => x[1].startsWith(p))[1]) : PLANTILLA[tipo].map(x => x[1]);
+  return orden.filter(n => cuerpos.get(n)).map(n => '## ' + n + '\n' + cuerpos.get(n)).join('\n\n');
 }
+const faltan = (md, tipo) => { const hay = plantilla(md, tipo); return PLANTILLA[tipo].filter(x => x[2] && !hay.includes('## ' + x[1] + '\n')).map(x => x[1]); };
 const sinSeccion = (md, re) => String(md).split(/(?=^##[ \t])/m).filter(p => !(/^##[ \t]/.test(p) && re.test(p.split('\n')[0]) && !p.includes('[['))).join('');
 
-module.exports = { semanasDePeriodos, unidades, evaluaciones, calendarizacion, leerUnidades, tablaUnidades, leerEnfoques, tablaEnfoques, colocarEn, sinSeccion };
+module.exports = { semanasDePeriodos, unidades, evaluaciones, calendarizacion, leerUnidades, tablaUnidades, enfoquesDeUnidades, enfoquesQueCoinciden, coincide, leerEnfoques, tablaEnfoques, plantilla, canon, faltan, sinSeccion };

@@ -29,33 +29,38 @@ function ordenMal(orden) {
 
 // Lo que el código puede comprobar solo. Devuelve frases claras (vacío = todo bien).
 function problemas({ md, sinEq, tipo, items, nSesiones, orden, enfoques, unidades, nUnidades }) {
+  const arm = require('./armado');
   const f = [], cuerpo = doc.sinDatos(md);
-  if (sinEq && doc.hayDigital(cuerpo)) f.push('Pide actividades o productos digitales y el aula no tiene equipos o internet.');
+  for (const s of arm.faltan(cuerpo, tipo)) f.push(`Falta la sección «## ${s}».`);
+  if (sinEq && doc.hayDigital(cuerpo + ' ' + (unidades || []).map(x => x.situacion + ' ' + x.actividades.join(' ')).join(' '))) f.push('Pide actividades o productos digitales y el aula no tiene equipos o internet.');
   if (tipo === 'unidad' && !items.length) f.push('Falta la lista de sesiones.');
   if (tipo === 'anual') {
     if (unidades.length !== nUnidades) f.push(`Deben ser ${nUnidades} unidades en el bloque ===UNIDADES=== y salieron ${unidades.length}.`);
     const sinReto = unidades.filter(x => !/reto\s*:/i.test(x.situacion)).map(x => x.num);
     if (sinReto.length) f.push(`A la situación significativa de la unidad ${sinReto.join(', ')} le falta su «Reto: ¿…?».`);
-    if (!/^##.*DIAGN/im.test(cuerpo)) f.push('Falta la sección «## DIAGNÓSTICO».');
-    if (!/^##.*EVALUACI/im.test(cuerpo)) f.push('Falta la sección «## ORIENTACIONES PARA LA EVALUACIÓN».');
+    for (const x of unidades) {
+      if (!x.actividades.length) f.push(`A la unidad ${x.num} le faltan sus actividades.`);
+      else if (!x.enfoques.length) f.push(`En la unidad ${x.num}, ningún enfoque corresponde a una de sus actividades.`);
+    }
   }
   if (tipo === 'unidad') {
     if (nSesiones && items.length && items.length !== nSesiones) f.push(`Deben ser ${nSesiones} sesiones y salieron ${items.length}.`);
     if (orden.length !== items.length) f.push('Falta indicar qué produce y qué necesita cada sesión.'); else f.push(...ordenMal(orden));
   }
-  if (enfoques && !enfoques.length) f.push('Falta decir en qué actividad se trabaja al menos uno de los 7 enfoques, en el bloque ===ENFOQUES===.');
+  if (tipo !== 'anual' && !arm.enfoquesQueCoinciden(enfoques || [], cuerpo, tipo).length) f.push('Ningún enfoque coincide con una actividad de su ' + (tipo === 'unidad' ? 'sesión' : 'momento') + ': en el bloque ===ENFOQUES=== cita la actividad tal como está escrita.');
   return f;
 }
 
 // Reemplaza solo las secciones corregidas (mismo título «## »). No toca las que pone el código.
 const titulo = p => norm((/^##[ \t]*([^\n]*)/.exec(p) || [])[1]).replace(/ curriculo oficial$/, '');
-function reemplazar(md, arreglo) {
+function reemplazar(md, arreglo, tipo) {
   const partes = String(md).split(/(?=^##[ \t])/m);
   for (const nueva of String(arreglo).split(/(?=^##[ \t])/m).filter(p => p.startsWith('##'))) {
     const t = titulo(nueva);
     if (!t || /datos generales|propositos de aprendizaje|calendarizacion|enfoques transversales|organizacion de las unidades/.test(t)) continue;
-    const i = partes.findIndex(p => titulo(p) === t);
-    if (i >= 0) partes[i] = nueva.trim() + '\n\n'; else if (/diagnostico|orientaciones/.test(t)) partes.push('\n\n' + nueva.trim());
+    const arm = require('./armado'), c = arm.canon(t, tipo);
+    const i = partes.findIndex(p => titulo(p) === t || (c && arm.canon(titulo(p), tipo) === c));
+    if (i >= 0) partes[i] = nueva.trim() + '\n\n'; else if (c) partes.push('\n\n' + nueva.trim());
   }
   return partes.join('').trim();
 }
