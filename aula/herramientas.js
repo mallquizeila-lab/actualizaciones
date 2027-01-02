@@ -72,6 +72,24 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     return { ok: 1 };
   };
 
+  // Regla de la cadena: una unidad nace de un anual y una sesión de una unidad.
+  function heredar(u, tipo, idPadre, n) {
+    const padre = leerDoc(u, idPadre), necesita = tipo === 'unidad' ? 'anual' : 'unidad';
+    if (!padre || padre.plan.tipo !== necesita) throw tipo === 'unidad' ? 'Primero crea tu programación anual.' : 'Primero crea la unidad de esta sesión.';
+    const num = Math.floor(+n) || 0, item = (padre.plan.items || [])[num - 1];
+    if (!item) throw 'Elige cuál de la lista quieres preparar.';
+    const p = padre.plan;
+    return { padre, num, item, base: { nivel: p.nivel, grado: p.grado, area: p.area, anio: p.anio, seccion: p.seccion || '' } };
+  }
+  // Guarda un documento en su lugar: si esa sesión ya existía, se reemplaza (nunca queda duplicada).
+  function colocar(u, titulo, md, plan) {
+    const previa = plan.tipo === 'sesion' && plan.padre ? q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).map(x => { try { return { id: x.id, plan: JSON.parse(x.datos).plan }; } catch (e) { return {}; } }).find(x => x.plan && x.plan.padre === plan.padre && x.plan.num === plan.num) : null;
+    if (!previa) return guardarDoc(u, titulo, md, plan);
+    if (plan.incompleto && previa.plan.planificada) throw 'El nuevo texto salió cortado. Conservé el que ya tenías; vuelve a intentarlo.';
+    ponerDoc(previa.id, titulo, md, { ...plan, realizada: previa.plan.realizada || null });
+    return previa.id;
+  }
+
   // Todo lo planificado por el docente, sin el contenido (para dibujar el árbol).
   API['GET /api/herr/cadena'] = async ({ u }) => {
     if (!gestiona(u)) throw 403;
@@ -106,14 +124,9 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
     const suelta = tipo === 'sesion' && !!b.suelta;
     let padre = null, num = 0, base = datosBase(b), tema = limpio(b.tema, 300);
     if (tipo !== 'anual' && !suelta) {
-      padre = leerDoc(u, b.padre);
-      const necesita = tipo === 'unidad' ? 'anual' : 'unidad';
-      if (!padre || padre.plan.tipo !== necesita) throw tipo === 'unidad' ? 'Primero crea tu programación anual.' : 'Primero crea la unidad de esta sesión.';
-      num = Math.floor(+b.num) || 0;
-      const item = (padre.plan.items || [])[num - 1];
-      if (!item) throw 'Elige cuál de la lista quieres preparar.';
-      base = { nivel: padre.plan.nivel, grado: padre.plan.grado, area: padre.plan.area, anio: padre.plan.anio, seccion: padre.plan.seccion || '' };
-      tema = limpio(item + (tema ? '. ' + tema : ''), 500);
+      const h = heredar(u, tipo, b.padre, b.num);
+      padre = h.padre; num = h.num; base = h.base;
+      tema = limpio(h.item + (tema ? '. ' + tema : ''), 500);
     }
     const { nivel, grado, area, anio } = base;
     if (!nivel || !grado || !area) throw 'Elige nivel, grado y área.';
@@ -138,7 +151,7 @@ function crear({ limpio, ia, tope, leerClave, E, iaPropia, iakeys, q, q1, run })
       sesion: `Una SESIÓN DE APRENDIZAJE es UNA sola clase (una o dos horas pedagógicas). Estructura:
 ## DATOS GENERALES (área, grado, duración, fecha). ## TÍTULO Y PROPÓSITO DE APRENDIZAJE.
 ## COMPETENCIA, CAPACIDADES Y DESEMPEÑOS (los del grado, en tabla). ## CRITERIOS DE EVALUACIÓN, EVIDENCIA E INSTRUMENTO.
-## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE, cada uno con su tiempo, las actividades y los materiales/recursos.
+## SECUENCIA DIDÁCTICA con los tres momentos INICIO, DESARROLLO y CIERRE (titula cada uno así: «INICIO (15 minutos)»; los tres deben sumar exactamente la duración de la sesión, 90 minutos si no se indica), cada uno con las actividades y los materiales/recursos.
 ## REFLEXIONES SOBRE EL APRENDIZAJE (preguntas de autoevaluación del docente). NO planifiques varias sesiones ni todo el año: es una sola clase.`
     }[tipo];
     const of = cneb.oficial(area, nivel, grado);
@@ -176,15 +189,10 @@ Es una propuesta EDITABLE: no la presentes como documento normativo oficial vali
     }
     const etiqueta = { anual: 'Programación anual', unidad: `Unidad ${num}`, sesion: suelta ? 'Clase suelta' : `Sesión ${num}` }[tipo];
     const titulo = `${etiqueta} — ${tipo === 'anual' ? `${area} ${grado} ${anio}` : tema}`.slice(0, 120);
-    const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo };
+    const plan = { tipo, ...base, ...(padre ? { padre: padre.id, num } : {}), ...(suelta ? { suelta: true } : {}), items, incompleto: !completo, tema, duracion: dur, contexto: extra };
     if (tipo === 'unidad') { plan.inicio = Math.max(1, Math.min(45, Math.floor(+b.inicio) || 1)); plan.porSemana = Math.max(1, Math.min(10, Math.floor(+b.porSemana) || 2)); }
     if (tipo === 'sesion') plan.planificada = completo ? ahora() : null;
-    // Si esa sesión ya existía, se reemplaza el mismo documento (nunca queda duplicada).
-    const previa = tipo === 'sesion' && padre ? q("select id, datos from ch_trabajos where usuario_id=? and tool='planificador'", u.id).map(x => { try { return { id: x.id, plan: JSON.parse(x.datos).plan }; } catch (e) { return {}; } }).find(x => x.plan && x.plan.padre === padre.id && x.plan.num === num) : null;
-    if (previa && !completo && previa.plan.planificada) throw 'El nuevo texto salió cortado. Conservé el que ya tenías; vuelve a intentarlo.';
-    let id;
-    if (previa) { id = previa.id; ponerDoc(id, titulo, md, { ...plan, realizada: previa.plan.realizada || null }); }
-    else id = guardarDoc(u, titulo, md, plan);
+    const id = colocar(u, titulo, md, plan);
     return { id, titulo, texto: md, items, incompleto: !completo };
   };
 
@@ -339,6 +347,6 @@ Extensión: Inicio 2-3 actividades, Desarrollo 3-5, Cierre 2-3 (incluye metacogn
   };
 
   const SINPLAN = ['POST /api/herr/plan', 'POST /api/herr/ficha', 'POST /api/herr/sesion'];
-  return { API, SINPLAN };
+  return { API, SINPLAN, leerDoc, colocar, heredar };
 }
 module.exports = { crear };

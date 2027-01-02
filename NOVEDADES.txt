@@ -1,3 +1,8 @@
+9.306.0 · 📚 Biblioteca común del Planificador
+- Antes de gastar IA se busca material parecido: «Usar y adaptar» (no consume IA) o «Crear una nueva».
+- Solo se comparte si pasa las validaciones, el docente lo aprueba y acepta compartirlo. Sin nombres de alumnos ni del colegio.
+- Reporte de errores, «¿Te funcionó?», estados Nuevo, Confiable y En observación, e insignias de docente.
+
 9.305.0 · 📅 Mis semanas, marcas y «Preparar mi semana»
 - Historial por semanas y bimestre o trimestre, con filtros por año, grado, sección y área; fechas editables.
 - Marcas por sesión: Planificada (automática), Revisada y Clase realizada, con su fecha. Se puede mover una sesión a otra semana.

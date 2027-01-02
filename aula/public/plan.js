@@ -75,9 +75,10 @@
 
   function pintar() {
     const tab = (k, t) => `<button class="btn ${VISTA === k ? '' : 'sec'} sm" data-vista="${k}">${t}</button>`;
-    marco(`${proxima()}<div class="fila" style="gap:8px;margin-top:12px">${tab('semanas', '📅 Mis semanas')}${tab('anio', '🗂️ Mi año')}</div>${VISTA === 'semanas' && anuales().length ? vistaSemanas() : vistaAnio()}`, C.volver);
+    marco(`${proxima()}<div class="fila" style="gap:8px;margin-top:12px">${tab('semanas', '📅 Mis semanas')}${tab('anio', '🗂️ Mi año')}${tab('biblio', '📚 Biblioteca')}</div>${VISTA === 'biblio' ? '<div id="plBib" class="card" style="margin-top:12px">Cargando…</div>' : VISTA === 'semanas' && anuales().length ? vistaSemanas() : vistaAnio()}`, C.volver);
     M.onclick = clic;
     M.onchange = cambio;
+    if (VISTA === 'biblio') vistaBiblio();
   }
 
   // ---------- Mis semanas ----------
@@ -143,6 +144,9 @@
     const b = e.target.closest('button'); if (!b || b.hasAttribute('data-atras') || b.closest('#chOut')) return;
     const d = b.dataset;
     if (d.vista) { VISTA = d.vista; return pintar(); }
+    if (d.bibver) return verBib(+d.bibver);
+    if (d.resolver) { try { await C.api('bib/resolver', { id: +d.resolver }); C.toast('✅ Marcado como resuelto'); } catch (er) { C.toast('⚠️ ' + er.message); } return pintar(); }
+    if (d.voto) { try { await C.api('bib/voto', { id: +d.id, voto: d.voto }); b.parentElement.textContent = '¡Gracias! Tu opinión quedó registrada.'; } catch (er) { C.toast('⚠️ ' + er.message); } return; }
     if (b.hasAttribute('data-anual')) return formNuevo('anual');
     if (b.hasAttribute('data-suelta')) return formNuevo('suelta');
     if (b.hasAttribute('data-propia')) return formNuevo('propia');
@@ -163,17 +167,23 @@
     if (t.hasAttribute('data-periodo')) { try { localStorage.setItem('pt_periodo', t.value); } catch (er) {} return pintar(); }
     if (!d.marca && !d.mover) return;
     const abiertas = [...M.querySelectorAll('details[open]')].map(x => x.dataset.semana), y = window.scrollY;
+    const preguntar = d.marca === 'realizada' && t.checked && (porId(d.id) || {}).origen ? +d.id : 0;
     try {
       if (d.marca) await C.api('herr/marca', { id: +d.id, marca: d.marca, on: t.checked });
       else await C.api('herr/mover', { unidad: +d.mover, num: +d.num, semana: +t.value });
     } catch (er) { C.toast('⚠️ ' + er.message); }
     await inicio(); abiertas.forEach(n => { const x = M.querySelector(`details[data-semana="${n}"]`); if (x) x.open = true; }); window.scrollTo(0, y);
+    if (preguntar) { const c = M.querySelector(`[data-marca="realizada"][data-id="${preguntar}"]`); if (c) { const p = document.createElement('div'); p.className = 'card'; p.innerHTML = '<b>¿Te funcionó este material?</b> ' + [['si', 'Sí'], ['cambios', 'Con cambios'], ['no', 'No']].map(([v, n]) => boton(n, `data-voto="${v}" data-id="${preguntar}"`)).join(' '); c.closest('.fila').after(p); } }
   }
 
   // Abrir un documento: pantalla propia, así el docente lo ve arriba sin buscarlo.
   function ver(x) {
     marco(`<div class="fila" style="gap:8px;margin-top:12px">${boton('✏️ Editar texto', 'data-edit', true)}</div>`);
     $('[data-edit]').onclick = async () => formEditar(await texto(x.id));
+    const doc = porId(x.id), barra = $('[data-edit]').parentElement;
+    const agregar = (t, fn) => { const b = document.createElement('button'); b.className = 'btn sec sm'; b.textContent = t; b.onclick = fn; barra.appendChild(b); };
+    if (doc && doc.tipo !== 'anual') agregar('🤝 Compartir en la biblioteca', () => formCompartir(x));
+    if (doc && doc.origen) agregar('🚩 Reportar un error', () => formReporte(doc.origen.bib, x.texto, () => ver(x)));
     C.abrir(x.id, x.titulo, x.texto);
     window.scrollTo(0, 0);
   }
@@ -210,7 +220,7 @@
 
   function formNuevo(cual) {
     if (cual === 'anual') pantalla('🗓️ Programación anual', selectores() + '<label>Contexto de tu aula o comunidad (opcional)</label><textarea name="tema" rows="3" maxlength="300" placeholder="Ej: zona agrícola, problemas de agua en la comunidad"></textarea>' + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo: 'anual' }));
-    else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo: 'sesion', suelta: 1 }));
+    else if (cual === 'suelta') pantalla('⚡ Clase suelta (fuera de la programación)', selectores() + '<label>Tema de la clase</label><input name="tema" required maxlength="300">' + duracion('Ej: 90 minutos') + extra, '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo: 'sesion', suelta: 1 }));
     else pantalla('📋 Pegar mi programación', selectores() + '<label>Texto de tu programación (cópialo de Word y pégalo)</label><textarea name="texto" rows="8"></textarea><label>Tus unidades, una por línea (si lo dejas vacío, intento detectarlas del texto)</label><textarea name="items" rows="5"></textarea>', 'Revisar unidades', async d => confirmarUnidades(d));
     enlazar();
   }
@@ -225,7 +235,7 @@
   function formHijo(tipo, padre, num) {
     const que = tipo === 'unidad' ? 'Unidad' : 'Sesión', anual = tipo === 'unidad' ? padre : porId(padre.padre);
     const cuando = tipo === 'unidad' ? `<div class="grid g2"><div><label>Empieza en la semana</label><select name="inicio">${semanas(anual.anio).map(w => `<option value="${w.n}"${w.n === libreDe(anual) ? ' selected' : ''}>${w.n} (${corta(w.ini)})</option>`).join('')}</select></div><div><label>Sesiones por semana</label><select name="porSemana">${op(['1', '2', '3', '4', '5'], '2')}</select></div></div>` : '';
-    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', tipo === 'sesion' ? '90 minutos' : '') + extra, '✨ Armar con Libretín', d => generar({ ...d, tipo, padre: padre.id, num }));
+    pantalla(`${que} ${num}: ${C.esc(padre.items[num - 1])}`, `<p class="small muted">Hereda de «${C.esc(padre.titulo)}»: ${C.esc(padre.nivel)} · ${C.esc(padre.grado)} · ${C.esc(padre.area)} · ${padre.anio}</p>` + cuando + duracion(tipo === 'unidad' ? 'Ej: 4 semanas' : 'Ej: 90 minutos', tipo === 'sesion' ? '90 minutos' : '') + extra, '✨ Armar con Libretín', d => buscarAntes({ ...d, tipo, padre: padre.id, num }));
   }
 
   function formLista(doc) {
@@ -248,7 +258,7 @@
   }
   function formSemana(n) {
     const s = lugaresSemana(n), clave = l => l.unidad.id + ':' + l.num;
-    pantalla(`✨ Preparar la semana ${n}`, s.map(l => `<label class="chk"><input type="checkbox" name="s_${clave(l)}"${l.ok ? '' : ' checked'}> ${C.esc(l.tema)} <small class="muted">${l.ok ? '(ya preparada: márcala solo si quieres generarla de nuevo)' : '(pendiente)'}</small></label>`).join('') + duracion('Ej: 90 minutos', '90 minutos') + '<label>Materiales disponibles (opcional)</label><input name="materiales" maxlength="300" placeholder="Ej: pizarra, plumones, sin internet">', '✨ Generar', async d => {
+    pantalla(`✨ Preparar la semana ${n}`, s.map(l => `<label class="chk"><input type="checkbox" name="s_${clave(l)}"${l.ok ? '' : ' checked'}> ${C.esc(l.tema)} <small class="muted">${l.ok ? '(ya preparada: márcala solo si quieres generarla de nuevo)' : '(pendiente)'}</small></label>`).join('') + duracion('Ej: 90 minutos', '90 minutos') + '<label>Materiales disponibles (opcional)</label><input name="materiales" maxlength="300" placeholder="Ej: pizarra, plumones, sin internet"><label class="chk"><input type="checkbox" name="biblio"> 📚 Si hay una igual en la biblioteca, usarla (no gasta IA)</label>', '✨ Generar', async d => {
       const pendientes = s.filter(l => d['s_' + clave(l)]);
       if (!pendientes.length) return C.toast('Marca al menos una sesión.');
       await preparar(pendientes, d, n);
@@ -262,6 +272,10 @@
     for (; i < cola.length; i++) {
       const l = cola[i], p = linea(`⏳ ${i + 1} de ${cola.length}: ${l.tema}`);
       try {
+        if (d.biblio) {
+          const h = (await C.api('bib/buscar', { tipo: 'sesion', padre: l.unidad.id, num: l.num })).resultados.find(x => x.parecido === 1);
+          if (h) { await C.api('bib/usar', { bib: h.id, padre: l.unidad.id, num: l.num }); p.textContent = `✅ ${l.tema} (de la biblioteca)`; continue; }
+        }
         const r = await C.api('herr/plan', { tipo: 'sesion', padre: l.unidad.id, num: l.num, duracion: d.duracion, extra: d.materiales ? 'Materiales disponibles: ' + d.materiales : '' });
         if (!r.texto) { aviso = r.aviso || 'No se pudo generar.'; p.textContent = `⬜ ${l.tema}`; break; }
         p.textContent = r.incompleto ? `⚠️ ${l.tema}: salió cortada, no cuenta como planificada` : `✅ ${l.tema}`;
@@ -278,6 +292,60 @@
     $('[data-atras]').style.display = ''; $('[data-atras]').onclick = inicio;
     if (aviso) fin.querySelector('[data-seguir]').onclick = () => preparar(cola.slice(i), d, n); // solo lo que falta
     fin.querySelector('[data-semanas]').onclick = () => { VISTA = 'semanas'; inicio(); };
+  }
+
+  // ---------- 📚 Biblioteca ----------
+  const ESTADO = { nuevo: '🆕 Nuevo', confiable: '✅ Confiable', observacion: '🔎 En observación' };
+  const tarjeta = (x, acciones) => fila(x.tipo === 'unidad' ? '📘' : '📄', `<b>${C.esc(x.titulo)}</b><br><small class="muted">${ESTADO[x.estado]} · ${C.esc(x.area)} ${C.esc(x.grado)} ${x.anio}${x.duracion ? ' · ' + C.esc(x.duracion) : ''} · usado por ${x.usos}${x.autor ? ' · de ' + C.esc(x.autor) : ''}${x.contexto ? ' · ' + C.esc(x.contexto) : ''}</small>`, acciones);
+
+  // «Usar y adaptar» o «Crear una nueva»: primero se busca, así no se gasta IA en lo que ya existe.
+  async function buscarAntes(datos) {
+    let res = [];
+    try { res = (await C.api('bib/buscar', datos.suelta ? { ...datos, padre: 0 } : datos)).resultados; } catch (e) {}
+    if (!res.length) return generar(datos);
+    marco(`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Ya hay material parecido en la biblioteca</h3>${res.map(x => tarjeta(x, boton('Ver', `data-v="${x.id}"`) + boton('Usar y adaptar', `data-u="${x.id}"`, true))).join('')}<div style="margin-top:10px">${boton('✨ Crear una nueva con mi IA', 'data-nueva')}</div><div id="plVista"></div></div>`);
+    M.onclick = async e => {
+      const b = e.target.closest('button'); if (!b || b.closest('#chOut')) return;
+      try {
+        if (b.hasAttribute('data-nueva')) { marco('<div class="card" style="margin-top:12px">✨ Armando tu documento…</div>'); return await generar(datos); }
+        if (b.dataset.v) { const w = await C.api('bib/ver?id=' + b.dataset.v); $('#plVista').innerHTML = `<pre style="white-space:pre-wrap;font:inherit;border-top:1px solid #e2e8f0;padding-top:8px">${C.esc(w.texto)}</pre>`; }
+        if (b.dataset.u) { const r = await C.api('bib/usar', { ...datos, bib: +b.dataset.u }); await cargar(); ver(r); C.toast('✅ Copiado a tus documentos. Puedes adaptarlo sin cambiar el original.'); }
+      } catch (er) { C.toast('⚠️ ' + er.message); C.avisoIA(er.message, $('#chOut')); }
+    };
+  }
+
+  async function vistaBiblio() {
+    const caja = $('#plBib'); let r;
+    try { r = await C.api('bib/mio'); } catch (e) { caja.textContent = '⚠️ ' + e.message; return; }
+    const sig = r.siguiente;
+    caja.innerHTML = `<h3 style="margin-top:0">${r.logrados.length ? r.logrados.map(n => n.ic + ' ' + n.nombre).join(' · ') : '🌱 Aún sin insignia'}</h3>
+      <p class="small muted">Aportes: ${r.medidas.aportes} · usados por otros: ${r.medidas.usados} · bien valorados: ${r.medidas.valorados}.${sig ? ` Siguiente: ${sig.ic} ${sig.nombre} (${r.medidas[sig.meta]} de ${sig.n} ${sig.texto}).` : ''}</p>
+      <form id="plBus" class="fila" style="gap:8px"><input name="tema" placeholder="Buscar por tema… (vacío = lo último)" style="flex:1"><button class="btn sm">🔎 Buscar</button></form><div id="plRes"></div>
+      ${r.reportes.length ? `<h3>🚩 Errores por atender</h3>${r.reportes.map(x => fila('🚩', `<b>${C.esc(x.titulo)}</b><br><small class="muted">${C.esc(x.motivo)}${x.seccion ? ' · ' + C.esc(x.seccion) : ''}${x.detalle ? ' · ' + C.esc(x.detalle) : ''}</small>`, boton('Ver', `data-bibver="${x.bib}"`) + boton('Resuelto', `data-resolver="${x.id}"`))).join('')}<p class="small muted">Para corregir tu aporte: usa tu documento, edítalo y vuelve a compartirlo (crea una versión nueva).</p>` : ''}
+      <h3>Mis aportes</h3>${r.aportes.length ? r.aportes.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`))).join('') : '<p class="muted">Abre una sesión o unidad tuya y toca «Compartir en la biblioteca».</p>'}`;
+    const buscar = async tema => { const res = (await C.api('bib/buscar', { tema })).resultados; $('#plRes').innerHTML = res.length ? res.map(x => tarjeta(x, boton('Ver', `data-bibver="${x.id}"`))).join('') : '<p class="muted">Todavía no hay material con ese tema.</p>'; };
+    $('#plBus').onsubmit = e => { e.preventDefault(); buscar(e.target.tema.value); };
+    buscar('');
+  }
+
+  async function verBib(id) {
+    let w; try { w = await C.api('bib/ver?id=' + id); } catch (e) { return C.toast('⚠️ ' + e.message); }
+    marco(`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">${C.esc(w.titulo)}</h3><p class="small muted">${ESTADO[w.estado]} · versión ${w.version} · ${C.esc(w.area)} ${C.esc(w.grado)}. Para usarlo, prepara esa ${w.tipo === 'unidad' ? 'unidad' : 'sesión'} en tu programación: te lo ofreceré ahí.</p>${w.mio ? '' : boton('🚩 Reportar un error', 'data-rep')}<pre style="white-space:pre-wrap;font:inherit">${C.esc(w.texto)}</pre></div>`);
+    const b = $('[data-rep]'); if (b) b.onclick = () => formReporte(w.id, w.texto, () => verBib(id));
+  }
+
+  function formReporte(bib, md, despues) {
+    const secciones = [...String(md).matchAll(/^##\s+(.+)$/gm)].map(m => m[1].trim());
+    pantalla('🚩 Reportar un error', `<label>¿En qué sección?</label><select name="seccion">${(secciones.length ? secciones : ['Todo el documento']).map(s => `<option>${C.esc(s)}</option>`).join('')}</select><label>Motivo</label><select name="motivo">${op(['competencia equivocada', 'desempeño de otro grado', 'tiempos', 'redacción', 'otro'])}</select><label>Detalle (opcional)</label><input name="detalle" maxlength="500">`, 'Enviar reporte', async d => { await C.api('bib/reportar', { ...d, bib }); C.toast('✅ Gracias. Deja de recomendarse hasta que se corrija.'); await despues(); });
+  }
+
+  async function formCompartir(x) {
+    let fallas; try { fallas = (await C.api('bib/validar', { id: x.id })).fallas; } catch (e) { return C.toast('⚠️ ' + e.message); }
+    if (fallas.length) { marco(`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Todavía no se puede compartir</h3>${fallas.map(f => `<p>⚠️ ${C.esc(f)}</p>`).join('')}${boton('✏️ Editar texto', 'data-e', true)}</div>`, () => ver(x)); $('[data-e]').onclick = () => formEditar(x); return; }
+    const chk = (n, t, req) => `<label class="chk"><input type="checkbox" name="${n}"${req ? ' required' : ''}> ${t}</label>`;
+    pantalla('🤝 Compartir en la biblioteca', `<p class="small muted">✅ Pasó las validaciones automáticas.</p><div class="card" id="plIA"><b>Segunda mirada de la IA (opcional)</b><br>${'<button type="button" class="btn sec sm" data-rev>Pedir sugerencias</button>'}</div>
+      ${chk('c1', 'Revisé que las actividades logren el propósito', true)}${chk('c2', 'No hay nombres de alumnos ni datos del colegio', true)}${chk('aprobado', 'Apruebo este material', true)}${chk('compartir', 'Acepto compartirlo con otros docentes de ProfeTok', true)}${chk('autor', 'Mostrar mi nombre como autor')}`, 'Compartir', async d => { await C.api('bib/publicar', { id: x.id, aprobado: !!d.aprobado, compartir: !!d.compartir, autor: !!d.autor }); C.toast('✅ Compartido. ¡Gracias por aportar!'); await cargar(); ver(x); });
+    $('[data-rev]').onclick = async e => { e.target.disabled = true; e.target.textContent = '⏳ Revisando…'; try { const r = await C.api('bib/revisar', { id: x.id }); $('#plIA').innerHTML = '<b>Sugerencias de la IA</b><div style="white-space:pre-wrap">' + C.esc(r.sugerencias || 'No respondió. Puedes compartir igual.') + '</div><small class="muted">Si quieres aplicarlas, vuelve y edita el texto.</small>'; } catch (er) { e.target.textContent = 'Pedir sugerencias'; e.target.disabled = false; C.toast('⚠️ ' + er.message); } };
   }
 
   window.PLAN = { montar };

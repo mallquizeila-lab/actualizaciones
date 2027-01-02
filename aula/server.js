@@ -858,6 +858,8 @@ for (const [k, f] of Object.entries(interactivoM.API)) API[k] = f;
 // 🛠️ Planificador y Generador de fichas (Centro de Herramientas, Etapa 1B): reutilizan el motor IA de interactivo (ver herramientas.js)
 const herrM = require('./herramientas').crear({ limpio, ia: interactivoM.ia, tope: interactivoM.tope, leerClave: interactivoM.leerClave, E, iaPropia: interactivoM.iaPropia, iakeys: iakeysM, q, q1, run });
 for (const [k, f] of Object.entries(herrM.API)) API[k] = f;
+// 📚 Biblioteca común del Planificador (ver biblioteca.js)
+for (const [k, f] of Object.entries(require('./biblioteca').crear({ q, q1, run, limpio, E, ia: interactivoM.ia, leerDoc: herrM.leerDoc, colocar: herrM.colocar, heredar: herrM.heredar }).API)) API[k] = f;
 
 // 💬 Asistente de ventas público: Libretín conversa con el visitante (sin cuenta). Tope por IP para que no cueste de más.
 // 🖼️ Galería de imágenes REALES de ProfeTok (posters de los videos del landing). Lista blanca: Libretín solo puede mostrar estas.
